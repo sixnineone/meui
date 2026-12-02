@@ -37,6 +37,18 @@ every vertical frame in fixed pixels. At 1080 px the cap makes the card 720 px w
 while its height remains 180 px. The font sizes are fixed too, so text is also about
 1/3 of its proportional size.
 
+## The same headless layout at device pixels
+
+![Headless at 1080x2400](mobile-headless-1080.png)
+
+Rendering the *headless* scene at 1080×2400 produces a hero card of exactly
+**720×180** — the same as the device. It also uses the rail because the shell's
+default compact threshold is 700. The device differs only by the host's compact
+override and safe-area background; the cards are identical.
+
+This rules out the emulator and the GL path: the squash comes from the scene
+layout when it is given a 1080-unit width.
+
 ## Conclusion
 
 The device image is not a scaled version of the headless image. It is the **same
