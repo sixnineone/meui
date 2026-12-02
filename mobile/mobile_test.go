@@ -1,0 +1,98 @@
+package mobile
+
+import (
+	"testing"
+
+	"github.com/sixnineone/meui"
+	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
+)
+
+func build(t *testing.T, style Style, w, h int, ins platform.Insets) *Shell {
+	t.Helper()
+	s := New(Options{Style: style, Title: "App", Subtitle: "Today", FAB: true})
+	for _, d := range []struct{ title, label, icon string }{
+		{"Home", "Home", "grid"},
+		{"Explore", "Explore", "search"},
+		{"Profile", "Profile", "user"},
+		{"Kit", "Kit", "folder"},
+	} {
+		p := NewPage(d.title, d.label, d.icon)
+		p.AddChild(meui.NewPanel())
+		s.AddChild(p)
+	}
+	s.SetFrameRect(graphics.NewRect(0, 0, float32(w), float32(h)))
+	s.SetInsets(ins)
+	s.ValidateLayout()
+	return s
+}
+
+func TestPhoneShellLayout(t *testing.T) {
+	s := build(t, Android, 360, 640, platform.Insets{})
+	if got := s.ContentRect(); got.Width != 360 || got.Height != 520 {
+		t.Fatalf("content = %.0fx%.0f, want 360x520", got.Width, got.Height)
+	}
+	if got := s.Pages()[0].FrameRect(); got.Y != 56 || got.Height != 520 {
+		t.Fatalf("page = %+v, want y=56 h=520", got)
+	}
+}
+
+func TestSafeArea(t *testing.T) {
+	s := build(t, Android, 360, 640, platform.Insets{Top: 24, Right: 16, Bottom: 20, Left: 16})
+	if got := s.ContentRect(); got.Width != 328 || got.Height != 476 {
+		t.Fatalf("content = %.0fx%.0f, want 328x476", got.Width, got.Height)
+	}
+	if got := s.Pages()[0].FrameRect(); got.X != 16 || got.Y != 80 {
+		t.Fatalf("page = %+v, want x=16 y=80", got)
+	}
+}
+
+func TestTabletRail(t *testing.T) {
+	s := build(t, Android, 800, 900, platform.Insets{})
+	if got := s.ContentRect().Width; got != 720 {
+		t.Fatalf("content width = %.0f, want 720", got)
+	}
+	if got := s.Pages()[0].FrameRect(); got.X != 80 {
+		t.Fatalf("page x = %.0f, want 80 (rail)", got.X)
+	}
+}
+
+func TestIOSLargeTitle(t *testing.T) {
+	s := build(t, IOS, 360, 640, platform.Insets{})
+	if got := s.ContentRect().Height; got != 460 {
+		t.Fatalf("iOS content height = %.0f, want 460", got)
+	}
+	if got := s.Pages()[0].FrameRect().Y; got != 116 {
+		t.Fatalf("iOS page y = %.0f, want 116", got)
+	}
+}
+
+func TestPagesAndFAB(t *testing.T) {
+	s := build(t, Android, 360, 640, platform.Insets{})
+	if s.PageCount() != 4 || s.Current() != 0 {
+		t.Fatalf("pages=%d current=%d", s.PageCount(), s.Current())
+	}
+	s.ShowPage(2)
+	if !s.Pages()[2].Visible() || s.Pages()[0].Visible() {
+		t.Fatal("page visibility did not move")
+	}
+	if !s.FABVisible() {
+		t.Fatal("FAB should be visible")
+	}
+	s.SetFABVisible(false)
+	if s.FABVisible() {
+		t.Fatal("FAB did not hide")
+	}
+}
+
+func TestPresetNames(t *testing.T) {
+	if got := Preset(Android, false); got != "android-light" {
+		t.Fatalf("preset = %q", got)
+	}
+	if got := Preset(IOS, true); got != "ios-dark" {
+		t.Fatalf("preset = %q", got)
+	}
+	if Auto.Resolve() != Android && Auto.Resolve() != IOS {
+		t.Fatal("Auto did not resolve")
+	}
+}

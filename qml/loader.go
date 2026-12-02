@@ -17,6 +17,7 @@ import (
 	"github.com/sixnineone/meui/graphics/enums/spacing"
 	"github.com/sixnineone/meui/graphics/enums/weight"
 	"github.com/sixnineone/meui/layout"
+	"github.com/sixnineone/meui/mobile"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/resources"
 	"github.com/sixnineone/meui/theme"
@@ -2769,6 +2770,16 @@ func initializeBuiltinWidgets() {
 	RegisterWidget("NavigationRail", func() meui.Widget {
 		return widgets.NewNavigationRail()
 	}, []string{"selected"})
+
+	RegisterWidget("MobileShell", func() meui.Widget {
+		return mobile.NewShell()
+	}, []string{"title", "subtitle", "style"})
+
+	// A MobilePage is a destination: the label/icon feed the bar or rail, the
+	// title feeds the header, and its QML child is the page content.
+	RegisterWidget("MobilePage", func() meui.Widget {
+		return mobile.NewPage("", "", "")
+	}, []string{"title", "subtitle", "label", "icon"})
 
 	RegisterWidget("Snackbar", func() meui.Widget {
 		return widgets.NewSnackbar()

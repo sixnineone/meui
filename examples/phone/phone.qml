@@ -1,115 +1,25 @@
-// A mobile portfolio screen that adapts to Android and iOS.
-//
-// The shell and the page composition change with the `-ui` flag; the theme
-// preset supplies the platform's control styling (android-light / ios-light,
-// or their dark variants). Go owns the frames, the safe area, the page switch
-// and every behaviour; the QML is the surface.
+// The mobile kitchen sink. The shell, the safe area and the page frames belong
+// to the mobile package; this file is only the four pages and their content.
 Window {
   id: root
   width: 360
   height: 640
   color: "background"
 
-  Rectangle {
-    id: page
+  MobileShell {
+    id: shell
     anchors.fill: parent
-    color: "background"
+    title: "Portfolio"
+    subtitle: "Tuesday, 2 December"
+    style: "auto"
 
-    // ── Android shell: a Material top app bar ───────────────────────────
-    TopAppBar {
-      id: appBar
-      x: 0
-      y: 0
-      width: 360
-      height: 56
-    }
+    MobilePage {
+      title: "Portfolio"
+      subtitle: "Tuesday, 2 December"
+      label: "Home"
+      icon: "grid"
 
-    // ── iOS shell: a large title, an avatar and an overflow control ──────
-    Rectangle {
-      id: iosHeader
-      x: 0
-      y: 0
-      width: 360
-      height: 116
-      color: "background"
-      visible: false
-
-      Text {
-        id: iosTitle
-        x: 20
-        y: 10
-        width: 240
-        height: 40
-        text: "Portfolio"
-        font.pixelSize: 32
-        font.weight: 700
-        color: "text"
-      }
-
-      Text {
-        id: iosSubtitle
-        x: 20
-        y: 54
-        width: 240
-        height: 18
-        text: "Tuesday, 2 December"
-        font.pixelSize: 12
-        font.weight: 400
-        color: "secondary"
-      }
-
-      Rectangle {
-        id: iosMore
-        x: 256
-        y: 22
-        width: 36
-        height: 36
-        radius: 18
-        color: "surface"
-        clickable: true
-        cursor: "pointing"
-
-        Text {
-          x: 0
-          y: 0
-          width: 36
-          height: 36
-          text: "..."
-          font.pixelSize: 14
-          font.weight: 700
-          color: "secondary"
-          horizontalAlignment: "center"
-          verticalAlignment: "center"
-        }
-      }
-
-      Rectangle {
-        id: iosAvatar
-        x: 300
-        y: 18
-        width: 44
-        height: 44
-        radius: 22
-        color: "accent"
-        clickable: true
-        cursor: "pointing"
-
-        Text {
-          x: 0
-          y: 0
-          width: 44
-          height: 44
-          text: "S"
-          font.pixelSize: 15
-          font.weight: 700
-          color: "#FFFFFF"
-          horizontalAlignment: "center"
-          verticalAlignment: "center"
-        }
-      }
-    }
-
-    // ══ Home ════════════════════════════════════════════════════════════
+// ══ Home ════════════════════════════════════════════════════════════
     ScrollView {
       id: homePage
       x: 0
@@ -802,7 +712,15 @@ Window {
       }
     }
 
-    // ══ Explore ═════════════════════════════════════════════════════════
+        }
+
+    MobilePage {
+      title: "Explore"
+      subtitle: "Markets today"
+      label: "Explore"
+      icon: "search"
+
+// ══ Explore ═════════════════════════════════════════════════════════
     ScrollView {
       id: explorePage
       x: 0
@@ -812,7 +730,6 @@ Window {
       frameless: true
       contentWidth: 360
       contentHeight: 720
-      visible: false
 
       Rectangle {
         id: exploreContent
@@ -1171,7 +1088,15 @@ Window {
       }
     }
 
-    // ══ You ═════════════════════════════════════════════════════════════
+        }
+
+    MobilePage {
+      title: "Profile"
+      subtitle: "Your account"
+      label: "Profile"
+      icon: "user"
+
+// ══ You ═════════════════════════════════════════════════════════════
     ScrollView {
       id: youPage
       x: 0
@@ -1181,7 +1106,6 @@ Window {
       frameless: true
       contentWidth: 360
       contentHeight: 780
-      visible: false
 
       Rectangle {
         id: youContent
@@ -1436,7 +1360,15 @@ Window {
     }
 
 
-    // ══ Kit ═════════════════════════════════════════════════════════════
+        }
+
+    MobilePage {
+      title: "Kit"
+      subtitle: "Controls and gestures"
+      label: "Kit"
+      icon: "folder"
+
+// ══ Kit ═════════════════════════════════════════════════════════════
     ScrollView {
       id: kitPage
       x: 0
@@ -1446,7 +1378,6 @@ Window {
       frameless: true
       contentWidth: 360
       contentHeight: 1364
-      visible: false
 
       Rectangle {
         id: kitContent
@@ -2114,68 +2045,6 @@ Window {
       }
     }
 
-    NavigationRail {
-      id: rail
-      x: 0
-      y: 56
-      width: 80
-      height: 520
-      visible: false
-    }
-
-    NavigationBar {
-      id: nav
-      x: 0
-      y: 576
-      width: 360
-      height: 64
-    }
-
-    Rectangle {
-      id: fab
-      x: 288
-      y: 504
-      width: 56
-      height: 56
-      radius: 18
-      color: "accent"
-      shadow: "card"
-      clickable: true
-      cursor: "pointing"
-      visible: false
-
-      Text {
-        x: 0
-        y: 0
-        width: 56
-        height: 56
-        text: "+"
-        font.pixelSize: 24
-        font.weight: 500
-        color: "#FFFFFF"
-        horizontalAlignment: "center"
-        verticalAlignment: "center"
-      }
-    }
-
-    Rectangle {
-      id: homeIndicator
-      x: 113
-      y: 626
-      width: 134
-      height: 5
-      radius: 3
-      color: "text"
-      opacity: 0.7
-      visible: false
-    }
-
-    Snackbar {
-      id: snack
-      x: 16
-      y: 496
-      width: 328
-      height: 48
     }
   }
 }

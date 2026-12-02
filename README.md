@@ -383,6 +383,8 @@ the complementary step.
 **Rendering and testing**
 - Software device for headless, deterministic rendering
 - Batched OpenGL renderer (`mobilegles`) with the same primitive set
+- Reusable `mobile` shell: platform header, bottom bar or rail, FAB, snackbar, safe area,
+  pages, overlays and the hardware back gesture
 - Headless behaviour suite, windowed visual suite, render-parity harness, `imgdiff`
 
 ## Gallery
@@ -424,8 +426,9 @@ the complementary step.
 ## Mobile kitchen sink: one scene, two idioms
 
 `examples/phone` is one QML scene that renders as an Android Material app or an iOS app. The
-theme preset styles the controls (`android-light` / `ios-light`, or `-dark`); Go switches the
-shell and the platform-only blocks, owns every frame, and applies the safe area.
+theme preset styles the controls (`android-light` / `ios-light`, or `-dark`); the reusable
+`mobile` shell switches the header and navigation, owns every frame and applies the safe
+area, while the app supplies the page content and the platform-only blocks.
 
 - **Android** — top app bar, floating action button, filter chips, Material cards and rows.
 - **iOS** — large title, grouped inset lists with chevrons, a segmented control, an action
@@ -436,6 +439,45 @@ shell and the platform-only blocks, owns every frame, and applies the safe area.
 - **Kit** — the kitchen-sink page: filled/outlined/text actions, checkboxes, radio group,
   switch, text field, combo box, slider, progress, swipe row, pull-to-refresh, banner and the
   theme token swatches.
+
+### The shell is a framework widget
+
+The app no longer positions any of this. `mobile.Shell` is a reusable widget: it draws the
+platform header, the bar or rail, the FAB and the snackbar, applies the safe area, switches
+pages, and exposes the overlays. A scene supplies only pages and their content:
+
+```qml
+Window {
+  MobileShell {
+    id: shell
+    title: "Portfolio"
+    style: "auto"             // android | ios | auto
+
+    MobilePage { title: "Portfolio"; label: "Home"; icon: "grid"
+      ScrollView { /* the page content */ }
+    }
+    MobilePage { title: "Explore"; label: "Explore"; icon: "search"
+      ScrollView { /* ... */ }
+    }
+  }
+}
+```
+
+Go wires the shell once; `OnLayout` is where an app frames its inner cards for the page
+viewport the shell reports:
+
+```go
+shell := scene.Get("shell").(*mobile.Shell)
+shell.SetStyle(style)                       // mobile.Android / mobile.IOS
+shell.SetActions([]mobile.Action{{ID: "search", Icon: "search"}})
+shell.OnFAB = func() { shell.ShowSheet("Quick actions", "…") }
+shell.OnLayout = func(rect graphics.Rect) { layoutContent(scene, rect) }
+shell.Bind(wnd, root)                       // resize, safe area, back gesture
+```
+
+`ShowSheet`, `ShowActionSheet`, `ShowAlert`, `ShowSearch`, `Toast`, `ShowPage`, `Back` and
+`SetFABVisible` cover the rest. `mobile.Preset(style, dark)` names the theme preset to load
+before parsing.
 
 ```sh
 go run ./examples/phone                    # auto: Android on desktop, iOS on an iOS host
