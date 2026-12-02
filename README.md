@@ -413,9 +413,32 @@ the complementary step.
     <td width="50%"><img src="docs/screens/flow.png" alt="Flow example"><br><sub><b>flow</b> — the same page declared as Go structs</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screens/phone.png" alt="Phone"><br><sub><b>phone</b> — the mobile shell over a web-composed page</sub></td>
+    <td width="50%"><img src="docs/screens/phone-wide.png" alt="Phone at tablet width"><br><sub><b>phone</b> — the same scene reflowed for a tablet</sub></td>
+  </tr>
+  <tr>
     <td colspan="2" align="center"><img src="docs/screens/device.png" alt="Phone-shaped device demo" width="320"><br><sub><b>device</b> — the phone-shaped demo: adaptive pages, sheets, a search view</sub></td>
   </tr>
 </table>
+
+## Mobile, the web way
+
+The Android host runs the same QML, widget tree and `Paint` path as the desktop scenes; there
+is no separate mobile renderer. `examples/phone` is the reference for composing a mobile
+screen the web way: the mobile shell (`TopAppBar`, `NavigationBar`) around a page of
+Rectangles, gradients, cards and Text, with frames and breakpoints owned by Go and the safe
+area applied to the page.
+
+```sh
+CGO_ENABLED=0 go run ./examples/phone            # 360x640
+CGO_ENABLED=0 go run ./examples/phone -w 800 -h 900
+go run ./examples/phone -shot phone.png -w 360 -h 640
+go run ./examples/phone -shot cutout.png -inset-top 24 -inset-left 16 -inset-right 16
+```
+
+`web.ContentRect` turns the window and its insets into the page rectangle; the example then
+chooses the compact or two-column layout from the **content** width. The same scene runs on
+the device through the normal Android host.
 
 ## Kitchen sink
 
@@ -466,6 +489,7 @@ pair. `cmd/tools/presetgallery` renders the whole set on one sheet.
 | [`direct`](examples/direct) | the same page built with widgets and setters — no QML |
 | [`flow`](examples/flow) | the same page declared as Go structs, built by `flow` |
 | [`device`](examples/device), [`mobile`](examples/mobile) | phone-shaped pages at device sizes |
+| [`phone`](examples/phone) | a mobile page in the web idiom: app bar, bottom nav, cards, safe-area reflow |
 | [`enterprise`](examples/enterprise) | the imported QML kitchen sink |
 | [`parity`](examples/parity) | the scene the soft and GL devices are diffed on |
 

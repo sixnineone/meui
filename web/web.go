@@ -23,6 +23,7 @@ import (
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/qml"
 	"github.com/sixnineone/meui/resources"
 	"github.com/sixnineone/meui/theme"
@@ -35,6 +36,26 @@ type Scene struct {
 	Reg  *qml.BoundWidgetRegistry
 	Ctx  *qml.BindingContext
 	Path string
+}
+
+// ContentRect returns the window rectangle that remains inside the platform's
+// safe-area insets. A phone scene positions its page here and measures its
+// breakpoints against the resulting width, not the raw window width: a 320px
+// screen with 30px side insets has 260px of usable content.
+//
+// The keyboard inset is deliberately not applied. A scene normally keeps its
+// content behind the keyboard and scrolls the focused field into view; a caller
+// that wants to reserve the keyboard reads Insets.Keyboard itself.
+func ContentRect(w, h int32, in platform.Insets) graphics.Rect {
+	cw := float32(w) - in.Left - in.Right
+	ch := float32(h) - in.Top - in.Bottom
+	if cw < 0 {
+		cw = 0
+	}
+	if ch < 0 {
+		ch = 0
+	}
+	return graphics.Rect{X: in.Left, Y: in.Top, Width: cw, Height: ch}
 }
 
 // Load installs the preset, parses path and returns the scene. The preset is

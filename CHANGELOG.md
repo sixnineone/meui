@@ -3,6 +3,15 @@
 All notable changes to MeUI are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are pre-1.0.
 
+## [Unreleased]
+
+### Added
+- `web.ContentRect`: the window rectangle inside the platform's safe-area insets, so a phone
+  scene measures its breakpoints against usable content instead of the raw window.
+- `examples/phone`: the reference mobile screen in the web, non-enterprise idiom — the
+  mobile shell around a page composed from Cards, Text and boxes, with compact/tablet
+  layouts and a simulated-cutout flag for headless shots.
+
 ## [0.1.4] — 2026-11-28
 
 ### Added
