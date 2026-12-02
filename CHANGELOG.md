@@ -5,6 +5,17 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-02
+
+### Fixed
+- `mobile.Shell` no longer applies the platform safe-area insets twice when the
+  content root is already inset (the Android adapter paints the 0-based content
+  tree at the safe-area origin). `Bind` detects that and `SetSafeArea` can force
+  either mode.
+- The compact/rail breakpoint is now configurable with `SetCompactWidth`. Android
+  window units are physical pixels today, so a host can raise it for a phone with
+  a high pixel density; the default remains 700.
+
 ## [0.2.0] — 2026-12-02
 
 ### Changed

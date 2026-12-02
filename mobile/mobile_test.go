@@ -171,3 +171,28 @@ func TestKeyboardRevealsFocusedField(t *testing.T) {
 		t.Fatalf("focused field scroll = %.0f, want about 232", got)
 	}
 }
+
+func TestSafeAreaCanBeDisabled(t *testing.T) {
+	s := build(t, Android, 360, 640, platform.Insets{Top: 24, Right: 16, Bottom: 20, Left: 16})
+	s.SetSafeArea(false)
+	if got := s.ContentRect().Width; got != 360 {
+		t.Fatalf("content width without safe area = %.0f, want 360", got)
+	}
+	if got := s.Pages()[0].FrameRect().X; got != 0 {
+		t.Fatalf("page x without safe area = %.0f, want 0", got)
+	}
+}
+
+func TestCompactWidth(t *testing.T) {
+	s := build(t, Android, 800, 900, platform.Insets{})
+	if got := s.Pages()[0].FrameRect().X; got != 80 {
+		t.Fatalf("default tablet page x = %.0f, want rail at 80", got)
+	}
+	s.SetCompactWidth(1000)
+	if got := s.Pages()[0].FrameRect().X; got != 0 {
+		t.Fatalf("page x after compact override = %.0f, want 0", got)
+	}
+	if got := s.ContentRect().Width; got != 800 {
+		t.Fatalf("content width after compact override = %.0f, want 800", got)
+	}
+}

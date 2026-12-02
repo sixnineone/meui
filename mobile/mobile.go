@@ -210,6 +210,8 @@ type Shell struct {
 	avatarText    string
 	avoidKeyboard bool
 	keyboardInset float32
+	applyOutsets  bool
+	compactWidth  float32
 	navSignature  string
 
 	appBar      *widgets.TopAppBar
@@ -251,6 +253,8 @@ func NewShell() *Shell {
 		active:        0,
 		fabLabel:      "+",
 		avoidKeyboard: true,
+		applyOutsets:  true,
+		compactWidth:  700,
 	}
 	s.appBar = widgets.NewTopAppBar()
 	s.appBar.OnAction = func(id string) { s.fireAction(id) }
@@ -421,6 +425,35 @@ func (s *Shell) SetAvatar(text string, onClick func()) *Shell {
 	s.changed()
 	return s
 }
+
+// SetSafeArea controls whether the shell subtracts the platform's top/right/
+// bottom/left insets. It is on by default for headless layouts. Bind turns it
+// off automatically when the content root is already the safe-area rectangle,
+// which is what the Android adapter paints; applying the insets twice is what
+// made a 1080px phone look like a double-inset tablet.
+func (s *Shell) SetSafeArea(on bool) *Shell {
+	s.applyOutsets = on
+	s.Relayout()
+	return s
+}
+
+// SafeArea reports the setting.
+func (s *Shell) SafeArea() bool { return s.applyOutsets }
+
+// SetCompactWidth changes the width below which the bottom bar is used
+// instead of the rail. The default is 700. Mobile hosts whose window units are
+// physical pixels can raise it; a 1080px phone with density 2.75 is 393dp.
+func (s *Shell) SetCompactWidth(width float32) *Shell {
+	if width <= 0 {
+		width = 700
+	}
+	s.compactWidth = width
+	s.Relayout()
+	return s
+}
+
+// CompactWidth reports the threshold.
+func (s *Shell) CompactWidth() float32 { return s.compactWidth }
 
 // SetKeyboardAvoidance controls whether the shell reserves the IME height. It is
 // on by default: the navigation bar is lifted above the keyboard and the page
@@ -600,6 +633,14 @@ func (s *Shell) Bind(w platform.Window, root *meui.Window) {
 	s.window = root
 	s.SetFrameRect(graphics.NewRect(0, 0, float32(w.Width()), float32(w.Height())))
 	s.insets = w.Insets()
+	s.applyOutsets = true
+	if root != nil {
+		rf := root.FrameRect()
+		if rf.Width > 0 && rf.Height > 0 &&
+			(rf.Width < float32(w.Width())-1 || rf.Height < float32(w.Height())-1) {
+			s.applyOutsets = false
+		}
+	}
 	if s.insets.Keyboard > 0 {
 		defer s.RevealFocused()
 	}
@@ -742,8 +783,12 @@ func (s *Shell) ValidateLayout() {
 	style := s.style.Resolve()
 	android := style != IOS
 
-	left, right := s.insets.Left, s.insets.Right
-	top, bottom := s.insets.Top, s.insets.Bottom
+	left, right := float32(0), float32(0)
+	top, bottom := float32(0), float32(0)
+	if s.applyOutsets {
+		left, right = s.insets.Left, s.insets.Right
+		top, bottom = s.insets.Top, s.insets.Bottom
+	}
 	w := f.Width - left - right
 	h := f.Height - top - bottom
 	if w < 0 {
@@ -765,7 +810,7 @@ func (s *Shell) ValidateLayout() {
 	}
 	s.keyboardInset = keyboard
 
-	compact := w < 700
+	compact := w < s.compactWidth
 	headerH := float32(56)
 	if !android {
 		headerH = 116
