@@ -6,6 +6,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
+	"github.com/sixnineone/meui/widgets"
 )
 
 func build(t *testing.T, style Style, w, h int, ins platform.Insets) *Shell {
@@ -125,5 +126,48 @@ func TestBackPopsPages(t *testing.T) {
 	s.ShowPage(2)
 	if !s.Back() || s.Current() != 1 {
 		t.Fatalf("back should pop to page 1, current=%d", s.Current())
+	}
+}
+
+func TestKeyboardAvoidance(t *testing.T) {
+	s := build(t, Android, 360, 640, platform.Insets{})
+	s.SetInsets(platform.Insets{Keyboard: 200})
+	if got := s.ContentRect().Height; got != 320 {
+		t.Fatalf("content height with keyboard = %.0f, want 320", got)
+	}
+	if got := s.KeyboardInset(); got != 200 {
+		t.Fatalf("keyboard inset = %.0f, want 200", got)
+	}
+	s.SetKeyboardAvoidance(false)
+	s.ValidateLayout()
+	if got := s.ContentRect().Height; got != 520 {
+		t.Fatalf("content height after disabling avoidance = %.0f, want 520", got)
+	}
+}
+
+func TestKeyboardRevealsFocusedField(t *testing.T) {
+	s := New(Options{Style: Android, Title: "App"})
+	p := NewPage("Home", "Home", "grid")
+	pane := widgets.NewScrollPane()
+	content := meui.NewPanel()
+	pane.SetContent(content)
+	pane.SetContentSize(300, 1000)
+	p.AddChild(pane)
+	s.AddChild(p)
+	s.SetFrameRect(graphics.NewRect(0, 0, 360, 640))
+	s.ValidateLayout()
+
+	field := widgets.NewTextField()
+	content.AddChild(field)
+	field.SetFrameRect(graphics.NewRect(0, 500, 240, 40))
+
+	root := meui.NewWindow()
+	root.SetFrameRect(graphics.NewRect(0, 0, 360, 640))
+	s.SetRoot(root)
+	root.SetFocusedChild(field)
+	s.SetInsets(platform.Insets{Keyboard: 200})
+
+	if got := pane.ScrollY(); got < 200 || got > 260 {
+		t.Fatalf("focused field scroll = %.0f, want about 232", got)
 	}
 }

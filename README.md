@@ -384,7 +384,7 @@ the complementary step.
 - Software device for headless, deterministic rendering
 - Batched OpenGL renderer (`mobilegles`) with the same primitive set
 - Reusable `mobile` shell: platform header, bottom bar or rail, FAB, snackbar, safe area,
-  pages, overlays and the hardware back gesture
+  keyboard/IME avoidance, pages, overlays and the hardware back gesture
 - Headless behaviour suite, windowed visual suite, render-parity harness, `imgdiff`
 
 ## Gallery
@@ -478,6 +478,10 @@ shell.Bind(wnd, root)                       // resize, safe area, back gesture
 `ShowSheet`, `ShowActionSheet`, `ShowAlert`, `ShowSearch`, `Toast`, `ShowPage`, `Back` and
 `SetFABVisible` cover the rest. `mobile.Preset(style, dark)` names the theme preset to load
 before parsing.
+
+The shell reserves the IME height by default: the bar is lifted above the keyboard, the page
+viewport ends above it, and `RevealFocused` scrolls the focused field into view. Call
+`SetKeyboardAvoidance(false)` when a page deliberately paints behind the keyboard.
 
 ```sh
 go run ./examples/phone                    # auto: Android on desktop, iOS on an iOS host
@@ -619,7 +623,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 ## Status
 
-**v0.1.4** — pre-1.0, so the API can still move. Linux desktop is the development target;
+**v0.2.0** — pre-1.0, so the API can still move. Linux desktop is the development target;
 the SDL3 adapter and the GL renderer are portable, and the adapter carries the Android JNI
 surface. Issues and examples of what you are building are welcome.
 

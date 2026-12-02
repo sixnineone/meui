@@ -197,18 +197,20 @@ func (p *Page) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 type Shell struct {
 	meui.BaseContainer
 
-	style        Style
-	title        string
-	subtitle     string
-	actions      []Action
-	pages        []*Page
-	active       int
-	insets       platform.Insets
-	window       *meui.Window
-	fabVisible   bool
-	fabLabel     string
-	avatarText   string
-	navSignature string
+	style         Style
+	title         string
+	subtitle      string
+	actions       []Action
+	pages         []*Page
+	active        int
+	insets        platform.Insets
+	window        *meui.Window
+	fabVisible    bool
+	fabLabel      string
+	avatarText    string
+	avoidKeyboard bool
+	keyboardInset float32
+	navSignature  string
 
 	appBar      *widgets.TopAppBar
 	header      *meui.Panel
@@ -248,6 +250,7 @@ func NewShell() *Shell {
 		BaseContainer: meui.BaseContainer{BaseWidget: *meui.NewBaseWidget()},
 		active:        0,
 		fabLabel:      "+",
+		avoidKeyboard: true,
 	}
 	s.appBar = widgets.NewTopAppBar()
 	s.appBar.OnAction = func(id string) { s.fireAction(id) }
@@ -419,6 +422,76 @@ func (s *Shell) SetAvatar(text string, onClick func()) *Shell {
 	return s
 }
 
+// SetKeyboardAvoidance controls whether the shell reserves the IME height. It is
+// on by default: the navigation bar is lifted above the keyboard and the page
+// viewport ends above it. Turn it off when the page intentionally paints behind
+// the keyboard.
+func (s *Shell) SetKeyboardAvoidance(on bool) *Shell {
+	s.avoidKeyboard = on
+	s.changed()
+	return s
+}
+
+// KeyboardAvoidance reports the setting.
+func (s *Shell) KeyboardAvoidance() bool { return s.avoidKeyboard }
+
+// KeyboardInset reports the keyboard height used by the last layout.
+func (s *Shell) KeyboardInset() float32 { return s.keyboardInset }
+
+// RevealFocused scrolls the nearest ScrollPane ancestor of the focused widget so
+// the widget is inside the visible height above the keyboard. It returns true
+// when the scroll moved.
+func (s *Shell) RevealFocused() bool {
+	if s.window == nil {
+		return false
+	}
+	focused := s.window.FocusedChild()
+	if focused == nil {
+		return false
+	}
+	var pane *widgets.ScrollPane
+	for cur := focused.Parent(); cur != nil; cur = cur.Parent() {
+		if p, ok := cur.(*widgets.ScrollPane); ok {
+			pane = p
+			break
+		}
+	}
+	if pane == nil {
+		return false
+	}
+	// Focused's frame is parent-relative. Sum the frames up to the pane so the
+	// position is in content coordinates (the content root sits at 0,0).
+	x, y := focused.FrameRect().X, focused.FrameRect().Y
+	for cur := focused.Parent(); cur != nil && cur != meui.Widget(pane); cur = cur.Parent() {
+		f := cur.FrameRect()
+		x += f.X
+		y += f.Y
+	}
+	fh := focused.FrameRect().Height
+	viewport := pane.FrameRect().Height
+	if viewport <= 0 {
+		return false
+	}
+	const margin float32 = 12
+	off := pane.ScrollY()
+	want := off
+	switch {
+	case y-off < margin:
+		want = y - margin
+	case y+fh > off+viewport-margin:
+		want = y + fh - viewport + margin
+	}
+	if want < 0 {
+		want = 0
+	}
+	if want == off {
+		return false
+	}
+	pane.ScrollTo(want)
+	s.mark()
+	return true
+}
+
 // SetFABVisible shows or hides the floating action button.
 func (s *Shell) SetFABVisible(on bool) *Shell {
 	s.fabVisible = on
@@ -527,6 +600,9 @@ func (s *Shell) Bind(w platform.Window, root *meui.Window) {
 	s.window = root
 	s.SetFrameRect(graphics.NewRect(0, 0, float32(w.Width()), float32(w.Height())))
 	s.insets = w.Insets()
+	if s.insets.Keyboard > 0 {
+		defer s.RevealFocused()
+	}
 	if root != nil {
 		root.SetOnBack(func() bool {
 			if s.OnBack != nil && s.OnBack() {
@@ -541,16 +617,24 @@ func (s *Shell) Bind(w platform.Window, root *meui.Window) {
 		s.Relayout()
 	})
 	w.SetOnInsets(func(in platform.Insets) {
+		old := s.insets
 		s.insets = in
 		s.Relayout()
+		if in.Keyboard > old.Keyboard && in.Keyboard > 0 {
+			s.RevealFocused()
+		}
 	})
 	s.Relayout()
 }
 
 // SetInsets sets the safe-area insets. Bind does this automatically.
 func (s *Shell) SetInsets(in platform.Insets) *Shell {
+	old := s.insets
 	s.insets = in
-	s.changed()
+	s.Relayout()
+	if in.Keyboard > old.Keyboard && in.Keyboard > 0 {
+		s.RevealFocused()
+	}
 	return s
 }
 
@@ -669,6 +753,18 @@ func (s *Shell) ValidateLayout() {
 		h = 0
 	}
 
+	keyboard := float32(0)
+	if s.avoidKeyboard {
+		keyboard = s.insets.Keyboard
+		if keyboard < 0 {
+			keyboard = 0
+		}
+		if keyboard > h {
+			keyboard = h
+		}
+	}
+	s.keyboardInset = keyboard
+
 	compact := w < 700
 	headerH := float32(56)
 	if !android {
@@ -686,7 +782,7 @@ func (s *Shell) ValidateLayout() {
 	pageX := left + railW
 	pageY := top + headerH
 	pageW := w - railW
-	pageH := h - headerH - navH
+	pageH := h - headerH - navH - keyboard
 	if pageW < 0 {
 		pageW = 0
 	}
@@ -723,9 +819,17 @@ func (s *Shell) ValidateLayout() {
 	s.nav.SetVisible(compact)
 	s.rail.SetVisible(!compact)
 	if compact {
-		s.nav.SetFrameRect(graphics.NewRect(left, top+h-navH, w, navH))
+		navY := top + h - keyboard - navH
+		if navY < top+headerH {
+			navY = top + headerH
+		}
+		s.nav.SetFrameRect(graphics.NewRect(left, navY, w, navH))
 	} else {
-		s.rail.SetFrameRect(graphics.NewRect(left, top+headerH, railW, h-headerH))
+		railH := h - headerH - keyboard
+		if railH < 0 {
+			railH = 0
+		}
+		s.rail.SetFrameRect(graphics.NewRect(left, top+headerH, railW, railH))
 	}
 
 	// Pages.
@@ -736,10 +840,11 @@ func (s *Shell) ValidateLayout() {
 		p.ValidateLayout()
 	}
 
-	// Snackbar and FAB sit above the navigation bar.
-	snackY := top + h - navH - 64
+	// Snackbar and FAB sit above the keyboard and the navigation bar.
+	snackY := top + h - keyboard - navH - 64
 	s.snack.SetFrameRect(graphics.NewRect(left+16, snackY, w-32, 48))
-	if s.fabVisible {
+	s.fab.SetVisible(s.fabVisible && keyboard == 0)
+	if s.fab.Visible() {
 		s.fab.SetFrameRect(graphics.NewRect(left+w-72, top+h-navH-72, 56, 56))
 		s.fabLabelW.SetFrameRect(graphics.NewRect(0, 0, 56, 56))
 		s.fabLabelW.SetFontSize(24)

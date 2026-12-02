@@ -5,12 +5,19 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-02
+
 ### Changed
 - **Breaking:** the `web` package is now `view`, which describes what it is — the QML
   view behaviour layer, breakpoints and shots — rather than the visual idiom. Update
   imports and `web.` selectors; the `web-light`/`web-dark` presets keep their names.
 
 ### Added
+- `mobile` keyboard avoidance: the shell reserves `Insets.Keyboard`, lifts the navigation
+  bar, shrinks the page viewport and can reveal the focused field with `RevealFocused`.
+  `SetKeyboardAvoidance(false)` opts out.
+- `examples/phone/phoneapp`: the kitchen-sink pages as an importable app (`New`, `Bind`,
+  `ShowPage`, `Overlay`), so the desktop runner and the Android host run the same app.
 - `mobile`: a reusable phone shell. `MobileShell`/`MobilePage` (QML or Go) provide the
   Android app bar or iOS large title, a bottom bar that becomes a rail at tablet widths,
   a FAB, a snackbar, page switching, the safe-area layout, the back gesture, and helpers for
