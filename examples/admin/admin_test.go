@@ -6,12 +6,12 @@ package main
 import (
 	"testing"
 
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 )
 
 func loadAdmin(t *testing.T) *admin {
 	t.Helper()
-	scene, err := web.Load("admin.qml", "windows11-dark", 1280, 800)
+	scene, err := view.Load("admin.qml", "windows11-dark", 1280, 800)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}

@@ -19,7 +19,7 @@ import (
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -63,7 +63,7 @@ var statusInk = map[string]string{
 }
 
 type console struct {
-	scene  *web.Scene
+	scene  *view.Scene
 	live   bool
 	wnd    platform.Window
 	all    []runRow
@@ -88,7 +88,7 @@ func main() {
 	path := flag.String("qml", "examples/ops/ops.qml", "scene file")
 	flag.Parse()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "ops: %v\n", err)
 		os.Exit(1)
@@ -128,7 +128,7 @@ func main() {
 
 // wire builds the model and binds every control. live is false for a headless shot: the
 // queued run's completion is a timer, and a shot must not race it.
-func wire(scene *web.Scene, live bool) *console {
+func wire(scene *view.Scene, live bool) *console {
 	c := &console{scene: scene, live: live, all: seedRuns()}
 	get := func(id string) meui.Widget {
 		w := scene.Get(id)
@@ -164,7 +164,7 @@ func wire(scene *web.Scene, live bool) *console {
 	c.table.OnCellSelected = func(row, col int) { c.inspect(row) }
 	c.rebuild()
 	c.inspect(-1)
-	// Native controls are wired through their own setter: web.OnClick is for Boxes that
+	// Native controls are wired through their own setter: view.OnClick is for Boxes that
 	// opted into `clickable`, and a Button already owns its input.
 	get("newRunButton").(*widgets.Button).SetOnClicked(func() { c.newRun() })
 	get("refreshButton").(*widgets.Button).SetOnClicked(func() {

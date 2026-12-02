@@ -20,7 +20,7 @@ import (
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -44,7 +44,7 @@ func main() {
 	invalid := flag.Bool("invalid", false, "press Continue once with empty fields, to shoot the error state")
 	flag.Parse()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "checkout: %v\n", err)
 		os.Exit(1)
@@ -92,7 +92,7 @@ func main() {
 // wizard owns the flow's state. Every widget it touches is looked up once, so a missing id
 // is reported at wire time rather than silently doing nothing on a click.
 type wizard struct {
-	scene *web.Scene
+	scene *view.Scene
 	step  step
 
 	fieldEmail, fieldName, fieldCompany *widgets.TextField
@@ -112,7 +112,7 @@ type wizard struct {
 	nextStep                            func()
 }
 
-func wire(scene *web.Scene) *wizard {
+func wire(scene *view.Scene) *wizard {
 	w := &wizard{scene: scene}
 	get := func(id string) meui.Widget {
 		wd := scene.Get(id)
@@ -196,7 +196,7 @@ func (w *wizard) fillValid() {
 
 // advanceTo walks the flow with valid data until it reaches target. It is how a shot of a
 // later step is produced without fake state.
-func (w *wizard) advanceTo(target step, scene *web.Scene) {
+func (w *wizard) advanceTo(target step, scene *view.Scene) {
 	// Stopping at stepDone is what keeps a target past the last step from looping: onNext
 	// has nowhere to go once the order is placed.
 	for w.step < target && w.step != stepDone {

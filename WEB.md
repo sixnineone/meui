@@ -86,7 +86,7 @@ Image { source: "…png"; fillMode: "cover" | "contain" | "fill" | "none"; radiu
 Behaviour is wired from Go:
 
 ```go
-scene, _ := web.Load("page.qml", "web-light", 1280, 900)
+scene, _ := view.Load("page.qml", "web-light", 1280, 900)
 scene.OnClick("ctaPrimary", func() { … })     // a clickable box OR a MouseArea
 scene.OnHover("ctaPrimary", func(in bool) { … })
 scene.SetText("statusText", "…")
@@ -94,7 +94,7 @@ scene.OnPaint("demoPlay", func(c *graphics.Canvas, r graphics.Rect) { … })
 scene.SetFrame("article", 0, 0, 900, 700)     // place by id (responsive)
 scene.Show("sidebar", false)                  // hide by id
 scene.Select("navIntro", true)                // the theme's selection wash
-scene.Breakpoints([]web.Breakpoint{           // reflow from the window's resize event
+scene.Breakpoints([]view.Breakpoint{           // reflow from the window's resize event
     {MinWidth: 0,    Apply: compact},
     {MinWidth: 1000, Apply: wide},
 })
@@ -182,7 +182,7 @@ any widget knowing.
   a scrolling viewport is a real target. A plain `ScrollPane` keeps the pane-owned
   presses it drag-scrolls with — that is why this is opt-in, and why the enterprise
   list behaves exactly as before.
-- **Reveal.** `ScrollPane.ScrollTo(y)` (and `web.ScrollTo`) scrolls so content y is at
+- **Reveal.** `ScrollPane.ScrollTo(y)` (and `view.ScrollTo`) scrolls so content y is at
   the viewport's top edge, clamped; it establishes the extents itself, because a scene
   that selects a row as it loads runs before the first paint.
 
@@ -359,7 +359,7 @@ was silently missing. `parseColor` now reads eight digits itself.
 - `behaviour`: click-through-a-label, release-outside cancels, hover arrival and
   departure, Enter/Space activation, MouseArea as an independent region, ScrollView
   scroll/clamp and clicks inside scrolled content.
-- `web`: an id that does not exist is reported; a scene shoots headlessly; breakpoints
+- `view`: an id that does not exist is reported; a scene shoots headlessly; breakpoints
   reflow on a real resize event and NOT on a same-size one.
 - `examples/mail`: a real click selects exactly one row and updates the reading pane,
   and choosing a row below the fold scrolls the list by the overflow.

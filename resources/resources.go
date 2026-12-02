@@ -7,7 +7,7 @@
 //
 //	bundle := resources.New()
 //	bundle.Mount("res", appFS, "resources")
-//	scene, _ := web.LoadBundle(bundle, "res://scenes/main.qml", ...)
+//	scene, _ := view.LoadBundle(bundle, "res://scenes/main.qml", ...)
 //
 // QML then refers to files as res://images/hero.png. The toolkit's own defaults
 // (fonts, themes) live in the meui:// namespace. External directories can be

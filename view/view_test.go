@@ -1,4 +1,4 @@
-package web
+package view
 
 // The behaviour layer's own contract: a scene parses, an id that does not exist is
 // REPORTED (not silently ignored), and the headless shot writes a real PNG.

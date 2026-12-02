@@ -21,7 +21,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 )
 
 func main() {
@@ -39,7 +39,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "glshot: a scene file is required (-qml or the last argument)")
 		os.Exit(2)
 	}
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "glshot: %v\n", err)
 		os.Exit(1)

@@ -17,7 +17,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -34,7 +34,7 @@ func main() {
 	path := flag.String("qml", "examples/settings/settings.qml", "scene file")
 	flag.Parse()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "settings: %v\n", err)
 		os.Exit(1)
@@ -70,7 +70,7 @@ func main() {
 	}
 }
 
-func wire(scene *web.Scene) {
+func wire(scene *view.Scene) {
 	sections := []struct{ id, title string }{
 		{"navAccount", "Account"},
 		{"navNotifications", "Notifications"},

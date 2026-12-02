@@ -6,12 +6,12 @@ import (
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/mobile"
 	"github.com/sixnineone/meui/platform"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 )
 
-func load(t *testing.T, style mobile.Style, w, h int, ins platform.Insets) (*web.Scene, *mobile.Shell) {
+func load(t *testing.T, style mobile.Style, w, h int, ins platform.Insets) (*view.Scene, *mobile.Shell) {
 	t.Helper()
-	scene, err := web.Parse(phoneQML, mobile.Preset(style, false), w, h)
+	scene, err := view.Parse(phoneQML, mobile.Preset(style, false), w, h)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}

@@ -186,12 +186,12 @@ root, ids := flow.Build(app) // ids.Get("body") returns the built VStack
 **QML.** Layout in a file, behaviour wired by id from Go — the model the examples use:
 
 ```go
-scene, _ := web.Load("hello.qml", "web-light", 720, 480)
+scene, _ := view.Load("hello.qml", "web-light", 720, 480)
 scene.OnClick("card", func() { scene.SetText("title", "Pressed.") })
 ```
 
 All three produce a `meui.Widget` tree, so the headless renderer does not care which one
-built it: `web.Shot(root, 720, 480, "out.png")`.
+built it: `view.Shot(root, 720, 480, "out.png")`.
 
 | | layout lives in | checked at | best for |
 |---|---|---|---|
@@ -274,12 +274,12 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
 func main() {
-	scene, err := web.Load("hello.qml", "web-light", 720, 480)
+	scene, err := view.Load("hello.qml", "web-light", 720, 480)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -319,7 +319,7 @@ var appFS embed.FS
 
 bundle := resources.Default()
 bundle.Mount("res", appFS, "resources")
-scene, _ := web.LoadBundle(bundle, "res://docs.qml", "web-light", 1280, 900)
+scene, _ := view.LoadBundle(bundle, "res://docs.qml", "web-light", 1280, 900)
 ```
 
 Everything under `resources/` is picked up on every build — adding an asset needs no code
@@ -491,7 +491,7 @@ go run ./examples/phone -shot sheet.png -overlay sheet
 go run ./examples/phone -shot cutout.png -inset-top 24 -inset-left 16 -inset-right 16
 ```
 
-`-ui` defaults to `auto`: Android on a desktop, iOS when the host reports iOS. `web.ContentRect`
+`-ui` defaults to `auto`: Android on a desktop, iOS when the host reports iOS. `view.ContentRect`
 turns the window and its insets into the page rectangle; breakpoints and every card frame come
 from that content width, never the raw window. `-page 0|1|2` and
 `-overlay sheet|actions|alert|search` make each state shootable; `-scroll <px>` selects a
@@ -588,7 +588,7 @@ documents them all.
 
 | module | what it is |
 |---|---|
-| `meui` (this repo) | toolkit: widgets, layouts, QML parser/builder, `web` behaviour layer, theming, examples, harness |
+| `meui` (this repo) | toolkit: widgets, layouts, QML parser/builder, `view` behaviour layer, theming, examples, harness |
 | [`meui-gl`](https://github.com/sixnineone/meui-gl) | SDL3 window/input/platform adapter; hosts a window and runs the frame loop |
 | [`mobilegles`](https://github.com/sixnineone/mobilegles) | OpenGL batch renderer for shapes, text and images |
 

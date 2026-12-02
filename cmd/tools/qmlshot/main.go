@@ -13,7 +13,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 )
 
 func main() {
@@ -46,7 +46,7 @@ func main() {
 		dst = base + ".png"
 	}
 
-	scene, err := web.Load(path, *preset, *width, *height)
+	scene, err := view.Load(path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "qmlshot: %v\n", err)
 		os.Exit(1)

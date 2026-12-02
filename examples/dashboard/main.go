@@ -18,7 +18,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 )
 
 const (
@@ -34,7 +34,7 @@ func main() {
 	path := flag.String("qml", "examples/dashboard/dashboard.qml", "scene file")
 	flag.Parse()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "dashboard: %v\n", err)
 		os.Exit(1)
@@ -76,7 +76,7 @@ type day struct {
 
 // wire gives the strip its behaviour: choosing a day restyles the cells and
 // re-texts the hero. The weather is fictional; the plumbing is the demonstration.
-func wire(scene *web.Scene) {
+func wire(scene *view.Scene) {
 	days := []day{
 		{"dayToday", "9°", "Clear and crisp"},
 		{"dayTue", "10°", "Cloud moving in"},

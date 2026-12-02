@@ -21,7 +21,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -57,7 +57,7 @@ func main() {
 	path := flag.String("qml", "examples/launcher/launcher.qml", "scene file")
 	flag.Parse()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "launcher: %v\n", err)
 		os.Exit(1)
@@ -109,7 +109,7 @@ var (
 	running   = map[string]bool{}
 )
 
-func wire(scene *web.Scene, moduleRoot string) {
+func wire(scene *view.Scene, moduleRoot string) {
 	host, ok := scene.Get("listHost").(*meui.Panel)
 	if !ok {
 		fmt.Fprintln(os.Stderr, "launcher: launcher.qml has no listHost panel")
@@ -177,7 +177,7 @@ func buildCard(ex example, onClick func()) *meui.Panel {
 
 // launch starts the example as its own process and reports what happened in the status
 // line. The child's output is captured, so a failure is shown rather than lost.
-func launch(scene *web.Scene, moduleRoot string, ex example) {
+func launch(scene *view.Scene, moduleRoot string, ex example) {
 	if moduleRoot == "" {
 		scene.SetText("status", "Cannot launch: run the launcher from inside the meui module.")
 		return

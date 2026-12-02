@@ -1,11 +1,11 @@
-// Package web is the small behaviour layer a web-looking meui scene is wired in.
+// Package view is the behaviour layer for a QML view.
 //
 // QML in this toolkit is a builder, not a language: there are no expressions and no
 // signal-handler bodies, so every behaviour is attached from Go by id. That is the
 // agreed model ("still wired on golang behaviour"), and this package is the part
-// that keeps such a scene's Go short and honest:
+// that keeps a view's Go short and honest:
 //
-//	scene, _ := web.Load("page.qml", "web-light", 1280, 900)
+//	scene, _ := view.Load("page.qml", "web-light", 1280, 900)
 //	scene.OnClick("ctaPrimary", func() { ... })
 //	scene.OnHover("cardPricing", func(inside bool) { ... })
 //	scene.Shot(1280, 900, "landing.png")
@@ -13,7 +13,7 @@
 // Every lookup reports a MISS. A scene that silently does nothing because an id was
 // misspelled is the failure mode this tree keeps finding ("a capability nobody
 // switched on"), so a missing id is a log line, not a shrug.
-package web
+package view
 
 import (
 	"fmt"
@@ -63,7 +63,7 @@ func ContentRect(w, h int32, in platform.Insets) graphics.Rect {
 func Load(path, preset string, w, h int) (*Scene, error) {
 	if preset != "" {
 		if err := theme.LoadPreset(preset); err != nil {
-			return nil, fmt.Errorf("web: preset %q: %w", preset, err)
+			return nil, fmt.Errorf("view: preset %q: %w", preset, err)
 		}
 	}
 	res, err := qml.Load(path)
@@ -71,7 +71,7 @@ func Load(path, preset string, w, h int) (*Scene, error) {
 		return nil, err
 	}
 	if res.Widget == nil {
-		return nil, fmt.Errorf("web: %s parsed to no root widget", path)
+		return nil, fmt.Errorf("view: %s parsed to no root widget", path)
 	}
 	if win, ok := res.Widget.(*meui.Window); ok {
 		win.SetFrameRect(graphics.NewRect(0, 0, float32(w), float32(h)))
@@ -87,7 +87,7 @@ func Load(path, preset string, w, h int) (*Scene, error) {
 func LoadBundle(bundle *resources.Bundle, uri, preset string, w, h int) (*Scene, error) {
 	if preset != "" {
 		if err := theme.LoadPreset(preset); err != nil {
-			return nil, fmt.Errorf("web: preset %q: %w", preset, err)
+			return nil, fmt.Errorf("view: preset %q: %w", preset, err)
 		}
 	}
 	res, err := qml.LoadBundle(bundle, uri)
@@ -95,7 +95,7 @@ func LoadBundle(bundle *resources.Bundle, uri, preset string, w, h int) (*Scene,
 		return nil, err
 	}
 	if res.Widget == nil {
-		return nil, fmt.Errorf("web: %s parsed to no root widget", uri)
+		return nil, fmt.Errorf("view: %s parsed to no root widget", uri)
 	}
 	if win, ok := res.Widget.(*meui.Window); ok {
 		win.SetFrameRect(graphics.NewRect(0, 0, float32(w), float32(h)))
@@ -109,7 +109,7 @@ func LoadBundle(bundle *resources.Bundle, uri, preset string, w, h int) (*Scene,
 func Parse(src, preset string, w, h int) (*Scene, error) {
 	if preset != "" {
 		if err := theme.LoadPreset(preset); err != nil {
-			return nil, fmt.Errorf("web: preset %q: %w", preset, err)
+			return nil, fmt.Errorf("view: preset %q: %w", preset, err)
 		}
 	}
 	res, err := qml.ParseWithBindings(src)
@@ -117,7 +117,7 @@ func Parse(src, preset string, w, h int) (*Scene, error) {
 		return nil, err
 	}
 	if res.Widget == nil {
-		return nil, fmt.Errorf("web: document parsed to no root widget")
+		return nil, fmt.Errorf("view: document parsed to no root widget")
 	}
 	s := &Scene{Root: res.Widget, Reg: res.Widgets, Ctx: res.Context}
 	s.Root.SetFrameRect(graphics.NewRect(0, 0, float32(w), float32(h)))
@@ -127,12 +127,12 @@ func Parse(src, preset string, w, h int) (*Scene, error) {
 // Get resolves an id, logging a miss with the scene path so a typo is visible.
 func (s *Scene) Get(id string) meui.Widget {
 	if s == nil || s.Reg == nil {
-		log.Printf("web: %s: no registry", s.sceneName())
+		log.Printf("view: %s: no registry", s.sceneName())
 		return nil
 	}
 	w := s.Reg.Get(id)
 	if w == nil {
-		log.Printf("web: %s: no widget with id %q (the wiring for it is dead)", s.sceneName(), id)
+		log.Printf("view: %s: no widget with id %q (the wiring for it is dead)", s.sceneName(), id)
 	}
 	return w
 }
@@ -161,7 +161,7 @@ func (s *Scene) OnClick(id string, fn func()) bool {
 		v.OnClicked = fn
 		return true
 	}
-	log.Printf("web: %s: %q (%T) is not clickable; use clickable: true or a MouseArea", s.sceneName(), id, w)
+	log.Printf("view: %s: %q (%T) is not clickable; use clickable: true or a MouseArea", s.sceneName(), id, w)
 	return false
 }
 
@@ -185,7 +185,7 @@ func (s *Scene) OnHover(id string, fn func(inside bool)) bool {
 		v.SetOnMouseExit(func() { fn(false) })
 		return true
 	}
-	log.Printf("web: %s: %q (%T) does not take hover callbacks", s.sceneName(), id, w)
+	log.Printf("view: %s: %q (%T) does not take hover callbacks", s.sceneName(), id, w)
 	return false
 }
 
@@ -200,7 +200,7 @@ func (s *Scene) SetText(id, text string) bool {
 		bw.SetBoundProperty("text", text)
 		return true
 	}
-	log.Printf("web: %s: %q (%T) has no text property", s.sceneName(), id, w)
+	log.Printf("view: %s: %q (%T) has no text property", s.sceneName(), id, w)
 	return false
 }
 
@@ -217,7 +217,7 @@ func (s *Scene) OnPaint(id string, fn func(*graphics.Canvas, graphics.Rect)) boo
 		p.MarkForRedraw()
 		return true
 	}
-	log.Printf("web: %s: %q (%T) cannot take a paint callback", s.sceneName(), id, w)
+	log.Printf("view: %s: %q (%T) cannot take a paint callback", s.sceneName(), id, w)
 	return false
 }
 
@@ -250,7 +250,7 @@ func (s *Scene) Show(id string, visible bool) bool {
 		v.ApplyVisible(visible)
 		return true
 	}
-	log.Printf("web: %s: %q (%T) cannot be hidden", s.sceneName(), id, wd)
+	log.Printf("view: %s: %q (%T) cannot be hidden", s.sceneName(), id, wd)
 	return false
 }
 
@@ -266,7 +266,7 @@ func (s *Scene) Select(id string, selected bool) bool {
 		p.SetSelected(selected)
 		return true
 	}
-	log.Printf("web: %s: %q (%T) cannot be selected", s.sceneName(), id, wd)
+	log.Printf("view: %s: %q (%T) cannot be selected", s.sceneName(), id, wd)
 	return false
 }
 
@@ -281,7 +281,7 @@ func (s *Scene) ScrollTo(id string, y float32) bool {
 		sp.ScrollTo(y)
 		return true
 	}
-	log.Printf("web: %s: %q (%T) is not a ScrollView", s.sceneName(), id, wd)
+	log.Printf("view: %s: %q (%T) is not a ScrollView", s.sceneName(), id, wd)
 	return false
 }
 
@@ -294,12 +294,12 @@ type Breakpoint struct {
 	Apply    func(scene *Scene, width, height int32)
 }
 
-// Breakpoints wires the scene's window resize hook. It exists because a web page is a
+// Breakpoints wires the scene's window resize hook. It exists because a page is a
 // layout that RESPONDS: the same scene has to survive a 900px window and a 1600px one.
 func (s *Scene) Breakpoints(bps []Breakpoint) {
 	win, ok := s.Root.(*meui.Window)
 	if !ok {
-		log.Printf("web: %s: breakpoints need a *meui.Window root, got %T", s.sceneName(), s.Root)
+		log.Printf("view: %s: breakpoints need a *meui.Window root, got %T", s.sceneName(), s.Root)
 		return
 	}
 	apply := func(width, height float32) {
@@ -338,10 +338,10 @@ func (s *Scene) Shot(w, h int, out string) error {
 // clip and text are the toolkit's, not a second renderer's.
 func Shot(root meui.Widget, w, h int, out string) error {
 	if root == nil {
-		return fmt.Errorf("web: shot of a nil root")
+		return fmt.Errorf("view: shot of a nil root")
 	}
 	if w <= 0 || h <= 0 {
-		return fmt.Errorf("web: shot size %dx%d", w, h)
+		return fmt.Errorf("view: shot size %dx%d", w, h)
 	}
 	root.SetFrameRect(graphics.NewRect(0, 0, float32(w), float32(h)))
 	canvas, dev := graphics.NewSoftwareCanvas(w, h)

@@ -24,7 +24,7 @@ import (
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/mobile"
 	"github.com/sixnineone/meui/platform"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -61,7 +61,7 @@ func main() {
 		p = mobile.Preset(style, *dark)
 	}
 
-	scene, err := web.Parse(phoneQML, p, *width, *height)
+	scene, err := view.Parse(phoneQML, p, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "phone: %v\n", err)
 		os.Exit(1)
@@ -148,7 +148,7 @@ func main() {
 
 // wire connects the page content and configures the shell. Geometry lives in
 // layoutContent; this is behaviour and app data.
-func wire(scene *web.Scene, shell *mobile.Shell, style mobile.Style) error {
+func wire(scene *view.Scene, shell *mobile.Shell, style mobile.Style) error {
 	labels := []string{"Home", "Explore", "Profile", "Kit"}
 	for i, p := range shell.Pages() {
 		if p.Label == "" {
@@ -386,7 +386,7 @@ func showSearch(shell *mobile.Shell, toast func(string)) {
 // layoutContent frames the cards inside one page. The mobile shell has already
 // applied the safe area, the rail and the header; this only sees the page
 // viewport, so it can be written once for phone and tablet.
-func layoutContent(scene *web.Scene, rect graphics.Rect) {
+func layoutContent(scene *view.Scene, rect graphics.Rect) {
 	pageW := rect.Width
 	cardW := pageW - 32
 	if cardW > 720 {
@@ -515,7 +515,7 @@ func layoutContent(scene *web.Scene, rect graphics.Rect) {
 	}
 }
 
-func setHeroTexts(scene *web.Scene, cardX, cardW float32) {
+func setHeroTexts(scene *view.Scene, cardX, cardW float32) {
 	textW := cardW - 36
 	scene.SetFrame("heroLabel", 18, 18, textW, 18)
 	scene.SetFrame("heroAmount", 18, 40, textW, 40)
@@ -543,7 +543,7 @@ func setHeroTexts(scene *web.Scene, cardX, cardW float32) {
 	scene.SetFrame("iosAdd", 26+btnW, 122, btnW, 40)
 }
 
-func setQuickActions(scene *web.Scene, cardX, cardW float32) {
+func setQuickActions(scene *view.Scene, cardX, cardW float32) {
 	cellW := cardW / 4
 	for i, c := range []struct{ box, icon, label string }{
 		{"actSend", "actSendIcon", "actSendLabel"},

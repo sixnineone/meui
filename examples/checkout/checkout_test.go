@@ -10,13 +10,13 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
-func loadCheckout(t *testing.T) (*web.Scene, *meui.Window, *wizard) {
+func loadCheckout(t *testing.T) (*view.Scene, *meui.Window, *wizard) {
 	t.Helper()
-	scene, err := web.Load("checkout.qml", "web-light", 1280, 900)
+	scene, err := view.Load("checkout.qml", "web-light", 1280, 900)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}

@@ -132,7 +132,7 @@ With `make` installed, `make parity-web` runs those three steps. `cmd/tools/imgd
 
 ## How these are built
 
-- `web.Load(path, preset, w, h)` parses the QML with a theme preset installed.
+- `view.Load(path, preset, w, h)` parses the QML with a theme preset installed.
 - `scene.OnClick(id, func())`, `OnHover`, `OnPaint`, `SetText`, `Select`, `SetFrame`,
   `Show`, `ScrollTo`, `Breakpoints` wire behaviour **by id, from Go**. Native controls are
   wired through their own setters (`Button.SetOnClicked`, `TextField.OnTextChanged`,

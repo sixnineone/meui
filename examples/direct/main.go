@@ -15,7 +15,7 @@ import (
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/layout"
 	"github.com/sixnineone/meui/theme"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -34,7 +34,7 @@ func main() {
 	root := build(float32(*width), float32(*height))
 
 	if *shot != "" {
-		if err := web.Shot(root, *width, *height, *shot); err != nil {
+		if err := view.Shot(root, *width, *height, *shot); err != nil {
 			fmt.Fprintf(os.Stderr, "direct: shot: %v\n", err)
 			os.Exit(1)
 		}

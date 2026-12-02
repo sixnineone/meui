@@ -20,7 +20,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -51,7 +51,7 @@ var memberInk = map[string]string{
 }
 
 type admin struct {
-	scene *web.Scene
+	scene *view.Scene
 	all   []member
 
 	table   *widgets.DataTable
@@ -82,7 +82,7 @@ func main() {
 	invite := flag.Bool("invite", false, "open the invite dialog before shooting")
 	flag.Parse()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "admin: %v\n", err)
 		os.Exit(1)
@@ -119,7 +119,7 @@ func main() {
 	}
 }
 
-func wire(scene *web.Scene) *admin {
+func wire(scene *view.Scene) *admin {
 	a := &admin{scene: scene, all: seedMembers()}
 	get := func(id string) meui.Widget {
 		w := scene.Get(id)

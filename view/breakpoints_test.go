@@ -1,4 +1,4 @@
-package web
+package view
 
 // The responsive contract: a scene reflows from the WINDOW's resize event, not from a
 // poll, and the breakpoint helper picks the layout for the width it is given.

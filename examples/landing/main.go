@@ -4,7 +4,7 @@
 //	go run ./examples/landing -shot out.png   # the same scene, headless
 //
 // The scene's BEHAVIOUR lives here, wired by id, because that is this toolkit's
-// model: QML declares the surface, Go decides what it does. `web.Scene` is the thin
+// model: QML declares the surface, Go decides what it does. `view.Scene` is the thin
 // layer that keeps this file to a page of wiring.
 package main
 
@@ -16,7 +16,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 )
 
 func main() {
@@ -27,7 +27,7 @@ func main() {
 	path := flag.String("qml", "examples/landing/landing.qml", "scene file")
 	flag.Parse()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "landing: %v\n", err)
 		os.Exit(1)
@@ -66,7 +66,7 @@ func main() {
 // wire is the whole behaviour of the scene. Note what it does NOT do: no geometry,
 // no styling, no painting. A scene that needs those has a widget to fix, not a page
 // to special-case.
-func wire(scene *web.Scene) {
+func wire(scene *view.Scene) {
 	status := func(msg string) {
 		scene.SetText("statusText", msg)
 	}
@@ -82,7 +82,7 @@ func wire(scene *web.Scene) {
 		status("Account created — check your inbox for the first three questions.")
 	})
 	scene.OnClick("navSignIn", func() {
-		status("Signed in as siya — resuming at question 41.")
+		status("Signed in — resuming at question 41.")
 	})
 
 	// A MouseArea: the input region is the circle, not the box behind it.

@@ -1152,7 +1152,7 @@ Window {
             y: 24
             width: 220
             height: 22
-            text: "Siya Dlamini"
+            text: "Demo User"
             font.pixelSize: 14
             font.weight: 600
             color: "text"
@@ -1164,7 +1164,7 @@ Window {
             y: 48
             width: 220
             height: 18
-            text: "siya@example.com · Pro"
+            text: "demo@example.com · Pro"
             font.pixelSize: 10
             font.weight: 400
             color: "secondary"
@@ -1242,7 +1242,7 @@ Window {
             y: 36
             width: 296
             height: 36
-            text: "Siya Dlamini"
+            text: "Demo User"
             placeholderText: "Display name"
           }
 

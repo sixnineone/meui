@@ -10,13 +10,13 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
-func loadMail(t *testing.T) (*web.Scene, *meui.Window, *widgets.VirtualList) {
+func loadMail(t *testing.T) (*view.Scene, *meui.Window, *widgets.VirtualList) {
 	t.Helper()
-	scene, err := web.Load("mail.qml", "web-light", 1280, 900)
+	scene, err := view.Load("mail.qml", "web-light", 1280, 900)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}

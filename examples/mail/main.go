@@ -22,7 +22,7 @@ import (
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/slant"
 	"github.com/sixnineone/meui/graphics/enums/weight"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -131,7 +131,7 @@ func main() {
 	// Before Load: the QML parser resolves `font.family` while it builds the labels.
 	registerDisplayFace()
 
-	scene, err := web.Load(*path, *preset, *width, *height)
+	scene, err := view.Load(*path, *preset, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mail: %v\n", err)
 		os.Exit(1)
@@ -194,7 +194,7 @@ func registerDisplayFace() {
 	}
 }
 
-func wire(scene *web.Scene) {
+func wire(scene *view.Scene) {
 	vl, _ := scene.Get("messageView").(*widgets.VirtualList)
 	selected := 0
 

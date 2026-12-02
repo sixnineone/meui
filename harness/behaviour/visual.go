@@ -95,7 +95,7 @@ func NewVisualAppTree(t *testing.T, name string, win *meui.Window, w, h int32) *
 	if h <= 0 {
 		h = 600
 	}
-	// A QML scene arrives with the window's frame already set (web.Load does it); a tree
+	// A QML scene arrives with the window's frame already set (view.Load does it); a tree
 	// built in Go has none, and a zero-sized window lays its layout out to nothing.
 	win.SetFrameRect(graphics.NewRect(0, 0, float32(w), float32(h)))
 	return newVisualApp(t, name, win, w, h)

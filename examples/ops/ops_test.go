@@ -6,13 +6,13 @@ package main
 import (
 	"testing"
 
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
 func loadOps(t *testing.T) *console {
 	t.Helper()
-	scene, err := web.Load("ops.qml", "meui-light", 1280, 800)
+	scene, err := view.Load("ops.qml", "meui-light", 1280, 800)
 	if err != nil {
 		t.Fatalf("load: %v", err)
 	}

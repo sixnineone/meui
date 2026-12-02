@@ -1,6 +1,6 @@
 package behaviour
 
-// The web layer's interaction contract, driven through the REAL input pipeline
+// The web-box interaction contract, driven through the REAL input pipeline
 // (Window.HandleEvent), not by calling handlers directly:
 //
 //   - a clickable box (Rectangle { clickable: true }) clicks even when its LABEL is

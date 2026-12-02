@@ -19,7 +19,7 @@ import (
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/resources"
-	"github.com/sixnineone/meui/web"
+	"github.com/sixnineone/meui/view"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -44,18 +44,18 @@ func main() {
 	flag.Parse()
 
 	var (
-		scene *web.Scene
+		scene *view.Scene
 		err   error
 	)
 	if *path != "" {
-		scene, err = web.Load(*path, *preset, *width, *height)
+		scene, err = view.Load(*path, *preset, *width, *height)
 	} else {
 		bundle := resources.Default()
 		if err := bundle.Mount("res", docsFS, "resources"); err != nil {
 			fmt.Fprintf(os.Stderr, "docs: mount resources: %v\n", err)
 			os.Exit(1)
 		}
-		scene, err = web.LoadBundle(bundle, "res://docs.qml", *preset, *width, *height)
+		scene, err = view.LoadBundle(bundle, "res://docs.qml", *preset, *width, *height)
 	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "docs: %v\n", err)
@@ -102,7 +102,7 @@ type page struct {
 	id, title string
 }
 
-func wire(scene *web.Scene) {
+func wire(scene *view.Scene) {
 	pages := []page{
 		{"navIntro", "Surfaces, elevation and the Box"},
 		{"navInstall", "Installation"},
@@ -153,7 +153,7 @@ func wire(scene *web.Scene) {
 
 	// The page reflows. A docs shell has one breakpoint that matters: below it the
 	// sidebar is a drawer, not a column, so it goes and the article takes the width.
-	scene.Breakpoints([]web.Breakpoint{
+	scene.Breakpoints([]view.Breakpoint{
 		{MinWidth: 0, Apply: compactDocs},
 		{MinWidth: 1000, Apply: wideDocs},
 	})
@@ -161,7 +161,7 @@ func wire(scene *web.Scene) {
 
 // compactDocs is the narrow layout: no sidebar, the article spans the page, and the
 // top bar's right-hand links give way to the search field and the sign-in button.
-func compactDocs(scene *web.Scene, w, h int32) {
+func compactDocs(scene *view.Scene, w, h int32) {
 	fw := float32(w)
 	fh := float32(h)
 	scene.Show("sidebar", false)
@@ -181,7 +181,7 @@ func compactDocs(scene *web.Scene, w, h int32) {
 
 // wideDocs is the reference layout: the sidebar column, a centred article column and
 // the top bar's links.
-func wideDocs(scene *web.Scene, w, h int32) {
+func wideDocs(scene *view.Scene, w, h int32) {
 	fw := float32(w)
 	fh := float32(h)
 	scene.Show("sidebar", true)

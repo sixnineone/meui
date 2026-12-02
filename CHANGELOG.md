@@ -5,13 +5,18 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Breaking:** the `web` package is now `view`, which describes what it is — the QML
+  view behaviour layer, breakpoints and shots — rather than the visual idiom. Update
+  imports and `web.` selectors; the `web-light`/`web-dark` presets keep their names.
+
 ### Added
 - `mobile`: a reusable phone shell. `MobileShell`/`MobilePage` (QML or Go) provide the
   Android app bar or iOS large title, a bottom bar that becomes a rail at tablet widths,
   a FAB, a snackbar, page switching, the safe-area layout, the back gesture, and helpers for
   sheets, action sheets, alerts and search. `Bind` tracks window size and insets, and
   `OnLayout` reports the page viewport so an app only frames its content.
-- `web.ContentRect`: the window rectangle inside the platform's safe-area insets, so a phone
+- `view.ContentRect`: the window rectangle inside the platform's safe-area insets, so a phone
   scene measures its breakpoints against usable content instead of the raw window.
 - `examples/phone`: an adaptive mobile portfolio in the web, non-enterprise idiom. One scene
   renders as Android (Material app bar, FAB, chips, BottomSheet) or iOS (large title, grouped
