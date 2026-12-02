@@ -550,7 +550,7 @@ func (s *Shell) Bind(w platform.Window, root *meui.Window) {
 // SetInsets sets the safe-area insets. Bind does this automatically.
 func (s *Shell) SetInsets(in platform.Insets) *Shell {
 	s.insets = in
-	s.mark()
+	s.changed()
 	return s
 }
 

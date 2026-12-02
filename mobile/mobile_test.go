@@ -96,3 +96,34 @@ func TestPresetNames(t *testing.T) {
 		t.Fatal("Auto did not resolve")
 	}
 }
+
+func TestPageVisibilityReachesContent(t *testing.T) {
+	s := build(t, Android, 360, 640, platform.Insets{})
+	content := s.Pages()[0].Children()[0]
+	visible := func() bool {
+		v, ok := content.(interface{ Visible() bool })
+		return ok && v.Visible()
+	}
+	if !visible() {
+		t.Fatal("content should start visible")
+	}
+	s.ShowPage(1)
+	if visible() {
+		t.Fatal("inactive page content should be hidden")
+	}
+	s.ShowPage(0)
+	if !visible() {
+		t.Fatal("content should come back")
+	}
+}
+
+func TestBackPopsPages(t *testing.T) {
+	s := build(t, Android, 360, 640, platform.Insets{})
+	if s.Back() {
+		t.Fatal("back on the first page should fall through")
+	}
+	s.ShowPage(2)
+	if !s.Back() || s.Current() != 1 {
+		t.Fatalf("back should pop to page 1, current=%d", s.Current())
+	}
+}
