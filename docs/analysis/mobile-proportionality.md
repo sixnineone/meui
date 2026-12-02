@@ -1,5 +1,29 @@
 # Mobile render vs headless render: proportionality
 
+## Resolved
+
+Fixed in **meui v0.2.2** + **meui-gl v0.1.5**. The Android adapter reports the
+2.625 display density and lays out in logical units (411×914dp); the canvas,
+pointer/text-input coordinates, scroll deltas and safe-area insets are converted
+once. `graphics` now scales glyphs with the canvas transform, so text grows with
+the frames instead of staying at logical pixels.
+
+The proportional reference is the same scene at **411×914**, not 360×640, because
+411dp is the phone's logical width:
+
+| Region | Before | After | 411dp reference ×2.625 |
+|---|---:|---:|---:|
+| Hero | 720×180 (4.00) | **996×473 (2.106)** | 379×180 → 995×472.5 (2.106) |
+| Quick actions | 720×88 (8.18) | **996×231 (4.31)** | 379×88 → 995×231 (4.31) |
+| Insight | 720×110 (6.55) | **996×289 (3.45)** | 379×110 → 995×288.75 (3.45) |
+
+![Post-fix card comparison](mobile-density-fixed.png)
+
+The full device capture and the 411dp headless reference are in
+[`mobile-density-device.png`](mobile-density-device.png) and
+[`mobile-density-reference-411.png`](mobile-density-reference-411.png).
+
+
 Inputs:
 
 - **Headless:** `docs/screens/phone-android.png`, 360×640, the Web/Go scene rendered

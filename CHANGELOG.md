@@ -5,6 +5,19 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-12-02
+
+### Fixed
+- Text now follows the canvas transform in both renderers. A density-scaled
+  mobile canvas previously enlarged every frame while glyphs stayed at their
+  logical pixel size; text is now the same proportion as the headless render.
+  This is what lets the Android adapter lay out in logical units.
+- `go.mod` uses `meui-gl` v0.1.5, which reports the display density, logical
+  window size, scaled safe-area insets and logical pointer/text-input
+  coordinates on Android.
+
+
+
 ## [0.2.1] — 2026-12-02
 
 ### Fixed

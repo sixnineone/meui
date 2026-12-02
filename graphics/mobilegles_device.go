@@ -2,6 +2,7 @@ package graphics
 
 import (
 	"math"
+	"sync"
 
 	"github.com/sixnineone/mobilegles"
 )
@@ -269,6 +270,28 @@ func (d *mobileglesDevice) DrawImage(img *Image, r Rect, p *Paint) {
 }
 
 func (d *mobileglesDevice) DrawText(text string, x, y float32, f Font, p *Paint) {
+	if f == nil || p == nil {
+		return
+	}
+	d.drawScaledText(text, x, y, f, p)
+}
+
+func (d *mobileglesDevice) DrawSimpleString(text string, x, y float32, f Font, p *Paint) {
+	if f == nil || p == nil {
+		return
+	}
+	d.drawScaledText(text, x, y, f, p)
+}
+
+// drawScaledText rasterises the glyphs at the canvas's scale as well as
+// transforming the pen origin. mobilegles' DrawText transforms only the origin,
+// so without this a density-scaled canvas grows every frame while its text
+// stays at the logical point size. The line/baseline metrics remain the label's
+// logical metrics; canvas scaling maps them to the same physical grid.
+func (d *mobileglesDevice) drawScaledText(text string, x, y float32, f Font, p *Paint) {
+	if scale := fontScaleForMatrix(Matrix(d.c.GetMatrix())); scale > 1.001 {
+		f = scaledFont(f, f.Size()*scale)
+	}
 	mf := f.renderFont()
 	if mf == nil || mf.Face() == nil {
 		return
@@ -276,8 +299,42 @@ func (d *mobileglesDevice) DrawText(text string, x, y float32, f Font, p *Paint)
 	d.c.DrawText(text, x, y, mf, p.renderer())
 }
 
-func (d *mobileglesDevice) DrawSimpleString(text string, x, y float32, f Font, p *Paint) {
-	d.c.DrawText(text, x, y, f.renderFont(), p.renderer())
+// scaledFont caches the scaled variant: a density-scaled frame would otherwise
+// build a new font and atlas for every label on every frame.
+type fontScaleKey struct {
+	face *FontFace
+	size float32
+}
+
+var scaledFonts sync.Map
+
+func scaledFont(f Font, size float32) Font {
+	face := f.Face()
+	if face == nil {
+		return f
+	}
+	key := fontScaleKey{face: face, size: size}
+	if v, ok := scaledFonts.Load(key); ok {
+		return v.(Font)
+	}
+	sf := face.Font(size)
+	scaledFonts.Store(key, sf)
+	return sf
+}
+
+func fontScaleForMatrix(m Matrix) float32 {
+	sx := float32(math.Hypot(float64(m[0]), float64(m[3])))
+	sy := float32(math.Hypot(float64(m[1]), float64(m[4])))
+	if sx <= 0 && sy <= 0 {
+		return 1
+	}
+	if sx <= 0 {
+		sx = sy
+	}
+	if sy <= 0 {
+		sy = sx
+	}
+	return (sx + sy) / 2
 }
 
 func (d *mobileglesDevice) DropShadow(r Rect, p *Paint, dx, dy, radius float32) {

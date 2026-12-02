@@ -1119,6 +1119,11 @@ func (d *softDevice) drawString(text string, x, y float32, f Font, p *Paint) {
 			size = s
 		}
 	}
+	// The pen goes through softApply; the glyphs need the same scale or a
+	// density-scaled canvas grows boxes but not their text.
+	if scale := scaleX(d.mat); scale > 1.001 {
+		size *= scale
+	}
 	d.setPaint(p, true)
 	pt := softApply(d.mat, NewPoint(x, y))
 	d.gc.SetFontSize(float64(size))
