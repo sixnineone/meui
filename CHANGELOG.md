@@ -8,9 +8,11 @@ All notable changes to MeUI are recorded here. The format follows
 ### Added
 - `web.ContentRect`: the window rectangle inside the platform's safe-area insets, so a phone
   scene measures its breakpoints against usable content instead of the raw window.
-- `examples/phone`: the reference mobile screen in the web, non-enterprise idiom — the
-  mobile shell around a page composed from Cards, Text and boxes, with compact/tablet
-  layouts and a simulated-cutout flag for headless shots.
+- `examples/phone`: an adaptive mobile portfolio in the web, non-enterprise idiom. One scene
+  renders as Android (Material app bar, FAB, chips, BottomSheet) or iOS (large title, grouped
+  lists, segmented control, ActionSheet) from `-ui`; three pages, a tablet navigation rail,
+  safe-area-aware frames, dark presets, and shootable overlays (`-overlay`, `-page`,
+  `-inset-*`).
 
 ## [0.1.4] — 2026-11-28
 

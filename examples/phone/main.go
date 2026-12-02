@@ -1,15 +1,17 @@
-// Phone — a mobile screen composed the web, non-enterprise way.
+// Phone — a mobile screen that adapts to Android and iOS.
 //
 // The renderer is the toolkit's normal one: the same QML builder, Paint path and
-// meui-gl window that the desktop scenes use, with SDL3 underneath. What this
-// example demonstrates is the LAYER ABOVE the renderer: a phone shell built
-// from the mobile widgets (TopAppBar, NavigationBar) wrapping a page composed
-// from Rectangles, gradients, cards and Text, with frames and breakpoints owned
-// by Go and the safe area applied to the page.
+// meui-gl window the desktop scenes use. This example is the layer above it:
+// a mobile shell (top app bar on Android, large title on iOS), a bottom bar or
+// a rail by width, and pages composed the web way from cards, lists, gradients
+// and type. The platform preset styles the controls; Go owns the frames, the
+// safe area and every behaviour.
 //
-//	go run ./examples/phone                     # a real window, 360x640
-//	go run ./examples/phone -w 800 -h 900      # the tablet layout
-//	go run ./examples/phone -shot phone.png     # headless
+//	go run ./examples/phone                     # Android idiom
+//	go run ./examples/phone -ui ios             # iOS idiom
+//	go run ./examples/phone -ui ios -dark       # iOS dark
+//	go run ./examples/phone -w 800 -h 900       # tablet: rail + wide cards
+//	go run ./examples/phone -shot phone.png
 //	go run ./examples/phone -inset-top 24 ...   # simulate a cutout
 package main
 
@@ -18,11 +20,13 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
+	"github.com/sixnineone/meui/theme"
 	"github.com/sixnineone/meui/web"
 	"github.com/sixnineone/meui/widgets"
 )
@@ -31,29 +35,55 @@ import (
 var phoneQML string
 
 const (
-	appBarHeight = 56
-	navHeight    = 64
+	appBarHeight  = 56
+	iosHeadHeight = 116
+	navHeight     = 64
+	railWidth     = 80
 )
-
-var rowIDs = []string{"row1", "row2", "row3", "row4", "row5"}
 
 func main() {
 	shot := flag.String("shot", "", "render one frame to this PNG and exit")
-	preset := flag.String("preset", "web-light", "theme preset")
+	uiFlag := flag.String("ui", "auto", "idiom: android, ios or auto")
+	dark := flag.Bool("dark", false, "use the platform's dark preset")
+	preset := flag.String("preset", "", "theme preset (default: <ui>-<light|dark>)")
 	width := flag.Int("w", 360, "window width")
 	height := flag.Int("h", 640, "window height")
 	insetTop := flag.Float64("inset-top", 0, "simulated safe-area top")
 	insetRight := flag.Float64("inset-right", 0, "simulated safe-area right")
 	insetBottom := flag.Float64("inset-bottom", 0, "simulated safe-area bottom")
 	insetLeft := flag.Float64("inset-left", 0, "simulated safe-area left")
+	page := flag.Int("page", 0, "start page: 0 home, 1 explore, 2 profile")
+	overlay := flag.String("overlay", "", "open an overlay in -shot: sheet, actions, alert or search")
 	flag.Parse()
 
-	scene, err := web.Parse(phoneQML, *preset, *width, *height)
+	ui := *uiFlag
+	if ui == "auto" {
+		ui = "android"
+		if runtime.GOOS == "ios" {
+			ui = "ios"
+		}
+	}
+	if ui != "android" && ui != "ios" {
+		fmt.Fprintf(os.Stderr, "phone: -ui must be android, ios or auto, got %q\n", *uiFlag)
+		os.Exit(1)
+	}
+	p := *preset
+	if p == "" {
+		mode := "light"
+		if *dark {
+			mode = "dark"
+		}
+		p = ui + "-" + mode
+	}
+
+	scene, err := web.Parse(phoneQML, p, *width, *height)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "phone: %v\n", err)
 		os.Exit(1)
 	}
-	wire(scene)
+	applyUI(scene, ui)
+	wire(scene, ui)
+	showPage(scene, *page)
 
 	ins := platform.Insets{
 		Top:    float32(*insetTop),
@@ -61,22 +91,37 @@ func main() {
 		Bottom: float32(*insetBottom),
 		Left:   float32(*insetLeft),
 	}
-	layout(scene, *width, *height, ins)
-
-	if *shot != "" {
-		if err := scene.Shot(*width, *height, *shot); err != nil {
-			fmt.Fprintf(os.Stderr, "phone: shot: %v\n", err)
-			os.Exit(1)
-		}
-		fmt.Printf("phone: wrote %s (%dx%d)\n", *shot, *width, *height)
-		return
-	}
+	layout(scene, *width, *height, ins, ui)
 
 	root, ok := scene.Root.(*meui.Window)
 	if !ok {
 		fmt.Fprintf(os.Stderr, "phone: root is %T, want *meui.Window\n", scene.Root)
 		os.Exit(1)
 	}
+	if *shot != "" {
+		noop := func(string) {}
+		switch *overlay {
+		case "sheet":
+			openSheet(root, noop)
+		case "actions":
+			openActionSheet(root, noop)
+		case "alert":
+			openAlert(root, noop)
+		case "search":
+			openSearch(root, noop)
+		case "":
+		default:
+			fmt.Fprintf(os.Stderr, "phone: unknown overlay %q\n", *overlay)
+			os.Exit(1)
+		}
+		if err := scene.Shot(*width, *height, *shot); err != nil {
+			fmt.Fprintf(os.Stderr, "phone: shot: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("phone: wrote %s (%dx%d, %s)\n", *shot, *width, *height, ui)
+		return
+	}
+
 	app := meui.NewApp(sdl3.NewApp(), meui.AppOptions{Title: "meui · phone"})
 	wnd, err := app.AddWindow(root, meui.WindowOptions{
 		Title: "meui · phone",
@@ -87,10 +132,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	// The window is the source of truth after it exists: SDL may force a different
-	// size (mobile fullscreen) and the safe area changes with a cutout or the IME.
 	relayout := func() {
-		layout(scene, int(wnd.Width()), int(wnd.Height()), wnd.Insets())
+		layout(scene, int(wnd.Width()), int(wnd.Height()), wnd.Insets(), ui)
 	}
 	relayout()
 	wnd.SetOnResize(func(graphics.Size) { relayout() })
@@ -102,198 +145,486 @@ func main() {
 	}
 }
 
-// wire is the whole behaviour. Geometry lives in layout; this file only says what
-// the controls do.
-func wire(scene *web.Scene) {
-	ab, _ := scene.Get("appBar").(*widgets.TopAppBar)
-	if ab != nil {
-		ab.SetTitle("Portfolio")
-		ab.SetActions([]widgets.TopAppBarAction{
+// applyUI picks the shell and the platform-only blocks. The preset has already
+// styled the controls; this is about which idioms are present at all.
+func applyUI(scene *web.Scene, ui string) {
+	android := ui == "android"
+	scene.Show("appBar", android)
+	scene.Show("iosHeader", !android)
+	scene.Show("heroAndroid", android)
+	scene.Show("heroIOS", !android)
+	// Android filters are chips; iOS uses a segmented control.
+	scene.Show("chipAll", android)
+	scene.Show("chipStocks", android)
+	scene.Show("chipCrypto", android)
+	scene.Show("segTrack", !android)
+	scene.Show("fab", android)
+	scene.Show("homeIndicator", !android)
+}
+
+// wire is the behaviour. Geometry lives in layout; this file says what each
+// control does and supplies the app data (list rows, nav destinations, overlays).
+func wire(scene *web.Scene, ui string) {
+	android := ui == "android"
+	root, _ := scene.Root.(*meui.Window)
+
+	var (
+		appBar *widgets.TopAppBar
+		nav    *widgets.NavigationBar
+		rail   *widgets.NavigationRail
+	)
+	appBar, _ = scene.Get("appBar").(*widgets.TopAppBar)
+	nav, _ = scene.Get("nav").(*widgets.NavigationBar)
+	rail, _ = scene.Get("rail").(*widgets.NavigationRail)
+
+	destinations := []widgets.NavigationBarItem{
+		{ID: "home", Label: "Home", Icon: "grid"},
+		{ID: "explore", Label: "Explore", Icon: "search"},
+		{ID: "profile", Label: "Profile", Icon: "user"},
+	}
+	if nav != nil {
+		nav.SetItems(destinations)
+	}
+	if rail != nil {
+		rail.SetItems(destinations)
+	}
+
+	showPage(scene, 0)
+	if nav != nil {
+		nav.OnSelectionChanged = func(i int) { showPage(scene, i) }
+	}
+	if rail != nil {
+		rail.OnSelectionChanged = func(i int) { showPage(scene, i) }
+	}
+
+	toast := func(msg string) {
+		if sn, ok := scene.Get("snack").(*widgets.Snackbar); ok {
+			sn.Show(msg)
+		}
+	}
+
+	if appBar != nil {
+		appBar.SetActions([]widgets.TopAppBarAction{
 			{ID: "search", Icon: "search", Tooltip: "Search"},
-			{ID: "profile", Icon: "user", Tooltip: "Profile"},
+			{ID: "more", Icon: "ellipsis", Tooltip: "More"},
 		})
-		ab.OnAction = func(id string) {
+		appBar.OnAction = func(id string) {
 			switch id {
 			case "search":
-				toast(scene, "Search — markets, orders and statements")
-			case "profile":
-				toast(scene, "Profile — appearance, security and accounts")
+				openSearch(root, toast)
+			case "more":
+				if android {
+					openSheet(root, toast)
+				} else {
+					openActionSheet(root, toast)
+				}
 			}
 		}
 	}
 
-	nav, _ := scene.Get("nav").(*widgets.NavigationBar)
-	if nav != nil {
-		labels := []string{"Home", "Markets", "Activity", "Profile"}
-		nav.SetItems([]widgets.NavigationBarItem{
-			{ID: "home", Label: labels[0], Icon: "grid"},
-			{ID: "markets", Label: labels[1], Icon: "search"},
-			{ID: "activity", Label: labels[2], Icon: "clock"},
-			{ID: "profile", Label: labels[3], Icon: "user"},
-		})
-		nav.SetSelected(0)
-		nav.OnSelectionChanged = func(i int) {
-			if ab != nil {
-				ab.SetTitle(labels[i])
-			}
-			toast(scene, labels[i]+" — same scene, one destination list")
-		}
-	}
+	// iOS header affordances.
+	scene.OnClick("iosMore", func() { openActionSheet(root, toast) })
+	scene.OnClick("iosAvatar", func() { showPage(scene, 2) })
 
+	// Home.
 	scene.OnClick("buyChip", func() {
-		scene.SetText("heroDelta", "Buy ticket opened · paper trading")
-		toast(scene, "Buy AAPL · preview order ready")
+		scene.SetText("heroDelta", "Buy ticket opened — paper trading")
+		toast("Buy AAPL · preview order ready")
 	})
 	scene.OnClick("sellChip", func() {
-		scene.SetText("heroDelta", "Sell ticket opened · paper trading")
-		toast(scene, "Sell AAPL · preview order ready")
+		scene.SetText("heroDelta", "Sell ticket opened — paper trading")
+		toast("Sell AAPL · preview order ready")
 	})
-	scene.OnClick("syncChip", func() {
-		scene.SetText("heroDelta", "Synced just now")
-		toast(scene, "Positions synced with the broker")
-	})
-
+	scene.OnClick("syncChip", func() { toast("Positions synced with the broker") })
+	scene.OnClick("iosBuy", func() { toast("Buy sheet would open here") })
+	scene.OnClick("iosAdd", func() { toast("Add money · instant transfer") })
 	for id, msg := range map[string]string{
 		"actSend":    "Send — pick a recipient",
 		"actRequest": "Request — share a payment link",
 		"actScan":    "Scan — point at a statement",
+		"actMore":    "More — open the quick-action sheet",
 		"seeAllBox":  "All activity — 24 movements this month",
 		"learnChip":  "Lesson 01 — risk before return",
 	} {
 		msg := msg
-		scene.OnClick(id, func() { toast(scene, msg) })
+		switch id {
+		case "actMore":
+			scene.OnClick(id, func() {
+				if android {
+					openSheet(root, toast)
+				} else {
+					openActionSheet(root, toast)
+				}
+			})
+		default:
+			scene.OnClick(id, func() { toast(msg) })
+		}
+	}
+	for _, id := range []string{"homeRow1", "homeRow2", "homeRow3", "watch1", "watch2", "watch3", "watch4", "mover1", "mover2", "mover3", "setAccount", "setSecurity", "setNotifs"} {
+		id := id
+		if li, ok := scene.Get(id).(*widgets.ListItem); ok {
+			li.OnClicked = func() { toast("Opened " + id) }
+			li.SetDivider(id != "homeRow3" && id != "watch4" && id != "mover3" && id != "setNotifs")
+		}
 	}
 
-	for i, id := range rowIDs {
-		i := i
-		scene.OnClick(id, func() {
-			names := []string{"Apple Inc.", "Tesla", "Shoprite", "Nvidia", "Microsoft"}
-			toast(scene, fmt.Sprintf("%s — position %d of 5", names[i], i+1))
+	// Explore filters. Android chips and iOS segments select one another.
+	selectChip := func(active string) {
+		for _, id := range []string{"chipAll", "chipStocks", "chipCrypto"} {
+			scene.Select(id, id == active)
+		}
+	}
+	for _, id := range []string{"chipAll", "chipStocks", "chipCrypto"} {
+		id := id
+		scene.OnClick(id, func() { selectChip(id); toast("Filter · " + labelOf(scene, id)) })
+	}
+	selectSeg := func(active string) {
+		for _, id := range []string{"segStocks", "segCrypto", "segETFs"} {
+			scene.Select(id, id == active)
+		}
+	}
+	for _, id := range []string{"segStocks", "segCrypto", "segETFs"} {
+		id := id
+		scene.OnClick(id, func() { selectSeg(id); toast("Showing " + labelOf(scene, id)) })
+	}
+	scene.OnClick("searchBox", func() { openSearch(root, toast) })
+	scene.OnClick("alertBtn", func() { openAlert(root, toast) })
+
+	// You.
+	if btn, ok := scene.Get("signOutBtn").(*widgets.Button); ok {
+		btn.SetOnClicked(func() { toast("Signed out of the paper account") })
+	}
+	if btn, ok := scene.Get("deleteBtn").(*widgets.Button); ok {
+		btn.SetOnClicked(func() {
+			dlg := widgets.NewAlertDialog()
+			dlg.SetTitle("Delete account")
+			dlg.SetMessage("This removes the paper account and its history. This cannot be undone.")
+			dlg.SetActions([]widgets.DialogAction{
+				{ID: "cancel", Label: "Cancel"},
+				{ID: "delete", Label: "Delete", Primary: true, Destructive: true},
+			})
+			dlg.OnAction = func(id string) {
+				if id == "delete" {
+					toast("Account queued for deletion")
+				}
+			}
+			if root != nil {
+				f := root.FrameRect()
+				root.ShowModal(dlg, f.Width, f.Height)
+				root.MarkForRedraw()
+			}
 		})
 	}
+	if sw, ok := scene.Get("switchBio").(*widgets.Switch); ok {
+		sw.SetOnToggled(func(on bool) { toast(fmt.Sprintf("Face ID %v", on)) })
+	}
+	if sw, ok := scene.Get("switchAlerts").(*widgets.Switch); ok {
+		sw.SetOnToggled(func(on bool) { toast(fmt.Sprintf("Price alerts %v", on)) })
+	}
 }
 
-// toast shows a transient strip above the navigation bar. The scene keeps one
-// toast rather than allocating a popup per action; the next action replaces it.
-func toast(scene *web.Scene, msg string) {
-	scene.SetText("toastText", msg)
-	scene.Show("toast", true)
+func labelOf(scene *web.Scene, id string) string {
+	return map[string]string{
+		"chipAll": "All", "chipStocks": "Stocks", "chipCrypto": "Crypto",
+		"segStocks": "Stocks", "segCrypto": "Crypto", "segETFs": "ETFs",
+	}[id]
 }
 
-// layout applies the safe area, chooses the phone or tablet composition and
-// places every box. It is deliberately explicit: the toolkit's layout manager
-// does not implement fillWidth/preferred sizing, so a responsive scene owns its
-// frames the same way the web pages do.
-func layout(scene *web.Scene, w, h int, ins platform.Insets) {
+func openSheet(root *meui.Window, toast func(string)) {
+	if root == nil {
+		return
+	}
+	sheet := widgets.NewBottomSheet()
+	sheet.HeadingTextInk = theme.DefaultTheme.TextPrimary
+	sheet.SetTitle("Quick actions")
+	sheet.SetModal(true)
+	sheet.SetSheetHeight(300)
+	label := widgets.NewLabel()
+	label.SetText("Buy, sell or set an alert. On Android this is a Material bottom sheet; on iOS the same widget becomes a sheet with a grabber.")
+	label.SetWrapMode(widgets.WrapWordWrap)
+	label.SetVAlign("top")
+	sheet.SetContent(label)
+	sheet.OnDismissed = func() { toast("Sheet dismissed") }
+	f := root.FrameRect()
+	root.ShowModal(sheet, f.Width, f.Height)
+	root.MarkForRedraw()
+}
+
+func openActionSheet(root *meui.Window, toast func(string)) {
+	if root == nil {
+		return
+	}
+	a := widgets.NewActionSheet()
+	a.HeadingTextInk = theme.DefaultTheme.TextPrimary
+	a.SetHeader("Quick actions", "What would you like to do?")
+	a.SetItems([]widgets.ActionSheetItem{
+		{ID: "buy", Label: "Buy"},
+		{ID: "sell", Label: "Sell"},
+		{ID: "alert", Label: "Set a price alert"},
+		{ID: "delete", Label: "Delete", Destructive: true},
+	})
+	a.SetCancel("Cancel")
+	a.OnChoose = func(id string) { toast("Action sheet chose " + id) }
+	f := root.FrameRect()
+	root.ShowModal(a, f.Width, f.Height)
+	root.MarkForRedraw()
+}
+
+func openAlert(root *meui.Window, toast func(string)) {
+	if root == nil {
+		return
+	}
+	dlg := widgets.NewAlertDialog()
+	dlg.HeadingTextInk = theme.DefaultTheme.TextPrimary
+	dlg.SetTitle("Price alert")
+	dlg.SetMessage("Notify me when AAPL moves more than 2% in a day.")
+	dlg.SetActions([]widgets.DialogAction{
+		{ID: "cancel", Label: "Cancel"},
+		{ID: "create", Label: "Create", Primary: true},
+	})
+	dlg.OnAction = func(id string) {
+		if id == "create" {
+			toast("Price alert created")
+		}
+	}
+	f := root.FrameRect()
+	root.ShowModal(dlg, f.Width, f.Height)
+	root.MarkForRedraw()
+}
+
+func openSearch(root *meui.Window, toast func(string)) {
+	if root == nil {
+		return
+	}
+	sv := widgets.NewSearchView()
+	sv.HeadingTextInk = theme.DefaultTheme.TextPrimary
+	sv.SetPlaceholder("Search markets")
+	sv.SetResults([]widgets.SearchViewResult{
+		{ID: "aapl", Label: "Apple Inc.", Secondary: "AAPL · $228.40"},
+		{ID: "nvda", Label: "Nvidia", Secondary: "NVDA · $138.12"},
+		{ID: "btc", Label: "Bitcoin", Secondary: "BTC · $94,210"},
+		{ID: "spy", Label: "S&P 500 ETF", Secondary: "SPY · $604.18"},
+	})
+	sv.OnChoose = func(id string) { toast("Search chose " + id) }
+	sv.OnClose = func() { toast("Search closed") }
+	f := root.FrameRect()
+	root.ShowModal(sv, f.Width, f.Height)
+	root.MarkForRedraw()
+}
+
+var (
+	titleAndroid = []string{"Portfolio", "Explore", "Profile"}
+	titleIOS     = []string{"Portfolio", "Explore", "Profile"}
+	subtitleIOS  = []string{"Tuesday, 2 December", "Markets today", "Your account"}
+)
+
+// showPage selects one page and updates every shell title that mirrors it.
+func showPage(scene *web.Scene, i int) {
+	if i < 0 || i > 2 {
+		return
+	}
+	scene.Show("homePage", i == 0)
+	scene.Show("explorePage", i == 1)
+	scene.Show("youPage", i == 2)
+	if ab, ok := scene.Get("appBar").(*widgets.TopAppBar); ok {
+		ab.SetTitle(titleAndroid[i])
+	}
+	scene.SetText("iosTitle", titleIOS[i])
+	scene.SetText("iosSubtitle", subtitleIOS[i])
+	if nav, ok := scene.Get("nav").(*widgets.NavigationBar); ok {
+		nav.SetSelected(i)
+	}
+	if rail, ok := scene.Get("rail").(*widgets.NavigationRail); ok {
+		rail.SetSelected(i)
+	}
+	android := false
+	if ab, ok := scene.Get("appBar").(*widgets.TopAppBar); ok {
+		android = ab.Visible()
+	}
+	scene.Show("fab", android && i != 2)
+}
+
+// layout applies the safe area, the platform shell and the compact/wide
+// composition. Cards are laid out at an explicit width; the web idiom does not
+// ask a layout manager to fill them.
+func layout(scene *web.Scene, w, h int, ins platform.Insets, ui string) {
 	r := web.ContentRect(int32(w), int32(h), ins)
 	scene.SetFrame("page", r.X, r.Y, r.Width, r.Height)
 	if r.Width <= 0 || r.Height <= 0 {
 		return
 	}
+	android := ui == "android"
+	headerH := float32(appBarHeight)
+	if !android {
+		headerH = iosHeadHeight
+	}
 
 	compact := r.Width < 700
 	navSpace := float32(0)
+	railSpace := float32(0)
 	if compact {
 		navSpace = navHeight
 		scene.Show("nav", true)
+		scene.Show("rail", false)
 		scene.SetFrame("nav", 0, r.Height-navHeight, r.Width, navHeight)
 	} else {
+		railSpace = railWidth
 		scene.Show("nav", false)
+		scene.Show("rail", true)
+		scene.SetFrame("rail", 0, headerH, railWidth, r.Height-headerH)
 	}
+
+	// Header.
 	scene.SetFrame("appBar", 0, 0, r.Width, appBarHeight)
-	scene.SetFrame("scroller", 0, appBarHeight, r.Width, r.Height-appBarHeight-navSpace)
+	scene.SetFrame("iosHeader", 0, 0, r.Width, iosHeadHeight)
+	scene.SetFrame("iosTitle", 20, 10, r.Width-140, 40)
+	scene.SetFrame("iosSubtitle", 20, 54, r.Width-140, 18)
+	scene.SetFrame("iosMore", r.Width-104, 22, 36, 36)
+	scene.SetFrame("iosAvatar", r.Width-60, 18, 44, 44)
 
-	// setHero lays out the card's text and its three chips for a card of width w.
-	setHero := func(x, y, w float32) {
-		scene.SetFrame("hero", x, y, w, 180)
-		scene.SetFrame("heroLabel", 18, 18, w-36, 18)
-		scene.SetFrame("heroAmount", 18, 40, w-36, 40)
-		scene.SetFrame("heroDelta", 18, 84, w-36, 18)
-		gap := float32(8)
-		chipW := (w - 36 - 2*gap) / 3
-		chips := []struct {
-			box, label string
-		}{
-			{"buyChip", "buyLabel"},
-			{"sellChip", "sellLabel"},
-			{"syncChip", "syncLabel"},
-		}
-		for i, c := range chips {
-			cx := 18 + float32(i)*(chipW+gap)
-			scene.SetFrame(c.box, cx, 126, chipW, 36)
-			scene.SetFrame(c.label, 0, 0, chipW, 36)
+	pageX := railSpace
+	pageW := r.Width - railSpace
+	pageY := headerH
+	pageH := r.Height - headerH - navSpace
+	if pageH < 0 {
+		pageH = 0
+	}
+	for _, id := range []string{"homePage", "explorePage", "youPage"} {
+		scene.SetFrame(id, pageX, pageY, pageW, pageH)
+	}
+	heights := map[string]float32{"homePage": 840, "explorePage": 720, "youPage": 780}
+	for id, ch := range heights {
+		if sp, ok := scene.Get(id).(*widgets.ScrollPane); ok {
+			sp.ContentWidth = pageW
+			sp.ContentHeight = ch
 		}
 	}
+	scene.SetFrame("homeContent", 0, 0, pageW, 840)
+	scene.SetFrame("exploreContent", 0, 0, pageW, 720)
+	scene.SetFrame("youContent", 0, 0, pageW, 780)
 
-	// setQuickActions divides the action card into three equal cells and centres
-	// each icon and label inside its cell.
-	setQuickActions := func(w float32) {
-		cellW := w / 3
-		cells := []struct {
-			box, icon, label string
-		}{
-			{"actSend", "actSendIcon", "actSendLabel"},
-			{"actRequest", "actRequestIcon", "actRequestLabel"},
-			{"actScan", "actScanIcon", "actScanLabel"},
-		}
-		for i, c := range cells {
-			x := float32(i) * cellW
-			scene.SetFrame(c.box, x, 0, cellW, 88)
-			scene.SetFrame(c.icon, (cellW-24)/2, 14, 24, 24)
-			scene.SetFrame(c.label, 0, 46, cellW, 16)
-		}
+	cardW := pageW - 32
+	if cardW > 720 {
+		cardW = 720
+	}
+	cardX := (pageW - cardW) / 2
+	if cardW < 100 {
+		cardW = 100
+		cardX = 0
 	}
 
-	names := []string{"row1Name", "row2Name", "row3Name", "row4Name", "row5Name"}
-	amounts := []string{"row1Amount", "row2Amount", "row3Amount", "row4Amount", "row5Amount"}
-	dates := []string{"row1Date", "row2Date", "row3Date", "row4Date", "row5Date"}
-	subs := []string{"row1Sub", "row2Sub", "row3Sub", "row4Sub", "row5Sub"}
-	// setRows lays out the five activity rows in a column of width rowW.
-	setRows := func(rowW, x, top float32) {
-		amountW := float32(74)
-		amountX := rowW - amountW - 12
-		nameW := amountX - 60 - 8
-		for i, id := range rowIDs {
-			y := top + float32(i)*68
-			scene.SetFrame(id, x, y, rowW, 60)
-			scene.SetFrame(names[i], 60, 10, nameW, 18)
-			scene.SetFrame(subs[i], 60, 30, nameW, 14)
-			scene.SetFrame(amounts[i], amountX, 10, amountW, 18)
-			scene.SetFrame(dates[i], amountX, 30, amountW, 14)
-		}
+	// ── Home ────────────────────────────────────────────────────────────
+	scene.SetFrame("heroAndroid", cardX, 12, cardW, 180)
+	scene.SetFrame("heroIOS", cardX, 12, cardW, 180)
+	setHeroTexts(scene, android, cardX, cardW)
+	scene.SetFrame("quickRow", cardX, 204, cardW, 88)
+	setQuickActions(scene, cardX, cardW)
+	scene.SetFrame("insightCard", cardX, 304, cardW, 110)
+	scene.SetFrame("insightValue", cardX+16, 32, cardW-32, 20)
+	scene.SetFrame("recentTitle", cardX+2, 430, 200, 22)
+	scene.SetFrame("seeAllBox", cardX+cardW-72, 430, 72, 22)
+	scene.SetFrame("activityCard", cardX, 462, cardW, 204)
+	for i, id := range []string{"homeRow1", "homeRow2", "homeRow3"} {
+		scene.SetFrame(id, 0, float32(i)*68, cardW, 68)
 	}
+	scene.SetFrame("promo", cardX, 686, cardW, 120)
+	scene.SetFrame("promoBody", 16, 38, cardW-36, 36)
 
-	var contentHeight float32
-	if compact {
-		rowW := r.Width - 32
-		scene.Show("quickRow", true)
-		setHero(16, 12, rowW)
-		scene.SetFrame("quickRow", 16, 204, rowW, 88)
-		setQuickActions(rowW)
-		scene.SetFrame("activityTitle", 18, 308, 200, 20)
-		scene.SetFrame("seeAllBox", r.Width-88, 306, 72, 24)
-		setRows(rowW, 16, 336)
-		scene.SetFrame("promo", 16, 696, rowW, 120)
-		scene.SetFrame("promoBody", 16, 40, rowW-32, 36)
-		contentHeight = 840
-		scene.SetFrame("toast", 16, r.Height-navHeight-56, r.Width-32, 44)
-		scene.SetFrame("toastText", 14, 0, r.Width-60, 44)
+	// ── Explore ─────────────────────────────────────────────────────────
+	scene.SetFrame("searchBox", cardX, 12, cardW, 44)
+	scene.SetFrame("chipAll", cardX, 68, 62, 34)
+	scene.SetFrame("chipStocks", cardX+70, 68, 82, 34)
+	scene.SetFrame("chipCrypto", cardX+160, 68, 82, 34)
+	scene.SetFrame("segTrack", cardX, 68, cardW, 36)
+	segW := (cardW - 6) / 3
+	for i, id := range []string{"segStocks", "segCrypto", "segETFs"} {
+		scene.SetFrame(id, 3+float32(i)*(segW+3), 3, segW, 30)
+	}
+	scene.SetFrame("watchTitle", cardX+2, 122, 220, 22)
+	scene.SetFrame("watchCard", cardX, 150, cardW, 256)
+	for i, id := range []string{"watch1", "watch2", "watch3", "watch4"} {
+		scene.SetFrame(id, 0, float32(i)*64, cardW, 64)
+	}
+	scene.SetFrame("moversTitle", cardX+2, 424, 220, 22)
+	scene.SetFrame("moversCard", cardX, 452, cardW, 180)
+	for i, id := range []string{"mover1", "mover2", "mover3"} {
+		scene.SetFrame(id, 0, float32(i)*60, cardW, 60)
+	}
+	scene.SetFrame("alertBtn", cardX, 648, cardW, 44)
+
+	// ── You ─────────────────────────────────────────────────────────────
+	scene.SetFrame("profileCard", cardX, 12, cardW, 96)
+	scene.SetFrame("settingsCard", cardX, 124, cardW, 168)
+	for i, id := range []string{"setAccount", "setSecurity", "setNotifs"} {
+		scene.SetFrame(id, 0, float32(i)*56, cardW, 56)
+	}
+	scene.SetFrame("prefsCard", cardX, 308, cardW, 270)
+	scene.SetFrame("nameField", 16, 36, cardW-32, 36)
+	scene.SetFrame("switchBio", cardW-72, 84, 56, 28)
+	scene.SetFrame("switchAlerts", cardW-72, 120, 56, 28)
+	scene.SetFrame("sliderRisk", 16, 182, cardW-32, 28)
+	scene.SetFrame("progressProfile", 16, 240, cardW-32, 12)
+	scene.SetFrame("signOutBtn", cardX, 596, cardW, 44)
+	scene.SetFrame("deleteBtn", cardX, 652, cardW, 44)
+
+	// ── Shell overlays ──────────────────────────────────────────────────
+	if android {
+		scene.SetFrame("fab", r.Width-72, r.Height-navSpace-72, 56, 56)
+		scene.Show("homeIndicator", false)
 	} else {
-		scene.Show("quickRow", false)
-		colW := (r.Width - 72) / 2
-		setHero(24, 20, colW)
-		scene.SetFrame("promo", 24, 240, colW, 120)
-		scene.SetFrame("promoBody", 16, 40, colW-32, 36)
-		scene.SetFrame("activityTitle", 24+colW+24, 20, 200, 20)
-		scene.SetFrame("seeAllBox", r.Width-24-72, 18, 72, 24)
-		setRows(colW, 24+colW+24, 52)
-		contentHeight = 420
-		scene.SetFrame("toast", 16, r.Height-56, r.Width-32, 44)
-		scene.SetFrame("toastText", 14, 0, r.Width-60, 44)
+		scene.Show("fab", false)
+		// On a compact phone the OS draws the home indicator over the tab bar;
+		// drawing our own would sit on the labels. On a tablet there is no
+		// system gesture bar in the mock, so draw one.
+		scene.Show("homeIndicator", !compact)
+		scene.SetFrame("homeIndicator", (r.Width-134)/2, r.Height-5, 134, 4)
 	}
-	scene.SetFrame("content", 0, 0, r.Width, contentHeight)
-	if sp, ok := scene.Get("scroller").(*widgets.ScrollPane); ok {
-		sp.ContentWidth = r.Width
-		sp.ContentHeight = contentHeight
+	snackY := r.Height - navSpace - 64
+	if !compact {
+		snackY = r.Height - 72
+	}
+	scene.SetFrame("snack", cardX, snackY, cardW, 48)
+}
+
+func setHeroTexts(scene *web.Scene, android bool, cardX, cardW float32) {
+	textW := cardW - 36
+	scene.SetFrame("heroLabel", 18, 18, textW, 18)
+	scene.SetFrame("heroAmount", 18, 40, textW, 40)
+	scene.SetFrame("heroDelta", 18, 84, textW, 18)
+	gap := float32(8)
+	chipW := (cardW - 36 - 2*gap) / 3
+	if chipW > 120 {
+		chipW = 120
+	}
+	for i, c := range []struct{ box, label string }{
+		{"buyChip", "buyLabel"}, {"sellChip", "sellLabel"}, {"syncChip", "syncLabel"},
+	} {
+		x := 18 + float32(i)*(chipW+gap)
+		scene.SetFrame(c.box, x, 126, chipW, 36)
+		scene.SetFrame(c.label, 0, 0, chipW, 36)
+	}
+	scene.SetFrame("iosHeroLabel", 16, 16, cardW-32, 18)
+	scene.SetFrame("iosHeroAmount", 16, 36, cardW-32, 40)
+	scene.SetFrame("iosHeroDelta", 16, 78, cardW-32, 18)
+	btnW := (cardW - 42) / 2
+	if btnW > 160 {
+		btnW = 160
+	}
+	scene.SetFrame("iosBuy", 16, 122, btnW, 40)
+	scene.SetFrame("iosAdd", 26+btnW, 122, btnW, 40)
+}
+
+func setQuickActions(scene *web.Scene, cardX, cardW float32) {
+	cellW := cardW / 4
+	for i, c := range []struct{ box, icon, label string }{
+		{"actSend", "actSendIcon", "actSendLabel"},
+		{"actRequest", "actRequestIcon", "actRequestLabel"},
+		{"actScan", "actScanIcon", "actScanLabel"},
+		{"actMore", "actMoreIcon", "actMoreLabel"},
+	} {
+		x := float32(i) * cellW
+		scene.SetFrame(c.box, x, 0, cellW, 88)
+		scene.SetFrame(c.icon, (cellW-24)/2, 14, 24, 24)
+		scene.SetFrame(c.label, 0, 46, cellW, 16)
 	}
 }

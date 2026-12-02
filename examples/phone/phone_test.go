@@ -9,56 +9,117 @@ import (
 	"github.com/sixnineone/meui/widgets"
 )
 
-func load(t *testing.T, w, h int) *web.Scene {
+func visible(w meui.Widget) bool {
+	v, ok := w.(interface{ Visible() bool })
+	return ok && v.Visible()
+}
+
+func load(t *testing.T, ui string, w, h int) *web.Scene {
 	t.Helper()
-	scene, err := web.Parse(phoneQML, "web-light", w, h)
+	preset := ui + "-light"
+	scene, err := web.Parse(phoneQML, preset, w, h)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	wire(scene)
+	applyUI(scene, ui)
+	wire(scene, ui)
+	showPage(scene, 0)
+	layout(scene, w, h, platform.Insets{}, ui)
 	return scene
 }
 
-func TestLayoutAppliesSafeArea(t *testing.T) {
-	scene := load(t, 360, 640)
-	layout(scene, 360, 640, platform.Insets{Top: 24, Right: 16, Bottom: 20, Left: 16})
+func TestAndroidShellAndSafeArea(t *testing.T) {
+	scene, err := web.Parse(phoneQML, "android-light", 360, 640)
+	if err != nil {
+		t.Fatal(err)
+	}
+	applyUI(scene, "android")
+	wire(scene, "android")
+	showPage(scene, 0)
+	layout(scene, 360, 640, platform.Insets{Top: 24, Right: 16, Bottom: 20, Left: 16}, "android")
 
-	page := scene.Get("page")
-	if page == nil {
-		t.Fatal("no page")
+	if got := scene.Get("page").FrameRect(); got.X != 16 || got.Y != 24 || got.Width != 328 || got.Height != 596 {
+		t.Fatalf("page = %+v", got)
 	}
-	if got := page.FrameRect(); got.X != 16 || got.Y != 24 || got.Width != 328 || got.Height != 596 {
-		t.Fatalf("page = %+v, want {16 24 328 596}", got)
+	if !visible(scene.Get("appBar")) {
+		t.Fatal("android app bar hidden")
 	}
-	hero := scene.Get("hero").FrameRect()
-	if hero.X != 16 || hero.Y != 12 || hero.Width != 296 {
-		t.Fatalf("hero = %+v, want x=16 y=12 w=296", hero)
+	if visible(scene.Get("iosHeader")) {
+		t.Fatal("iOS header visible on android")
 	}
-	nav := scene.Get("nav").(*widgets.NavigationBar)
-	if !nav.Visible() {
-		t.Fatal("the compact layout must show the navigation bar")
+	if !visible(scene.Get("heroAndroid")) || visible(scene.Get("heroIOS")) {
+		t.Fatal("wrong hero for android")
 	}
-	if got := nav.FrameRect(); got.Y != 532 {
-		t.Fatalf("nav y = %.0f, want 532", got.Y)
+	if !visible(scene.Get("fab")) {
+		t.Fatal("android FAB hidden")
 	}
-	// The row's amount and date must stay inside the card after the insets.
-	row := scene.Get("row1").FrameRect()
-	amount := scene.Get("row1Amount").FrameRect()
-	if amount.X+amount.Width > row.Width-6 {
-		t.Fatalf("amount overflows the row: amount=%+v row=%+v", amount, row)
+	if !scene.Get("nav").(*widgets.NavigationBar).Visible() {
+		t.Fatal("bottom nav hidden on a phone")
+	}
+	if got := scene.Get("heroAndroid").FrameRect(); got.Width != 296 {
+		t.Fatalf("hero width = %.0f, want 296", got.Width)
+	}
+	if scene.Get("homeRow1").FrameRect().Width != 296 {
+		t.Fatalf("row width = %.0f, want 296", scene.Get("homeRow1").FrameRect().Width)
 	}
 }
 
-func TestLayoutSwitchesToTablet(t *testing.T) {
-	scene := load(t, 800, 900)
-	layout(scene, 800, 900, platform.Insets{})
-	if nav := scene.Get("nav").(*widgets.NavigationBar); nav.Visible() {
-		t.Fatal("the wide layout must hide the bottom bar")
+func TestIOSShell(t *testing.T) {
+	scene := load(t, "ios", 360, 640)
+	if visible(scene.Get("appBar")) {
+		t.Fatal("android app bar visible on iOS")
 	}
-	if got := scene.Get("hero").FrameRect(); got.X != 24 || got.Width != 364 {
-		t.Fatalf("wide hero = %+v, want x=24 w=364", got)
+	if !visible(scene.Get("iosHeader")) {
+		t.Fatal("iOS header hidden")
 	}
-	if quick := scene.Get("quickRow").(*meui.Panel); quick.Visible() {
-		t.Fatal("quick actions should be hidden on the wide layout")
+	if !visible(scene.Get("heroIOS")) || visible(scene.Get("heroAndroid")) {
+		t.Fatal("wrong hero for iOS")
+	}
+	if visible(scene.Get("fab")) {
+		t.Fatal("android FAB visible on iOS")
+	}
+	if visible(scene.Get("homeIndicator")) {
+		t.Fatal("the compact iOS shell should let the OS draw the home indicator")
+	}
+}
+
+func TestTabletUsesRail(t *testing.T) {
+	scene := load(t, "android", 800, 900)
+	if got := scene.Get("rail").FrameRect(); got.Width != 80 {
+		t.Fatalf("rail width = %.0f", got.Width)
+	}
+	if visible(scene.Get("nav")) {
+		t.Fatal("bottom nav visible on a tablet")
+	}
+	if got := scene.Get("heroAndroid").FrameRect(); got.Width != 688 {
+		t.Fatalf("hero width = %.0f, want 688", got.Width)
+	}
+
+}
+
+func TestWideIOSDrawsIndicator(t *testing.T) {
+	scene := load(t, "ios", 800, 900)
+	if !visible(scene.Get("homeIndicator")) {
+		t.Fatal("the wide iOS mock should draw its own home indicator")
+	}
+}
+
+func TestPagesSwitch(t *testing.T) {
+	scene := load(t, "ios", 360, 640)
+	showPage(scene, 1)
+	if !visible(scene.Get("explorePage")) || visible(scene.Get("homePage")) {
+		t.Fatal("page switch did not hide home")
+	}
+	if got := scene.Get("iosTitle").(*widgets.Label).Text; got != "Explore" {
+		t.Fatalf("iOS title = %q", got)
+	}
+	showPage(scene, 2)
+	if !visible(scene.Get("youPage")) {
+		t.Fatal("profile page did not show")
+	}
+	android := load(t, "android", 360, 640)
+	showPage(android, 2)
+	if visible(android.Get("fab")) {
+		t.Fatal("the FAB should not cover the profile page")
 	}
 }

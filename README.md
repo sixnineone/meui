@@ -413,32 +413,65 @@ the complementary step.
     <td width="50%"><img src="docs/screens/flow.png" alt="Flow example"><br><sub><b>flow</b> — the same page declared as Go structs</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screens/phone.png" alt="Phone"><br><sub><b>phone</b> — the mobile shell over a web-composed page</sub></td>
-    <td width="50%"><img src="docs/screens/phone-wide.png" alt="Phone at tablet width"><br><sub><b>phone</b> — the same scene reflowed for a tablet</sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-android.png" alt="Phone, Android" width="280"><br><sub><b>phone · Android</b> — Material shell, FAB, chips and cards</sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios.png" alt="Phone, iOS" width="280"><br><sub><b>phone · iOS</b> — large title, tab bar, grouped lists</sub></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/screens/device.png" alt="Phone-shaped device demo" width="320"><br><sub><b>device</b> — the phone-shaped demo: adaptive pages, sheets, a search view</sub></td>
   </tr>
 </table>
 
-## Mobile, the web way
+## Mobile: one scene, two idioms
 
-The Android host runs the same QML, widget tree and `Paint` path as the desktop scenes; there
-is no separate mobile renderer. `examples/phone` is the reference for composing a mobile
-screen the web way: the mobile shell (`TopAppBar`, `NavigationBar`) around a page of
-Rectangles, gradients, cards and Text, with frames and breakpoints owned by Go and the safe
-area applied to the page.
+`examples/phone` is one QML scene that renders as an Android Material app or an iOS app. The
+theme preset styles the controls (`android-light` / `ios-light`, or `-dark`); Go switches the
+shell and the platform-only blocks, owns every frame, and applies the safe area.
+
+- **Android** — top app bar, floating action button, filter chips, Material cards and rows.
+- **iOS** — large title, grouped inset lists with chevrons, a segmented control, an action
+  sheet and a search view.
+- **Both** — three pages (Home, Explore, Profile), `ListItem` rows, switches, slider,
+  progress, text field, bottom sheet, alert, search overlay and snackbar; a navigation rail
+  replaces the bottom bar on tablets.
 
 ```sh
-CGO_ENABLED=0 go run ./examples/phone            # 360x640
-CGO_ENABLED=0 go run ./examples/phone -w 800 -h 900
-go run ./examples/phone -shot phone.png -w 360 -h 640
+go run ./examples/phone                    # auto: Android on desktop, iOS on an iOS host
+go run ./examples/phone -ui android        # force the Material idiom
+go run ./examples/phone -ui ios            # force the iOS idiom
+go run ./examples/phone -ui ios -dark      # iOS dark
+go run ./examples/phone -w 800 -h 900      # rail + wide cards
+go run ./examples/phone -shot phone.png -ui ios
+go run ./examples/phone -shot sheet.png -overlay sheet
 go run ./examples/phone -shot cutout.png -inset-top 24 -inset-left 16 -inset-right 16
 ```
 
-`web.ContentRect` turns the window and its insets into the page rectangle; the example then
-chooses the compact or two-column layout from the **content** width. The same scene runs on
-the device through the normal Android host.
+`-ui` defaults to `auto`: Android on a desktop, iOS when the host reports iOS. `web.ContentRect`
+turns the window and its insets into the page rectangle; breakpoints and every card frame come
+from that content width, never the raw window. `-page 0|1|2` and
+`-overlay sheet|actions|alert|search` make each state shootable.
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screens/phone-android-explore.png" alt="Explore, Android" width="280"><br><sub><b>Explore · Android</b> — filter chips, a Material search field, watchlist rows</sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios-explore.png" alt="Explore, iOS" width="280"><br><sub><b>Explore · iOS</b> — segmented control and a grouped watchlist</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screens/phone-tablet-android.png" alt="Phone, Android tablet"><br><sub><b>Tablet · Android</b> — the navigation rail replaces the bottom bar</sub></td>
+    <td width="50%"><img src="docs/screens/phone-tablet-ios.png" alt="Phone, iOS tablet"><br><sub><b>Tablet · iOS</b> — the same scene, wider cards and the rail</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screens/phone-android-dark.png" alt="Android dark" width="280"><br><sub><b>Android · dark</b></sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios-dark.png" alt="iOS dark" width="280"><br><sub><b>iOS · dark</b></sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screens/phone-android-sheet.png" alt="Android bottom sheet" width="280"><br><sub><b>Android · bottom sheet</b> — the FAB opens a Material modal sheet</sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios-actions.png" alt="iOS action sheet" width="280"><br><sub><b>iOS · action sheet</b> — the overflow opens an HIG action sheet</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios-alert.png" alt="iOS adaptive alert" width="280"><br><sub><b>iOS · alert</b> — the adaptive dialog becomes a bottom sheet on a phone</sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios-search.png" alt="iOS search view" width="280"><br><sub><b>iOS · search</b> — a full-screen search view with results</sub></td>
+  </tr>
+</table>
 
 ## Kitchen sink
 
@@ -489,7 +522,7 @@ pair. `cmd/tools/presetgallery` renders the whole set on one sheet.
 | [`direct`](examples/direct) | the same page built with widgets and setters — no QML |
 | [`flow`](examples/flow) | the same page declared as Go structs, built by `flow` |
 | [`device`](examples/device), [`mobile`](examples/mobile) | phone-shaped pages at device sizes |
-| [`phone`](examples/phone) | a mobile page in the web idiom: app bar, bottom nav, cards, safe-area reflow |
+| [`phone`](examples/phone) | an adaptive mobile portfolio: Android and iOS shells, three pages, sheets, search, safe area, rail |
 | [`enterprise`](examples/enterprise) | the imported QML kitchen sink |
 | [`parity`](examples/parity) | the scene the soft and GL devices are diffed on |
 
