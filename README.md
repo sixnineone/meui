@@ -421,7 +421,7 @@ the complementary step.
   </tr>
 </table>
 
-## Mobile: one scene, two idioms
+## Mobile kitchen sink: one scene, two idioms
 
 `examples/phone` is one QML scene that renders as an Android Material app or an iOS app. The
 theme preset styles the controls (`android-light` / `ios-light`, or `-dark`); Go switches the
@@ -430,9 +430,12 @@ shell and the platform-only blocks, owns every frame, and applies the safe area.
 - **Android** — top app bar, floating action button, filter chips, Material cards and rows.
 - **iOS** — large title, grouped inset lists with chevrons, a segmented control, an action
   sheet and a search view.
-- **Both** — three pages (Home, Explore, Profile), `ListItem` rows, switches, slider,
+- **Both** — four pages (Home, Explore, Profile, Kit), `ListItem` rows, switches, slider,
   progress, text field, bottom sheet, alert, search overlay and snackbar; a navigation rail
   replaces the bottom bar on tablets.
+- **Kit** — the kitchen-sink page: filled/outlined/text actions, checkboxes, radio group,
+  switch, text field, combo box, slider, progress, swipe row, pull-to-refresh, banner and the
+  theme token swatches.
 
 ```sh
 go run ./examples/phone                    # auto: Android on desktop, iOS on an iOS host
@@ -440,6 +443,7 @@ go run ./examples/phone -ui android        # force the Material idiom
 go run ./examples/phone -ui ios            # force the iOS idiom
 go run ./examples/phone -ui ios -dark      # iOS dark
 go run ./examples/phone -w 800 -h 900      # rail + wide cards
+go run ./examples/phone -page 3            # the Kit page
 go run ./examples/phone -shot phone.png -ui ios
 go run ./examples/phone -shot sheet.png -overlay sheet
 go run ./examples/phone -shot cutout.png -inset-top 24 -inset-left 16 -inset-right 16
@@ -448,7 +452,8 @@ go run ./examples/phone -shot cutout.png -inset-top 24 -inset-left 16 -inset-rig
 `-ui` defaults to `auto`: Android on a desktop, iOS when the host reports iOS. `web.ContentRect`
 turns the window and its insets into the page rectangle; breakpoints and every card frame come
 from that content width, never the raw window. `-page 0|1|2` and
-`-overlay sheet|actions|alert|search` make each state shootable.
+`-overlay sheet|actions|alert|search` make each state shootable; `-scroll <px>` selects a
+position down a page.
 
 <table>
   <tr>
@@ -470,6 +475,14 @@ from that content width, never the raw window. `-page 0|1|2` and
   <tr>
     <td width="50%" align="center"><img src="docs/screens/phone-ios-alert.png" alt="iOS adaptive alert" width="280"><br><sub><b>iOS · alert</b> — the adaptive dialog becomes a bottom sheet on a phone</sub></td>
     <td width="50%" align="center"><img src="docs/screens/phone-ios-search.png" alt="iOS search view" width="280"><br><sub><b>iOS · search</b> — a full-screen search view with results</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screens/phone-android-kit.png" alt="Kit, Android" width="280"><br><sub><b>Kit · Android</b> — filled, outlined and text actions; selection controls</sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios-kit.png" alt="Kit, iOS" width="280"><br><sub><b>Kit · iOS</b> — the same controls under the iOS preset</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><img src="docs/screens/phone-android-kit-lower.png" alt="Kit lower, Android" width="280"><br><sub><b>Kit · gestures</b> — swipe row, pull-to-refresh, banner, token swatches</sub></td>
+    <td width="50%" align="center"><img src="docs/screens/phone-ios-kit-lower.png" alt="Kit lower, iOS" width="280"><br><sub><b>Kit · gestures</b> — the same page after a scroll</sub></td>
   </tr>
 </table>
 
@@ -522,7 +535,7 @@ pair. `cmd/tools/presetgallery` renders the whole set on one sheet.
 | [`direct`](examples/direct) | the same page built with widgets and setters — no QML |
 | [`flow`](examples/flow) | the same page declared as Go structs, built by `flow` |
 | [`device`](examples/device), [`mobile`](examples/mobile) | phone-shaped pages at device sizes |
-| [`phone`](examples/phone) | an adaptive mobile portfolio: Android and iOS shells, three pages, sheets, search, safe area, rail |
+| [`phone`](examples/phone) | the mobile kitchen sink: Android and iOS shells, four pages, controls, gestures, sheets, search, safe area, rail |
 | [`enterprise`](examples/enterprise) | the imported QML kitchen sink |
 | [`parity`](examples/parity) | the scene the soft and GL devices are diffed on |
 

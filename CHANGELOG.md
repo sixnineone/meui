@@ -10,9 +10,10 @@ All notable changes to MeUI are recorded here. The format follows
   scene measures its breakpoints against usable content instead of the raw window.
 - `examples/phone`: an adaptive mobile portfolio in the web, non-enterprise idiom. One scene
   renders as Android (Material app bar, FAB, chips, BottomSheet) or iOS (large title, grouped
-  lists, segmented control, ActionSheet) from `-ui`; three pages, a tablet navigation rail,
-  safe-area-aware frames, dark presets, and shootable overlays (`-overlay`, `-page`,
-  `-inset-*`).
+  lists, segmented control, ActionSheet) from `-ui`; four pages including a kitchen-sink Kit
+  tab (buttons, selection controls, inputs, swipe row, pull-to-refresh, banner, token
+  swatches), a tablet navigation rail, safe-area-aware frames, dark presets, and shootable
+  overlays/positions (`-overlay`, `-page`, `-scroll`, `-inset-*`).
 
 ## [0.1.4] — 2026-11-28
 

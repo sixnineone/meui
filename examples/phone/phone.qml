@@ -1435,6 +1435,685 @@ Window {
       }
     }
 
+
+    // ══ Kit ═════════════════════════════════════════════════════════════
+    ScrollView {
+      id: kitPage
+      x: 0
+      y: 56
+      width: 360
+      height: 520
+      frameless: true
+      contentWidth: 360
+      contentHeight: 1364
+      visible: false
+
+      Rectangle {
+        id: kitContent
+        width: 360
+        height: 1364
+        color: "background"
+
+        Rectangle {
+          id: kitActions
+          x: 16
+          y: 12
+          width: 328
+          height: 236
+          radius: 16
+          color: "surface"
+          shadow: "card"
+
+          Text {
+            x: 16
+            y: 12
+            width: 220
+            height: 18
+            text: "Actions"
+            font.pixelSize: 12
+            font.weight: 600
+            color: "text"
+          }
+
+          Rectangle {
+            id: kitSheetBtn
+            x: 16
+            y: 38
+            width: 140
+            height: 40
+            radius: 20
+            color: "accent"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              id: kitSheetLabel
+              x: 0
+              y: 0
+              width: 140
+              height: 40
+              text: "Bottom sheet"
+              font.pixelSize: 10
+              font.weight: 600
+              color: "#FFFFFF"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+
+          Rectangle {
+            id: kitAlertBtn
+            x: 164
+            y: 38
+            width: 148
+            height: 40
+            radius: 20
+            color: "background"
+            border.width: 1
+            border.color: "accent"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              id: kitAlertLabel
+              x: 0
+              y: 0
+              width: 148
+              height: 40
+              text: "Alert"
+              font.pixelSize: 10
+              font.weight: 600
+              color: "accent"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+
+          Rectangle {
+            id: kitActionBtn
+            x: 16
+            y: 86
+            width: 140
+            height: 40
+            radius: 20
+            color: "background"
+            border.width: 1
+            border.color: "border"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              id: kitActionLabel
+              x: 0
+              y: 0
+              width: 140
+              height: 40
+              text: "Action sheet"
+              font.pixelSize: 10
+              font.weight: 600
+              color: "accent"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+
+          Rectangle {
+            id: kitSearchBtn
+            x: 164
+            y: 86
+            width: 148
+            height: 40
+            radius: 20
+            color: "#00000000"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              id: kitSearchLabel
+              x: 0
+              y: 0
+              width: 148
+              height: 40
+              text: "Search"
+              font.pixelSize: 10
+              font.weight: 600
+              color: "accent"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+
+          Rectangle {
+            id: kitToastBtn
+            x: 16
+            y: 134
+            width: 296
+            height: 40
+            radius: 20
+            color: "background"
+            border.width: 1
+            border.color: "border"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              id: kitToastLabel
+              x: 0
+              y: 0
+              width: 296
+              height: 40
+              text: "Show snackbar"
+              font.pixelSize: 10
+              font.weight: 600
+              color: "accent"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+
+          Rectangle {
+            id: kitChip1
+            x: 16
+            y: 190
+            width: 84
+            height: 30
+            radius: 15
+            color: "accent"
+            selected: true
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              x: 0
+              y: 0
+              width: 84
+              height: 30
+              text: "Filter"
+              font.pixelSize: 9
+              font.weight: 600
+              color: "#FFFFFF"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+
+          Rectangle {
+            id: kitChip2
+            x: 108
+            y: 190
+            width: 84
+            height: 30
+            radius: 15
+            color: "background"
+            border.width: 1
+            border.color: "border"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              x: 0
+              y: 0
+              width: 84
+              height: 30
+              text: "Nearby"
+              font.pixelSize: 9
+              font.weight: 500
+              color: "secondary"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+
+          Rectangle {
+            id: kitChip3
+            x: 200
+            y: 190
+            width: 84
+            height: 30
+            radius: 15
+            color: "background"
+            border.width: 1
+            border.color: "border"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              x: 0
+              y: 0
+              width: 84
+              height: 30
+              text: "Saved"
+              font.pixelSize: 9
+              font.weight: 500
+              color: "secondary"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+        }
+
+        Rectangle {
+          id: kitSelection
+          x: 16
+          y: 260
+          width: 328
+          height: 230
+          radius: 16
+          color: "surface"
+          shadow: "card"
+
+          Text {
+            x: 16
+            y: 12
+            width: 220
+            height: 18
+            text: "Selection"
+            font.pixelSize: 12
+            font.weight: 600
+            color: "text"
+          }
+
+          CheckBox {
+            id: kitCheck1
+            x: 16
+            y: 38
+            width: 296
+            height: 28
+            text: "Push notifications"
+            checked: true
+          }
+
+          CheckBox {
+            id: kitCheck2
+            x: 16
+            y: 72
+            width: 296
+            height: 28
+            text: "Weekly summary"
+          }
+
+          RadioButton {
+            id: kitRadio1
+            x: 16
+            y: 110
+            width: 140
+            height: 28
+            text: "Balanced"
+            groupID: "risk"
+            checked: true
+          }
+
+          RadioButton {
+            id: kitRadio2
+            x: 166
+            y: 110
+            width: 150
+            height: 28
+            text: "Growth"
+            groupID: "risk"
+          }
+
+          Text {
+            x: 16
+            y: 154
+            width: 200
+            height: 18
+            text: "Face ID"
+            font.pixelSize: 11
+            font.weight: 500
+            color: "text"
+          }
+
+          Switch {
+            id: kitSwitch
+            x: 256
+            y: 148
+            width: 56
+            height: 28
+            checked: true
+          }
+
+          Text {
+            x: 16
+            y: 184
+            width: 280
+            height: 16
+            text: "Unlock with biometrics"
+            font.pixelSize: 9
+            font.weight: 400
+            color: "secondary"
+          }
+        }
+
+        Rectangle {
+          id: kitInputs
+          x: 16
+          y: 514
+          width: 328
+          height: 240
+          radius: 16
+          color: "surface"
+          shadow: "card"
+
+          Text {
+            x: 16
+            y: 12
+            width: 220
+            height: 18
+            text: "Inputs"
+            font.pixelSize: 12
+            font.weight: 600
+            color: "text"
+          }
+
+          TextField {
+            id: kitField
+            x: 16
+            y: 38
+            width: 296
+            height: 40
+            placeholderText: "Search or enter a value"
+          }
+
+          ComboBox {
+            id: kitCombo
+            x: 16
+            y: 90
+            width: 296
+            height: 36
+            currentIndex: 0
+            model: ["USD", "EUR", "ZAR"]
+          }
+
+          Slider {
+            id: kitSlider
+            x: 16
+            y: 140
+            width: 296
+            height: 28
+            value: 60
+          }
+
+          ProgressBar {
+            id: kitProgress
+            x: 16
+            y: 180
+            width: 296
+            height: 12
+            value: 72
+          }
+
+          Text {
+            id: kitInputNote
+            x: 16
+            y: 202
+            width: 296
+            height: 16
+            text: "$1,800 of $2,500 monthly budget"
+            font.pixelSize: 9
+            font.weight: 400
+            color: "secondary"
+          }
+        }
+
+        Rectangle {
+          id: kitGestures
+          x: 16
+          y: 778
+          width: 328
+          height: 330
+          radius: 16
+          color: "surface"
+          shadow: "card"
+
+          Text {
+            x: 16
+            y: 12
+            width: 260
+            height: 18
+            text: "Lists & gestures"
+            font.pixelSize: 12
+            font.weight: 600
+            color: "text"
+          }
+
+          SwipeActionRow {
+            id: kitSwipe
+            x: 16
+            y: 40
+            width: 296
+            height: 64
+
+            ListItem {
+              id: kitSwipeRow
+              x: 0
+              y: 0
+              width: 296
+              height: 64
+              text: "Swipe for actions"
+              secondary: "archive or delete"
+              leading: "document"
+            }
+          }
+
+          PullToRefresh {
+            id: kitPull
+            x: 16
+            y: 116
+            width: 296
+            height: 170
+
+            Rectangle {
+              id: kitPullContent
+              x: 0
+              y: 0
+              width: 296
+              height: 170
+              color: "surface"
+
+              ListItem {
+                id: kitPull1
+                x: 0
+                y: 0
+                width: 296
+                height: 56
+                text: "Pull to refresh"
+                secondary: "drag this list down"
+                leading: "clock"
+              }
+
+              ListItem {
+                id: kitPull2
+                x: 0
+                y: 56
+                width: 296
+                height: 56
+                text: "Second row"
+                secondary: "the wrapper reports the gesture"
+                leading: "document"
+              }
+
+              ListItem {
+                id: kitPull3
+                x: 0
+                y: 112
+                width: 296
+                height: 56
+                text: "Third row"
+                secondary: "the app calls Done()"
+                leading: "folder"
+              }
+            }
+          }
+
+          Text {
+            x: 16
+            y: 296
+            width: 296
+            height: 16
+            text: "Swipe left on the row; pull down on the list."
+            font.pixelSize: 9
+            font.weight: 400
+            color: "secondary"
+          }
+        }
+
+        Rectangle {
+          id: kitBanner
+          x: 16
+          y: 1132
+          width: 328
+          height: 96
+          radius: 16
+          color: "surface"
+          shadow: "card"
+
+          Rectangle {
+            x: 0
+            y: 0
+            width: 4
+            height: 96
+            radius: 2
+            color: "accent"
+          }
+
+          Text {
+            x: 16
+            y: 12
+            width: 200
+            height: 18
+            text: "Market update"
+            font.pixelSize: 11
+            font.weight: 600
+            color: "text"
+          }
+
+          Text {
+            id: kitBannerBody
+            x: 16
+            y: 34
+            width: 200
+            height: 36
+            text: "AAPL is up 2.4% after the open; your alert is close."
+            font.pixelSize: 9
+            font.weight: 400
+            color: "secondary"
+            wrapMode: "word"
+          }
+
+          Rectangle {
+            id: kitBannerBtn
+            x: 228
+            y: 30
+            width: 84
+            height: 36
+            radius: 18
+            color: "accent"
+            clickable: true
+            cursor: "pointing"
+
+            Text {
+              id: kitBannerLabel
+              x: 0
+              y: 0
+              width: 84
+              height: 36
+              text: "View"
+              font.pixelSize: 10
+              font.weight: 600
+              color: "#FFFFFF"
+              horizontalAlignment: "center"
+              verticalAlignment: "center"
+            }
+          }
+        }
+
+        Rectangle {
+          id: kitSwatches
+          x: 16
+          y: 1244
+          width: 328
+          height: 100
+          radius: 16
+          color: "surface"
+          shadow: "card"
+
+          Text {
+            x: 16
+            y: 12
+            width: 220
+            height: 18
+            text: "Theme tokens"
+            font.pixelSize: 12
+            font.weight: 600
+            color: "text"
+          }
+
+          Rectangle {
+            id: swatchAccent
+            x: 16
+            y: 38
+            width: 52
+            height: 28
+            radius: 8
+            color: "accent"
+            clickable: true
+          }
+
+          Rectangle {
+            id: swatchSuccess
+            x: 76
+            y: 38
+            width: 52
+            height: 28
+            radius: 8
+            color: "success"
+          }
+
+          Rectangle {
+            id: swatchWarning
+            x: 136
+            y: 38
+            width: 52
+            height: 28
+            radius: 8
+            color: "warning"
+          }
+
+          Rectangle {
+            id: swatchError
+            x: 196
+            y: 38
+            width: 52
+            height: 28
+            radius: 8
+            color: "error"
+          }
+
+          Rectangle {
+            id: swatchBorder
+            x: 256
+            y: 38
+            width: 52
+            height: 28
+            radius: 8
+            color: "border"
+          }
+
+          Text {
+            x: 16
+            y: 74
+            width: 296
+            height: 16
+            text: "accent · success · warning · error · border"
+            font.pixelSize: 9
+            font.weight: 400
+            color: "secondary"
+          }
+        }
+      }
+    }
+
     NavigationRail {
       id: rail
       x: 0

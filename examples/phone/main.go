@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"time"
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui-gl/sdl3"
@@ -54,6 +55,7 @@ func main() {
 	insetLeft := flag.Float64("inset-left", 0, "simulated safe-area left")
 	page := flag.Int("page", 0, "start page: 0 home, 1 explore, 2 profile")
 	overlay := flag.String("overlay", "", "open an overlay in -shot: sheet, actions, alert or search")
+	scroll := flag.Int("scroll", 0, "scroll the selected page to this offset in -shot")
 	flag.Parse()
 
 	ui := *uiFlag
@@ -92,6 +94,10 @@ func main() {
 		Left:   float32(*insetLeft),
 	}
 	layout(scene, *width, *height, ins, ui)
+	if *scroll > 0 && *shot != "" {
+		pageID := []string{"homePage", "explorePage", "youPage", "kitPage"}[*page]
+		scene.ScrollTo(pageID, float32(*scroll))
+	}
 
 	root, ok := scene.Root.(*meui.Window)
 	if !ok {
@@ -181,6 +187,7 @@ func wire(scene *web.Scene, ui string) {
 		{ID: "home", Label: "Home", Icon: "grid"},
 		{ID: "explore", Label: "Explore", Icon: "search"},
 		{ID: "profile", Label: "Profile", Icon: "user"},
+		{ID: "kit", Label: "Kit", Icon: "folder"},
 	}
 	if nav != nil {
 		nav.SetItems(destinations)
@@ -321,6 +328,71 @@ func wire(scene *web.Scene, ui string) {
 	if sw, ok := scene.Get("switchAlerts").(*widgets.Switch); ok {
 		sw.SetOnToggled(func(on bool) { toast(fmt.Sprintf("Price alerts %v", on)) })
 	}
+
+	// Kit: every presentation route in one page.
+	scene.OnClick("kitSheetBtn", func() { openSheet(root, toast) })
+	scene.OnClick("kitAlertBtn", func() { openAlert(root, toast) })
+	scene.OnClick("kitActionBtn", func() { openActionSheet(root, toast) })
+	scene.OnClick("kitSearchBtn", func() { openSearch(root, toast) })
+	scene.OnClick("kitToastBtn", func() { toast("Snackbar — this is the feedback surface") })
+	scene.OnClick("kitBannerBtn", func() { toast("Opening the market update") })
+
+	if cb, ok := scene.Get("kitCheck1").(*widgets.CheckBox); ok {
+		cb.OnChanged = func(on bool) { toast(fmt.Sprintf("Push notifications %v", on)) }
+	}
+	if cb, ok := scene.Get("kitCheck2").(*widgets.CheckBox); ok {
+		cb.OnChanged = func(on bool) { toast(fmt.Sprintf("Weekly summary %v", on)) }
+	}
+	if rb, ok := scene.Get("kitRadio1").(*widgets.RadioButton); ok {
+		rb.OnChanged = func(on bool) {
+			if on {
+				toast("Risk profile · balanced")
+			}
+		}
+	}
+	if rb, ok := scene.Get("kitRadio2").(*widgets.RadioButton); ok {
+		rb.OnChanged = func(on bool) {
+			if on {
+				toast("Risk profile · growth")
+			}
+		}
+	}
+	if sw, ok := scene.Get("kitSwitch").(*widgets.Switch); ok {
+		sw.SetOnToggled(func(on bool) { toast(fmt.Sprintf("Biometric unlock %v", on)) })
+	}
+	if sr, ok := scene.Get("kitSwipe").(*widgets.SwipeActionRow); ok {
+		sr.SetActions([]widgets.SwipeAction{
+			{ID: "archive", Label: "Archive"},
+			{ID: "delete", Label: "Delete", Destructive: true},
+		})
+		sr.OnAction = func(id string) { toast("Swipe action · " + id) }
+	}
+	if pr, ok := scene.Get("kitPull").(*widgets.PullToRefresh); ok {
+		pr.OnRefresh = func() {
+			toast("Refreshing…")
+			platform.InvokeTaskAfter(func() {
+				pr.Done()
+				toast("Refreshed")
+			}, 900*time.Millisecond)
+		}
+	}
+	for _, id := range []string{"kitSwipeRow", "kitPull1", "kitPull2", "kitPull3"} {
+		id := id
+		if li, ok := scene.Get(id).(*widgets.ListItem); ok {
+			li.OnClicked = func() { toast("Opened " + id) }
+		}
+	}
+	for _, id := range []string{"kitChip1", "kitChip2", "kitChip3"} {
+		id := id
+		scene.OnClick(id, func() {
+			scene.Select(id, true)
+			toast("Chip selected")
+		})
+	}
+	for i, id := range []string{"swatchAccent", "swatchSuccess", "swatchWarning", "swatchError", "swatchBorder"} {
+		i := i
+		scene.OnClick(id, func() { toast("Theme token " + []string{"accent", "success", "warning", "error", "border"}[i]) })
+	}
 }
 
 func labelOf(scene *web.Scene, id string) string {
@@ -413,19 +485,20 @@ func openSearch(root *meui.Window, toast func(string)) {
 }
 
 var (
-	titleAndroid = []string{"Portfolio", "Explore", "Profile"}
-	titleIOS     = []string{"Portfolio", "Explore", "Profile"}
-	subtitleIOS  = []string{"Tuesday, 2 December", "Markets today", "Your account"}
+	titleAndroid = []string{"Portfolio", "Explore", "Profile", "Kit"}
+	titleIOS     = []string{"Portfolio", "Explore", "Profile", "Kit"}
+	subtitleIOS  = []string{"Tuesday, 2 December", "Markets today", "Your account", "Controls and gestures"}
 )
 
 // showPage selects one page and updates every shell title that mirrors it.
 func showPage(scene *web.Scene, i int) {
-	if i < 0 || i > 2 {
+	if i < 0 || i > 3 {
 		return
 	}
 	scene.Show("homePage", i == 0)
 	scene.Show("explorePage", i == 1)
 	scene.Show("youPage", i == 2)
+	scene.Show("kitPage", i == 3)
 	if ab, ok := scene.Get("appBar").(*widgets.TopAppBar); ok {
 		ab.SetTitle(titleAndroid[i])
 	}
@@ -441,7 +514,7 @@ func showPage(scene *web.Scene, i int) {
 	if ab, ok := scene.Get("appBar").(*widgets.TopAppBar); ok {
 		android = ab.Visible()
 	}
-	scene.Show("fab", android && i != 2)
+	scene.Show("fab", android && i < 2)
 }
 
 // layout applies the safe area, the platform shell and the compact/wide
@@ -489,10 +562,10 @@ func layout(scene *web.Scene, w, h int, ins platform.Insets, ui string) {
 	if pageH < 0 {
 		pageH = 0
 	}
-	for _, id := range []string{"homePage", "explorePage", "youPage"} {
+	for _, id := range []string{"homePage", "explorePage", "youPage", "kitPage"} {
 		scene.SetFrame(id, pageX, pageY, pageW, pageH)
 	}
-	heights := map[string]float32{"homePage": 840, "explorePage": 720, "youPage": 780}
+	heights := map[string]float32{"homePage": 840, "explorePage": 720, "youPage": 780, "kitPage": 1364}
 	for id, ch := range heights {
 		if sp, ok := scene.Get(id).(*widgets.ScrollPane); ok {
 			sp.ContentWidth = pageW
@@ -502,6 +575,7 @@ func layout(scene *web.Scene, w, h int, ins platform.Insets, ui string) {
 	scene.SetFrame("homeContent", 0, 0, pageW, 840)
 	scene.SetFrame("exploreContent", 0, 0, pageW, 720)
 	scene.SetFrame("youContent", 0, 0, pageW, 780)
+	scene.SetFrame("kitContent", 0, 0, pageW, 1364)
 
 	cardW := pageW - 32
 	if cardW > 720 {
@@ -566,6 +640,53 @@ func layout(scene *web.Scene, w, h int, ins platform.Insets, ui string) {
 	scene.SetFrame("progressProfile", 16, 240, cardW-32, 12)
 	scene.SetFrame("signOutBtn", cardX, 596, cardW, 44)
 	scene.SetFrame("deleteBtn", cardX, 652, cardW, 44)
+
+	// ── Kit ─────────────────────────────────────────────────────────────
+	scene.SetFrame("kitActions", cardX, 12, cardW, 236)
+	btnW := (cardW - 44) / 2
+	scene.SetFrame("kitSheetBtn", 16, 38, btnW, 40)
+	scene.SetFrame("kitSheetLabel", 0, 0, btnW, 40)
+	scene.SetFrame("kitAlertBtn", 28+btnW, 38, btnW, 40)
+	scene.SetFrame("kitAlertLabel", 0, 0, btnW, 40)
+	scene.SetFrame("kitActionBtn", 16, 86, btnW, 40)
+	scene.SetFrame("kitActionLabel", 0, 0, btnW, 40)
+	scene.SetFrame("kitSearchBtn", 28+btnW, 86, btnW, 40)
+	scene.SetFrame("kitSearchLabel", 0, 0, btnW, 40)
+	scene.SetFrame("kitToastBtn", 16, 134, cardW-32, 40)
+	scene.SetFrame("kitToastLabel", 0, 0, cardW-32, 40)
+	scene.SetFrame("kitChip1", 16, 190, 84, 30)
+	scene.SetFrame("kitChip2", 108, 190, 84, 30)
+	scene.SetFrame("kitChip3", 200, 190, 84, 30)
+	scene.SetFrame("kitSelection", cardX, 260, cardW, 230)
+	scene.SetFrame("kitCheck1", 16, 38, cardW-32, 28)
+	scene.SetFrame("kitCheck2", 16, 72, cardW-32, 28)
+	half := (cardW - 42) / 2
+	scene.SetFrame("kitRadio1", 16, 110, half, 28)
+	scene.SetFrame("kitRadio2", 26+half, 110, half, 28)
+	scene.SetFrame("kitSwitch", cardW-72, 148, 56, 28)
+	scene.SetFrame("kitInputs", cardX, 514, cardW, 240)
+	scene.SetFrame("kitField", 16, 38, cardW-32, 40)
+	scene.SetFrame("kitCombo", 16, 90, cardW-32, 36)
+	scene.SetFrame("kitSlider", 16, 140, cardW-32, 28)
+	scene.SetFrame("kitProgress", 16, 180, cardW-32, 12)
+	scene.SetFrame("kitInputNote", 16, 202, cardW-32, 16)
+	scene.SetFrame("kitGestures", cardX, 778, cardW, 330)
+	scene.SetFrame("kitSwipe", 16, 40, cardW-32, 64)
+	scene.SetFrame("kitSwipeRow", 0, 0, cardW-32, 64)
+	scene.SetFrame("kitPull", 16, 116, cardW-32, 170)
+	scene.SetFrame("kitPullContent", 0, 0, cardW-32, 170)
+	for i, id := range []string{"kitPull1", "kitPull2", "kitPull3"} {
+		scene.SetFrame(id, 0, float32(i)*56, cardW-32, 56)
+	}
+	scene.SetFrame("kitBanner", cardX, 1132, cardW, 96)
+	scene.SetFrame("kitBannerBody", 16, 34, cardW-140, 36)
+	scene.SetFrame("kitBannerBtn", cardW-100, 30, 84, 36)
+	scene.SetFrame("kitBannerLabel", 0, 0, 84, 36)
+	scene.SetFrame("kitSwatches", cardX, 1244, cardW, 100)
+	swW := (cardW - 64) / 5
+	for i, id := range []string{"swatchAccent", "swatchSuccess", "swatchWarning", "swatchError", "swatchBorder"} {
+		scene.SetFrame(id, 16+float32(i)*(swW+8), 38, swW, 28)
+	}
 
 	// ── Shell overlays ──────────────────────────────────────────────────
 	if android {

@@ -97,6 +97,20 @@ func TestTabletUsesRail(t *testing.T) {
 
 }
 
+func TestKitPageAndFAB(t *testing.T) {
+	scene := load(t, "android", 360, 640)
+	showPage(scene, 3)
+	if !visible(scene.Get("kitPage")) {
+		t.Fatal("kit page did not show")
+	}
+	if visible(scene.Get("fab")) {
+		t.Fatal("the FAB should not cover the kit")
+	}
+	if !visible(scene.Get("kitSwipe")) || !visible(scene.Get("kitPull")) {
+		t.Fatal("gesture controls are missing from the kit")
+	}
+}
+
 func TestWideIOSDrawsIndicator(t *testing.T) {
 	scene := load(t, "ios", 800, 900)
 	if !visible(scene.Get("homeIndicator")) {
