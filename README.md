@@ -336,11 +336,11 @@ the system until the renderer exposes a bytes loader.
 
 ## Project manager
 
-`cmd/meui` is the project lifecycle tool: scaffold, run, build, bundle and package
+The project lifecycle tool now lives in its own repository, [meui-cli](https://github.com/sixnineone/meui-cli): scaffold, run, build, bundle and package
 an Android APK without Gradle.
 
 ```sh
-go install github.com/sixnineone/meui/cmd/meui@latest
+go install github.com/sixnineone/meui-cli@latest
 
 meui new myapp                    # desktop template
 meui new phone --ui mobile        # MobileShell + Android SDL_main template
@@ -359,7 +359,7 @@ also ships an `android.go` with the `SDL_main` entry point. `meui apk` compiles
 SDL's Java and `meui-gl`'s activity, runs `d8`, builds the Go host with
 `-buildmode=c-shared`, and packages/signs with `aapt`/`zipalign`/`apksigner`.
 
-See [`cmd/meui/README.md`](cmd/meui/README.md) for flags, the Android
+See [`meui-cli/README.md`](https://github.com/sixnineone/meui-cli) for flags, the Android
 environment (`ANDROID_SDK`, `ANDROID_NDK`, `SDL3_SRC`) and the generated layout.
 
 ## Window icons
