@@ -1,6 +1,6 @@
 # Splitting the MeUI projects
 
-This is a boundary proposal. **Phase 1 has landed:** the CLI moved to `meui-cli` and the Android Java/Go service bridge moved to `meui-android`. **Phase 2 complete, phase 3 in progress:** `platform`, `keymap` and the library packages of `graphics` no longer import `mobilegles`. Paint, Image, Path and fonts are core-owned; renderer-backed devices live in `meui-gl/render` and are installed through `graphics.RegisterDeviceFactory`. The remaining `mobilegles` imports are tools, examples and the render-parity harness; the `mobilegles` renderer/SDL split is still open. It is written
+This is a boundary proposal. **Phase 1 has landed:** the CLI moved to `meui-cli` and the Android Java/Go service bridge moved to `meui-android`. **Phase 2 complete, phase 3 in progress:** `platform`, `keymap` and the library packages of `graphics` no longer import `mobilegles`. Paint, Image, Path and fonts are core-owned; renderer-backed devices live in `meui-gl/render` and are installed through `graphics.RegisterDeviceFactory`. Examples, harnesses and tools moved to `meui-examples`, so the core module has no `meui-gl` or `mobilegles` requirement at all. The `mobilegles` renderer/SDL split is still open. It is written
 because the current names hide real responsibilities: the OpenGL/GLES renderer
 is `mobilegles`, while `meui-gl` is the SDL3 platform/windowing adapter and the
 Android JNI/Java bridge. The Java code is therefore in the project whose name
