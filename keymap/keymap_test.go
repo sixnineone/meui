@@ -5,24 +5,24 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/sixnineone/mobilegles"
+	"github.com/sixnineone/meui/platform"
 )
 
 func TestParseSpec(t *testing.T) {
 	cases := []struct {
 		spec    string
-		wantKey mobilegles.Keycode
-		wantMod mobilegles.KeyMod
+		wantKey platform.KeyCode
+		wantMod platform.Modifiers
 	}{
-		{"Escape", mobilegles.KeyEscape, 0},
-		{"esc", mobilegles.KeyEscape, 0},
-		{"Ctrl+W", mobilegles.KeyW, mobilegles.ModCtrl},
-		{"w+ctrl", mobilegles.KeyW, mobilegles.ModCtrl}, // order-insensitive
-		{"Ctrl+Shift+F", mobilegles.KeyF, mobilegles.ModCtrl | mobilegles.ModShift},
-		{"Alt+Option+F1", mobilegles.Keycode(58), mobilegles.ModAlt}, // aliases stack
-		{"Meta+P", mobilegles.KeyP, mobilegles.ModMeta},
+		{"Escape", platform.KeyEscape, 0},
+		{"esc", platform.KeyEscape, 0},
+		{"Ctrl+W", platform.KeyW, platform.ModCtrl},
+		{"w+ctrl", platform.KeyW, platform.ModCtrl}, // order-insensitive
+		{"Ctrl+Shift+F", platform.KeyF, platform.ModCtrl | platform.ModShift},
+		{"Alt+Option+F1", platform.KeyCode(58), platform.ModAlt}, // aliases stack
+		{"Meta+P", platform.KeyP, platform.ModMeta},
 		{"0", 39, 0},
-		{"A", mobilegles.KeyA, 0},
+		{"A", platform.KeyA, 0},
 	}
 	for _, c := range cases {
 		key, mods, err := ParseSpec(c.spec)
@@ -43,15 +43,15 @@ func TestParseSpec(t *testing.T) {
 
 func TestFormatSpecRoundTrip(t *testing.T) {
 	cases := []struct {
-		key  mobilegles.Keycode
-		mods mobilegles.KeyMod
+		key  platform.KeyCode
+		mods platform.Modifiers
 		want string
 	}{
-		{mobilegles.KeyEscape, 0, "Escape"},
-		{mobilegles.KeyW, mobilegles.ModCtrl, "Ctrl+W"},
-		{mobilegles.KeyF, mobilegles.ModCtrl | mobilegles.ModShift, "Ctrl+Shift+F"},
+		{platform.KeyEscape, 0, "Escape"},
+		{platform.KeyW, platform.ModCtrl, "Ctrl+W"},
+		{platform.KeyF, platform.ModCtrl | platform.ModShift, "Ctrl+Shift+F"},
 		{39, 0, "0"},
-		{mobilegles.Keycode(99), 0, "Key99"}, // unknown keys stay recoverable
+		{platform.KeyCode(99), 0, "Key99"}, // unknown keys stay recoverable
 	}
 	for _, c := range cases {
 		got := FormatSpec(c.key, c.mods)
@@ -69,27 +69,27 @@ func TestMatchAndMatchAll(t *testing.T) {
 	m := Defaults()
 	// Esc matches exit-fullscreen first, then window.close (MatchAll
 	// order drives contextual handling in the shim).
-	acts := m.MatchAll(mobilegles.KeyEscape, 0)
+	acts := m.MatchAll(platform.KeyEscape, 0)
 	if len(acts) != 2 || acts[0] != ActionExitFullscreen || acts[1] != ActionCloseWindow {
 		t.Errorf("Esc MatchAll = %v, want [exit-fullscreen close-window]", acts)
 	}
-	if a, ok := m.Match(mobilegles.KeyEscape, 0); !ok || a != ActionExitFullscreen {
+	if a, ok := m.Match(platform.KeyEscape, 0); !ok || a != ActionExitFullscreen {
 		t.Errorf("Esc Match = %q,%v", a, ok)
 	}
 	// Wrong modifier: no match.
-	if _, ok := m.Match(mobilegles.KeyEscape, mobilegles.ModCtrl); ok {
+	if _, ok := m.Match(platform.KeyEscape, platform.ModCtrl); ok {
 		t.Error("Ctrl+Esc should not match the plain-Esc binding")
 	}
 	// Ctrl+W matches close-tab only.
-	if a, ok := m.Match(mobilegles.KeyW, mobilegles.ModCtrl); !ok || a != ActionCloseTab {
+	if a, ok := m.Match(platform.KeyW, platform.ModCtrl); !ok || a != ActionCloseTab {
 		t.Errorf("Ctrl+W Match = %q,%v", a, ok)
 	}
 	// Bind replaces the action's binding, not others.
 	m.MustBind(ActionCloseTab, "Ctrl+K")
-	if a, ok := m.Match(mobilegles.KeyW, mobilegles.ModCtrl); ok && a == ActionCloseTab {
+	if a, ok := m.Match(platform.KeyW, platform.ModCtrl); ok && a == ActionCloseTab {
 		t.Error("close-tab still on Ctrl+W after rebinding to Ctrl+K")
 	}
-	if a, ok := m.Match(mobilegles.KeyK, mobilegles.ModCtrl); !ok || a != ActionCloseTab {
+	if a, ok := m.Match(platform.KeyK, platform.ModCtrl); !ok || a != ActionCloseTab {
 		t.Errorf("close-tab on Ctrl+K = %q,%v", a, ok)
 	}
 }
@@ -113,11 +113,11 @@ func TestSaveLoadOverride(t *testing.T) {
 		t.Errorf("loaded %d bindings, want 4", n)
 	}
 	// Overrides applied…
-	if a, ok := loaded.Match(mobilegles.KeyK, mobilegles.ModCtrl); !ok || a != ActionFocusSearch {
+	if a, ok := loaded.Match(platform.KeyK, platform.ModCtrl); !ok || a != ActionFocusSearch {
 		t.Errorf("focus-search = %q,%v, want Ctrl+K", a, ok)
 	}
 	// …and untouched seeds stand.
-	if a, ok := loaded.Match(mobilegles.KeyEscape, 0); !ok || a != ActionExitFullscreen {
+	if a, ok := loaded.Match(platform.KeyEscape, 0); !ok || a != ActionExitFullscreen {
 		t.Errorf("exit-fullscreen = %q,%v", a, ok)
 	}
 }
@@ -130,7 +130,7 @@ func TestLoadOverridesFromEnv(t *testing.T) {
 
 	m := New()
 	LoadOverrides(m) // New() starts empty: file defines everything it names
-	if a, ok := m.Match(mobilegles.KeyQ, mobilegles.ModCtrl|mobilegles.ModShift); !ok || a != ActionCloseWindow {
+	if a, ok := m.Match(platform.KeyQ, platform.ModCtrl|platform.ModShift); !ok || a != ActionCloseWindow {
 		t.Errorf("window.close = %q,%v, want Ctrl+Shift+Q", a, ok)
 	}
 }

@@ -18,14 +18,14 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/sixnineone/mobilegles"
+	"github.com/sixnineone/meui/platform"
 )
 
 // Binding is one action bound to one key + modifier combination.
 type Binding struct {
 	Action string
-	Key    mobilegles.Keycode
-	Mods   mobilegles.KeyMod
+	Key    platform.KeyCode
+	Mods   platform.Modifiers
 }
 
 // Map is an ordered set of bindings; the first binding matching a key
@@ -81,7 +81,7 @@ func (m *Map) Unbind(action string) {
 }
 
 // Match returns the action of the FIRST binding matching key+mods.
-func (m *Map) Match(key mobilegles.Keycode, mods mobilegles.KeyMod) (string, bool) {
+func (m *Map) Match(key platform.KeyCode, mods platform.Modifiers) (string, bool) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	for _, b := range m.bindings {
@@ -95,7 +95,7 @@ func (m *Map) Match(key mobilegles.Keycode, mods mobilegles.KeyMod) (string, boo
 // MatchAll returns every matching action in binding order — handlers
 // walk it when actions are contextual (exit-fullscreen fires only
 // while fullscreen, then window.close applies to the same key).
-func (m *Map) MatchAll(key mobilegles.Keycode, mods mobilegles.KeyMod) []string {
+func (m *Map) MatchAll(key platform.KeyCode, mods platform.Modifiers) []string {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	var out []string
