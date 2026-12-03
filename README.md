@@ -66,15 +66,15 @@ Requires Go 1.25.
 ```sh
 git clone https://github.com/sixnineone/meui
 cd meui
-CGO_ENABLED=0 go run ./examples/launcher
+CGO_ENABLED=0 go run github.com/sixnineone/meui-examples/examples/launcher
 ```
 
 The launcher lists every example; each one also runs on its own and every one can render a
 frame without a display:
 
 ```sh
-CGO_ENABLED=0 go run ./examples/docs                 # a real window, real input
-CGO_ENABLED=0 go run ./examples/docs -shot docs.png  # the same scene, headless
+CGO_ENABLED=0 go run github.com/sixnineone/meui-examples/examples/docs                 # a real window, real input
+CGO_ENABLED=0 go run github.com/sixnineone/meui-examples/examples/docs -shot docs.png  # the same scene, headless
 ```
 
 ## Install
@@ -85,8 +85,8 @@ go get github.com/sixnineone/meui-gl@latest   # the SDL3 window and input
 ```
 
 API documentation follows the module: [pkg.go.dev/github.com/sixnineone/meui](https://pkg.go.dev/github.com/sixnineone/meui).
-The smallest complete applications are [`examples/direct`](examples/direct) (no QML) and
-[`examples/flow`](examples/flow) (declarative Go); [`examples/landing`](examples/landing) is
+The smallest complete applications are [`examples/direct`](https://github.com/sixnineone/meui-examples/tree/main/examples/direct) (no QML) and
+[`examples/flow`](https://github.com/sixnineone/meui-examples/tree/main/examples/flow) (declarative Go); [`examples/landing`](https://github.com/sixnineone/meui-examples/tree/main/examples/landing) is
 the QML one.
 
 ## Requirements
@@ -329,7 +329,7 @@ a directory at runtime: embedded-first by default, external-first after
 `SetOrder(..., ExternalFirst)`. External mounts go through `os.Root`, so a symlink cannot
 escape, and `-tags no_embed` builds without the toolkit defaults.
 
-[`examples/docs`](examples/docs) is the reference implementation — its scene and cover image
+[`examples/docs`](https://github.com/sixnineone/meui-examples/tree/main/examples/docs) is the reference implementation — its scene and cover image
 live in `examples/docs/resources/`, and the example's `-qml` flag still loads a disk file for
 design iteration. Fonts are the next piece: the default face is still resolved from disk or
 the system until the renderer exposes a bytes loader.
@@ -453,7 +453,7 @@ the complementary step.
 
 ## Mobile kitchen sink: one scene, two idioms
 
-`examples/phone` is one QML scene that renders as an Android Material app or an iOS app. The
+[`examples/phone`](https://github.com/sixnineone/meui-examples/tree/main/examples/phone) is one QML scene that renders as an Android Material app or an iOS app. The
 theme preset styles the controls (`android-light` / `ios-light`, or `-dark`); the reusable
 `mobile` shell switches the header and navigation, owns every frame and applies the safe
 area, while the app supplies the page content and the platform-only blocks.
@@ -512,15 +512,15 @@ viewport ends above it, and `RevealFocused` scrolls the focused field into view.
 `SetKeyboardAvoidance(false)` when a page deliberately paints behind the keyboard.
 
 ```sh
-go run ./examples/phone                    # auto: Android on desktop, iOS on an iOS host
-go run ./examples/phone -ui android        # force the Material idiom
-go run ./examples/phone -ui ios            # force the iOS idiom
-go run ./examples/phone -ui ios -dark      # iOS dark
-go run ./examples/phone -w 800 -h 900      # rail + wide cards
-go run ./examples/phone -page 3            # the Kit page
-go run ./examples/phone -shot phone.png -ui ios
-go run ./examples/phone -shot sheet.png -overlay sheet
-go run ./examples/phone -shot cutout.png -inset-top 24 -inset-left 16 -inset-right 16
+go run github.com/sixnineone/meui-examples/examples/phone                    # auto: Android on desktop, iOS on an iOS host
+go run github.com/sixnineone/meui-examples/examples/phone -ui android        # force the Material idiom
+go run github.com/sixnineone/meui-examples/examples/phone -ui ios            # force the iOS idiom
+go run github.com/sixnineone/meui-examples/examples/phone -ui ios -dark      # iOS dark
+go run github.com/sixnineone/meui-examples/examples/phone -w 800 -h 900      # rail + wide cards
+go run github.com/sixnineone/meui-examples/examples/phone -page 3            # the Kit page
+go run github.com/sixnineone/meui-examples/examples/phone -shot phone.png -ui ios
+go run github.com/sixnineone/meui-examples/examples/phone -shot sheet.png -overlay sheet
+go run github.com/sixnineone/meui-examples/examples/phone -shot cutout.png -inset-top 24 -inset-left 16 -inset-right 16
 ```
 
 `-ui` defaults to `auto`: Android on a desktop, iOS when the host reports iOS. `view.ContentRect`
@@ -580,7 +580,7 @@ widgets, all wired from Go. A few of them:
   </tr>
 </table>
 
-`CGO_ENABLED=0 go run ./examples/enterprise` opens it; `MEUI_TAB=<n>` starts on a tab and
+`CGO_ENABLED=0 go run github.com/sixnineone/meui-examples/examples/enterprise` opens it; `MEUI_TAB=<n>` starts on a tab and
 `MEUI_CAPTURE_SHOT=<path>` captures the live window.
 
 ## Themes
@@ -592,28 +592,33 @@ A preset restyles structure and ink together, not just the palette. The same das
 
 19 presets ship — `web-light`/`web-dark` for pages, `meui-light`/`windows11-dark` for
 consoles, plus macOS, Windows 11, Adwaita, Breeze, metro, iOS, Android and the harness
-pair. `cmd/tools/presetgallery` renders the whole set on one sheet.
+pair. [`cmd/tools/presetgallery`](https://github.com/sixnineone/meui-examples/tree/main/cmd/tools/presetgallery) renders the whole set on one sheet.
 
 ## Examples
 
+Examples and developer tools live in
+[`meui-examples`](https://github.com/sixnineone/meui-examples); the commands below
+use its module paths.
+
+
 | example | shows |
 |---|---|
-| [`landing`](examples/landing) | display type, offset card shadows, pill CTAs |
-| [`dashboard`](examples/dashboard) | full-bleed gradients, translucent cards, a chart of boxes |
-| [`docs`](examples/docs) | fixed chrome, a scrolling article, a sticky header, a breakpoint |
-| [`settings`](examples/settings) | web-styled fields, combo, switches, radios, a toast |
-| [`mail`](examples/mail) | a virtual list of 240 messages, selection, a frosted header |
-| [`checkout`](examples/checkout) | a three-step flow with inline validation and error rings |
-| [`ops`](examples/ops) | a desktop console: menubar, tree, typed table, inspector, status bar |
-| [`admin`](examples/admin) | a dark console: navigation rail, filters, invite dialog |
-| [`direct`](examples/direct) | the same page built with widgets and setters — no QML |
-| [`flow`](examples/flow) | the same page declared as Go structs, built by `flow` |
-| [`device`](examples/device), [`mobile`](examples/mobile) | phone-shaped pages at device sizes |
-| [`phone`](examples/phone) | the mobile kitchen sink: Android and iOS shells, four pages, controls, gestures, sheets, search, safe area, rail |
-| [`enterprise`](examples/enterprise) | the imported QML kitchen sink |
-| [`parity`](examples/parity) | the scene the soft and GL devices are diffed on |
+| [`landing`](https://github.com/sixnineone/meui-examples/tree/main/examples/landing) | display type, offset card shadows, pill CTAs |
+| [`dashboard`](https://github.com/sixnineone/meui-examples/tree/main/examples/dashboard) | full-bleed gradients, translucent cards, a chart of boxes |
+| [`docs`](https://github.com/sixnineone/meui-examples/tree/main/examples/docs) | fixed chrome, a scrolling article, a sticky header, a breakpoint |
+| [`settings`](https://github.com/sixnineone/meui-examples/tree/main/examples/settings) | web-styled fields, combo, switches, radios, a toast |
+| [`mail`](https://github.com/sixnineone/meui-examples/tree/main/examples/mail) | a virtual list of 240 messages, selection, a frosted header |
+| [`checkout`](https://github.com/sixnineone/meui-examples/tree/main/examples/checkout) | a three-step flow with inline validation and error rings |
+| [`ops`](https://github.com/sixnineone/meui-examples/tree/main/examples/ops) | a desktop console: menubar, tree, typed table, inspector, status bar |
+| [`admin`](https://github.com/sixnineone/meui-examples/tree/main/examples/admin) | a dark console: navigation rail, filters, invite dialog |
+| [`direct`](https://github.com/sixnineone/meui-examples/tree/main/examples/direct) | the same page built with widgets and setters — no QML |
+| [`flow`](https://github.com/sixnineone/meui-examples/tree/main/examples/flow) | the same page declared as Go structs, built by `flow` |
+| [`device`](https://github.com/sixnineone/meui-examples/tree/main/examples/device), [`mobile`](https://github.com/sixnineone/meui-examples/tree/main/examples/mobile) | phone-shaped pages at device sizes |
+| [`phone`](https://github.com/sixnineone/meui-examples/tree/main/examples/phone) | the mobile kitchen sink: Android and iOS shells, four pages, controls, gestures, sheets, search, safe area, rail |
+| [`enterprise`](https://github.com/sixnineone/meui-examples/tree/main/examples/enterprise) | the imported QML kitchen sink |
+| [`parity`](https://github.com/sixnineone/meui-examples/tree/main/examples/parity) | the scene the soft and GL devices are diffed on |
 
-Every example takes `-shot`, `-preset`, `-w`, `-h` and `-qml`; [`examples/README.md`](examples/README.md)
+Every example takes `-shot`, `-preset`, `-w`, `-h` and `-qml`; [`examples/README.md`](https://github.com/sixnineone/meui-examples/tree/main/examples/README.md)
 documents them all.
 
 ## How it fits together
@@ -643,7 +648,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 ## Documentation
 
-- [`examples/README.md`](examples/README.md) — running, flags, what each example demonstrates
+- [`examples/README.md`](https://github.com/sixnineone/meui-examples/tree/main/examples/README.md) — running, flags, what each example demonstrates
 - [`WEB.md`](WEB.md) — the design record: vocabulary, measured references, renderer notes
 - [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) — bundled fonts, themes and dependency licences
 - [`SECURITY.md`](SECURITY.md) — the scene trust model and private vulnerability reporting
