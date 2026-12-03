@@ -92,6 +92,16 @@ func (r FileRef) DisplayName() string {
 	return path.Base(r.loc)
 }
 
+// URI returns the platform URI for a URI ref, or empty for a path. It exists for
+// backend FileIO implementations — a content resolver needs the actual content://
+// location — and not for app code: apps should use ReadFile/WriteFile.
+func (r FileRef) URI() string {
+	if r.kind != kindURI {
+		return ""
+	}
+	return r.loc
+}
+
 // DisplayPath returns the file's path, and ONLY for a ref that is a path. It is empty for a URI, which
 // is the point: a caller that wants "the location as text" to hand to something else has to notice
 // that there isn't one, instead of receiving a URI and passing it to a function that expects a path.
@@ -127,6 +137,10 @@ type FileIO struct {
 	// WriteQuick is WriteFile without the fsync; see WriteFileQuick. A backend that cannot offer a
 	// cheaper write may leave it nil, and WriteFileQuick falls back to Write.
 	WriteQuick func(FileRef, func(io.Writer) error) error
+	// Persist asks the platform to keep a security-scoped grant alive across
+	// launches. Android's SAF needs it for a content:// URI saved in a recents
+	// list; a backend without persisted grants leaves it nil.
+	Persist func(FileRef) error
 }
 
 var fileIO = FileIO{Read: osReadFile, Write: osWriteFile, WriteQuick: osWriteFileQuick}
@@ -134,11 +148,27 @@ var fileIO = FileIO{Read: osReadFile, Write: osWriteFile, WriteQuick: osWriteFil
 // SetFileIO installs the backend's file I/O. Nil restores the default, which is `os` for paths and
 // ErrUnsupportedRef for anything else.
 func SetFileIO(fn FileIO) {
-	if fn.Read == nil && fn.Write == nil {
+	if fn.Read == nil && fn.Write == nil && fn.Persist == nil {
 		fileIO = FileIO{Read: osReadFile, Write: osWriteFile, WriteQuick: osWriteFileQuick}
 		return
 	}
 	fileIO = fn
+}
+
+// PersistFile asks the platform to keep a security-scoped grant for ref alive.
+// It is a no-op success on a desktop path; a URI with no backend returns
+// ErrUnsupportedRef. Android content resolvers need this for a recents list.
+func PersistFile(ref FileRef) error {
+	if !ref.Valid() {
+		return errors.New("platform: no file")
+	}
+	if fileIO.Persist == nil {
+		if ref.Scheme() == "path" {
+			return nil
+		}
+		return ErrUnsupportedRef
+	}
+	return fileIO.Persist(ref)
 }
 
 // ReadFile reads a location through the seam.

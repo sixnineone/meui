@@ -18,9 +18,9 @@ const (
 
 	// Versions written into a new project. Bump these when the CLI is released;
 	// a project may of course upgrade by editing its go.mod.
-	meuiVersion       = "v0.3.0"
-	meuiGLVersion     = "v0.1.5"
-	meuiMobileVersion = "v0.1.0"
+	meuiVersion       = "v0.4.0"
+	meuiGLVersion     = "v0.2.0"
+	meuiMobileVersion = "v0.2.0"
 )
 
 //go:embed templates
@@ -45,6 +45,9 @@ type AndroidConfig struct {
 	TargetSDK   int      `json:"targetSdk,omitempty"`
 	ABIs        []string `json:"abis,omitempty"`
 	Permissions []string `json:"permissions,omitempty"`
+	// Links are app link authorities: "myapp://" for a custom scheme or
+	// "https://example.com" for a verified web link.
+	Links []string `json:"links,omitempty"`
 }
 
 // Project is a Config resolved against its directory.

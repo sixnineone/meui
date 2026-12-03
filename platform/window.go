@@ -150,6 +150,13 @@ type App interface {
 	// degrades, and never learns which OS call is underneath. Tray above is the
 	// same shape; these are the rest of the surface.
 	Power() (Power, bool)
+	Lifecycle() (Lifecycle, bool)
+	Orientation() (OrientationService, bool)
+	DeviceInfo() DeviceInfo
+	Screen() (Screen, bool)
+	SecureStorage() (SecureStorage, bool)
+	DeepLinks() (DeepLinks, bool)
+	Media() (Media, bool)
 	Sensors() (Sensors, bool)
 	Haptics() (Haptics, bool)
 	// Permissions is the gate for most hardware, so it is the one capability an

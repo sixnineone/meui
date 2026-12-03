@@ -80,19 +80,28 @@ func (a *stubApp) CreateWindow(opts platform.Options) (platform.Window, error) {
 	a.created = append(a.created, w)
 	return w, nil
 }
-func (a *stubApp) PostTask(fn func())                          { a.posted++; platform.InvokeTask(fn) }
-func (a *stubApp) InvokeTaskAfter(fn func(), d time.Duration)  {}
-func (a *stubApp) OnUIThread() bool                            { return true }
-func (a *stubApp) Displays() []*platform.Display               { return nil }
-func (a *stubApp) Clipboard() *platform.Clipboard              { return platform.GlobalClipboard }
-func (a *stubApp) Dialogs() platform.Dialogs                   { return nil }
-func (a *stubApp) Tray() (platform.Tray, bool)                 { return nil, false }
-func (a *stubApp) Power() (platform.Power, bool)               { return nil, false }
-func (a *stubApp) Sensors() (platform.Sensors, bool)           { return nil, false }
-func (a *stubApp) Haptics() (platform.Haptics, bool)           { return nil, false }
-func (a *stubApp) Permissions() (platform.Permissions, bool)   { return nil, false }
-func (a *stubApp) Connectivity() (platform.Connectivity, bool) { return nil, false }
-func (a *stubApp) Share() (platform.Share, bool)               { return nil, false }
+func (a *stubApp) PostTask(fn func())                         { a.posted++; platform.InvokeTask(fn) }
+func (a *stubApp) InvokeTaskAfter(fn func(), d time.Duration) {}
+func (a *stubApp) OnUIThread() bool                           { return true }
+func (a *stubApp) Displays() []*platform.Display              { return nil }
+func (a *stubApp) Clipboard() *platform.Clipboard             { return platform.GlobalClipboard }
+func (a *stubApp) Dialogs() platform.Dialogs                  { return nil }
+func (a *stubApp) Tray() (platform.Tray, bool)                { return nil, false }
+func (a *stubApp) Power() (platform.Power, bool)              { return nil, false }
+func (a *stubApp) Lifecycle() (platform.Lifecycle, bool)      { return nil, false }
+func (a *stubApp) Orientation() (platform.OrientationService, bool) {
+	return nil, false
+}
+func (a *stubApp) SecureStorage() (platform.SecureStorage, bool) { return nil, false }
+func (a *stubApp) Media() (platform.Media, bool)                 { return nil, false }
+func (a *stubApp) DeepLinks() (platform.DeepLinks, bool)         { return nil, false }
+func (a *stubApp) Screen() (platform.Screen, bool)               { return nil, false }
+func (a *stubApp) DeviceInfo() platform.DeviceInfo               { return platform.DeviceInfo{} }
+func (a *stubApp) Sensors() (platform.Sensors, bool)             { return nil, false }
+func (a *stubApp) Haptics() (platform.Haptics, bool)             { return nil, false }
+func (a *stubApp) Permissions() (platform.Permissions, bool)     { return nil, false }
+func (a *stubApp) Connectivity() (platform.Connectivity, bool)   { return nil, false }
+func (a *stubApp) Share() (platform.Share, bool)                 { return nil, false }
 func (a *stubApp) Notifications() (platform.Notifications, bool) {
 	return nil, false
 }

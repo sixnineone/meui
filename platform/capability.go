@@ -74,6 +74,8 @@ const (
 	SensorAccelerometer SensorKind = iota
 	SensorGyroscope
 	SensorMagnetometer
+	SensorStepCounter
+	SensorBarometer
 )
 
 func (k SensorKind) String() string {
@@ -84,6 +86,10 @@ func (k SensorKind) String() string {
 		return "gyroscope"
 	case SensorMagnetometer:
 		return "magnetometer"
+	case SensorStepCounter:
+		return "step-counter"
+	case SensorBarometer:
+		return "barometer"
 	default:
 		return "unknown"
 	}
@@ -301,20 +307,68 @@ type Permissions interface {
 	// Known reports the permissions this platform actually has, so an app can
 	// show an accurate list instead of guessing.
 	Known() []Permission
+	// ShouldExplain reports whether the platform recommends showing a rationale
+	// before Request — typically true after one refusal and false before the
+	// first ask or after "don't ask again". A backend that cannot distinguish
+	// returns false.
+	ShouldExplain(Permission) bool
 }
 
 // --- connectivity ---------------------------------------------------------
 
-// Connectivity reports the device's network situation.
+// NetworkType is the transport of the active network.
+type NetworkType int
+
+const (
+	NetworkUnknown NetworkType = iota
+	NetworkNone
+	NetworkWiFi
+	NetworkCellular
+	NetworkEthernet
+	NetworkVPN
+	NetworkOther
+)
+
+func (n NetworkType) String() string {
+	switch n {
+	case NetworkNone:
+		return "none"
+	case NetworkWiFi:
+		return "wifi"
+	case NetworkCellular:
+		return "cellular"
+	case NetworkEthernet:
+		return "ethernet"
+	case NetworkVPN:
+		return "vpn"
+	case NetworkOther:
+		return "other"
+	default:
+		return "unknown"
+	}
+}
+
+// ConnectivityInfo is one consistent snapshot of the active network.
+type ConnectivityInfo struct {
+	Online  bool
+	Metered bool
+	Type    NetworkType
+}
+
+// Connectivity reports the device's network situation and publishes changes.
 //
-// It is a query, not a stream: an app that cares about changes can poll it on a
-// timer or on resume, and the OS's own change callbacks differ enough per
-// platform that a stream would be a lie about the least common denominator.
+// Online and Info are queries; OnChange is the stream an app needs to avoid
+// polling on a timer. The callback runs on the UI thread and receives the
+// current snapshot immediately.
 type Connectivity interface {
 	// Online reports whether there is a usable network, and whether that network
 	// is METERED — the second value is the one that matters, because it is what
 	// tells an app not to stream video on someone's mobile data.
 	Online() (online bool, metered bool)
+	// Info reports online, metered and the transport together.
+	Info() ConnectivityInfo
+	// OnChange subscribes to network changes. The stop function is idempotent.
+	OnChange(fn func(ConnectivityInfo)) (stop func())
 }
 
 // --- sharing --------------------------------------------------------------
@@ -327,9 +381,21 @@ type Connectivity interface {
 type Share interface {
 	// Text shares plain text, with an optional URL. An empty URL is fine.
 	Text(text, url string) error
+	// File shares one already-readable file through the OS share sheet. The
+	// backend chooses the MIME type where it can; text is an optional caption.
+	File(ref FileRef, text string) error
 }
 
 // --- notifications --------------------------------------------------------
+
+// NotificationImportance controls how prominently a notification is shown.
+type NotificationImportance int
+
+const (
+	NotificationLow NotificationImportance = iota
+	NotificationDefault
+	NotificationHigh
+)
 
 // Notification is one message to show in the OS notification area.
 type Notification struct {
@@ -338,6 +404,14 @@ type Notification struct {
 	ID    int
 	Title string
 	Body  string
+	// Channel groups notifications by behaviour. Empty uses the app's default
+	// channel; changing a channel's importance after creation is an OS decision.
+	Channel string
+	// Importance is applied when the channel is first created.
+	Importance NotificationImportance
+	// Data is an optional deep-link payload. A backend that can route it puts it
+	// on the notification's launch intent; the app owns what the URI means.
+	Data string
 }
 
 // Notifications posts OS notifications.
@@ -351,6 +425,8 @@ type Notifications interface {
 	// permission is missing, because a permission prompt belongs to the app's
 	// flow, not to a side effect.
 	Post(Notification) error
+	// Cancel removes a notification previously posted with the same ID.
+	Cancel(id int) error
 }
 
 // --- location -------------------------------------------------------------

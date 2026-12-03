@@ -284,3 +284,23 @@ func TestAppDataDirIsCreatedAndReplaceable(t *testing.T) {
 			ref.DisplayPath())
 	}
 }
+
+func TestPersistFileDelegatesToBackend(t *testing.T) {
+	var got FileRef
+	SetFileIO(FileIO{
+		Read:    func(FileRef) ([]byte, error) { return nil, nil },
+		Write:   func(FileRef, func(io.Writer) error) error { return nil },
+		Persist: func(ref FileRef) error { got = ref; return nil },
+	})
+	t.Cleanup(func() { SetFileIO(FileIO{}) })
+	ref := URIRef("content://example/doc/1")
+	if err := PersistFile(ref); err != nil {
+		t.Fatal(err)
+	}
+	if got.URI() != ref.URI() {
+		t.Fatalf("persisted %q, want %q", got.URI(), ref.URI())
+	}
+	if err := PersistFile(PathRef("/tmp/x")); err != nil {
+		t.Fatalf("path persist should be a no-op: %v", err)
+	}
+}

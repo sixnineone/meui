@@ -47,7 +47,8 @@ func main() {
 		fmt.Fprintf(os.Stderr, "{{.Name}}: root is %T, want *meui.Window\n", scene.Root)
 		os.Exit(1)
 	}
-	app := meui.NewApp(sdl3.NewApp(), meui.AppOptions{Title: "{{.Title}}"})
+	backend := sdl3.NewApp()
+	app := meui.NewApp(backend, meui.AppOptions{Title: "{{.Title}}"})
 	wnd, err := app.AddWindow(root, meui.WindowOptions{
 		Title: "{{.Title}}",
 		Size:  graphics.NewSize(float32(*width), float32(*height)),
@@ -56,7 +57,7 @@ func main() {
 		fmt.Fprintf(os.Stderr, "{{.Name}}: add window: %v\n", err)
 		os.Exit(1)
 	}
-	shell.Bind(wnd, root)
+	shell.Bind(wnd, root, mobile.NewServices(backend))
 	if err := app.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "{{.Name}}: run: %v\n", err)
 		os.Exit(1)

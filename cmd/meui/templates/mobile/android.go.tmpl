@@ -62,7 +62,7 @@ func run() int {
 		bars.SetEdgeToEdge(true)
 		bars.SetAppearance(platform.BarAppearanceLight)
 	}
-	shell.Bind(wnd, root)
+	shell.Bind(wnd, root, mobile.NewServices(backend))
 	if err := app.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "{{.Name}}: run: %v\n", err)
 		return 1

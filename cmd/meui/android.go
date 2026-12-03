@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -499,6 +500,33 @@ func apkManifest(p *Project, versionName string, versionCode int, debug bool) st
 	if debug {
 		debugAttr = `android:debuggable="true"`
 	}
+	linkFilters := ""
+	for _, raw := range p.Android.Links {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		u, err := url.Parse(raw)
+		if err != nil || u.Scheme == "" {
+			continue
+		}
+		data := fmt.Sprintf(`                <data android:scheme="%s"`, html.EscapeString(u.Scheme))
+		if u.Host != "" {
+			data += fmt.Sprintf(` android:host="%s"`, html.EscapeString(u.Host))
+		}
+		data += " />"
+		auto := ""
+		if u.Scheme == "https" || u.Scheme == "http" {
+			auto = ` android:autoVerify="true"`
+		}
+		linkFilters += fmt.Sprintf(`
+            <intent-filter%s>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+%s
+            </intent-filter>`, auto, data)
+	}
 	return fmt.Sprintf(`<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="%s"
@@ -520,20 +548,20 @@ func apkManifest(p *Project, versionName string, versionCode int, debug bool) st
             android:name="dev.flipmode.meui.platform.MeuiActivity"
             android:label="%s"
             android:alwaysRetainTaskState="true"
-            android:launchMode="singleInstance"
+            android:launchMode="singleTask"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:enableOnBackInvokedCallback="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            </intent-filter>%s
         </activity>
     </application>
 </manifest>
 `, html.EscapeString(p.Android.Package), versionCode, html.EscapeString(versionName),
 		p.Android.MinSDK, p.Android.TargetSDK, perms.String(),
-		html.EscapeString(p.Title), debugAttr, html.EscapeString(p.Title))
+		html.EscapeString(p.Title), debugAttr, html.EscapeString(p.Title), linkFilters)
 }
 
 func ensureKeystore(tc *androidToolchain, path, pass, alias, keyPass string, verbose bool) error {
