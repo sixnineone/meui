@@ -129,8 +129,8 @@ startup.
 
 | Host | Window/input | Platform services | Renderer |
 |---|---|---|---|
-| Windows | `meui-sdl` | build-tagged Windows files in `meui-sdl` initially; a `meui-windows` module only when native services grow | GL or SDL GPU (D3D12/Vulkan) |
-| macOS | `meui-sdl` | same pattern; macOS ObjC services can move to `meui-macos` | GL or SDL GPU (Metal) |
+| Windows | `meui-sdl` | build-tagged Windows files in `meui-sdl`; portable `LoadLibrary` loader | GL now; SDL GPU (D3D12/Vulkan) next |
+| macOS | `meui-sdl` | same pattern; macOS ObjC services can move to `meui-macos` | GL now; SDL GPU (Metal) next |
 | iOS | Xcode host | `meui-ios` ObjC bridge | Metal via SDL GPU; GLES fallback temporarily |
 | Android | SDLActivity host | `meui-android` Java/JNI | GLES now; Vulkan later |
 
