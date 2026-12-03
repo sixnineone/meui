@@ -1,6 +1,8 @@
 # iOS status and bridge plan
 
-iOS is **in scope**. A host scaffold now lives in the private
+iOS is **in scope**. An iOS platform bridge module, `github.com/sixnineone/meui-ios`, now provides Go
+build-tagged Keychain, device-info and share services plus the Objective-C
+bridge in the Xcode host. A host scaffold lives in the private
 `flipmode.dev/meui-ios` checkout (`MeUIHost`, `project.yml`, the Go c-archive
 entry point and an SDL3 `SDL_RunApp` boot path). It is **not buildable yet** on
 this Linux host and has not been compiled or run: no macOS/Xcode is available.
