@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/sixnineone/meui"
-	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
 	"github.com/sixnineone/meui/graphics/enums/pathop"
+	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
 
@@ -769,7 +769,7 @@ func (f *WindowFrame) FrameHit(x, y, w, h float32) uint32 {
 // barBackendDraggable reports whether the bar must use the native WM
 // drag (true everywhere except X11, where the app handles moves and
 // double-click itself). Seam for tests.
-var barBackendDraggable = func() bool { return sdl3.VideoDriver() != "x11" }
+var barBackendDraggable = func() bool { return platform.CurrentVideoDriver() != "x11" }
 
 // SetBackendDraggable pins this frame's backend drag policy instead of
 // asking the platform. Nil restores the default. A test uses it to assert
@@ -981,8 +981,6 @@ func (f *WindowFrame) BarMouseMove(x, y float32) {
 		}
 	}
 }
-
-var _ sdl3.TitleBarFrame = (*WindowFrame)(nil)
 
 // frameDebug logs frame details when MEUI_EVENT_DEBUG is set.
 func frameDebug(format string, args ...any) {

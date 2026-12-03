@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/sixnineone/meui"
-	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/layout"
+	"github.com/sixnineone/meui/platform"
 )
 
 // TestFrameHitMiddleWidgetsClickable pins the drag-area contract: the
@@ -17,7 +17,7 @@ func TestFrameHitMiddleWidgetsClickable(t *testing.T) {
 	// Backend seam: X11 mode first (app handles bar presses itself).
 	x11 := false
 	barBackendDraggable = func() bool { return x11 }
-	defer func() { barBackendDraggable = func() bool { return sdl3.VideoDriver() != "x11" } }()
+	defer func() { barBackendDraggable = func() bool { return platform.CurrentVideoDriver() != "x11" } }()
 
 	f := NewWindowFrame()
 
