@@ -1,133 +1,117 @@
 package platform
 
-import "github.com/sixnineone/mobilegles"
+// KeyCode is the toolkit's keyboard vocabulary. The values are USB HID
+// usages, matching the input pump; a backend converts its native codes before
+// delivering a platform.Event.
+type KeyCode int
 
-type (
-	KeyCode   = mobilegles.Keycode
-	Modifiers = mobilegles.KeyMod
-)
-
-const (
-	ModNone  = mobilegles.ModNone
-	ModShift = mobilegles.ModShift
-	ModCtrl  = mobilegles.ModCtrl
-	ModAlt   = mobilegles.ModAlt
-	ModMeta  = mobilegles.ModMeta
-	ModCaps  = mobilegles.ModCaps
-)
+// Modifiers is a bit set of held modifier and lock keys.
+type Modifiers int
 
 const (
-	KeyUnknown = mobilegles.KeyUnknown
-	KeyA       = mobilegles.KeyA
-	KeyB       = mobilegles.KeyB
-	KeyC       = mobilegles.KeyC
-	KeyD       = mobilegles.KeyD
-	KeyE       = mobilegles.KeyE
-	KeyG       = mobilegles.KeyG
-	KeyH       = mobilegles.KeyH
-	KeyI       = mobilegles.KeyI
-	KeyJ       = mobilegles.KeyJ
-	KeyK       = mobilegles.KeyK
-	KeyL       = mobilegles.KeyL
-	KeyM       = mobilegles.KeyM
-	KeyN       = mobilegles.KeyN
-	KeyO       = mobilegles.KeyO
-	KeyP       = mobilegles.KeyP
-	KeyQ       = mobilegles.KeyQ
-	KeyR       = mobilegles.KeyR
-	KeyS       = mobilegles.KeyS
-	KeyT       = mobilegles.KeyT
-	KeyU       = mobilegles.KeyU
-	KeyV       = mobilegles.KeyV
-	KeyW       = mobilegles.KeyW
-	KeyX       = mobilegles.KeyX
-	KeyY       = mobilegles.KeyY
-	KeyZ       = mobilegles.KeyZ
-
-	KeyUp        = mobilegles.KeyUp
-	KeyDown      = mobilegles.KeyDown
-	KeyLeft      = mobilegles.KeyLeft
-	KeyRight     = mobilegles.KeyRight
-	KeySpace     = mobilegles.KeySpace
-	KeyTab       = mobilegles.KeyTab
-	KeyEscape    = mobilegles.KeyEscape
-	KeyBackspace = mobilegles.KeyBackspace
-	KeyEnter     = mobilegles.KeyEnter
-
-	Key0 = mobilegles.Key0
-	Key1 = mobilegles.Key1
-	Key2 = mobilegles.Key2
-	Key3 = mobilegles.Key3
-	Key4 = mobilegles.Key4
-	Key5 = mobilegles.Key5
-	Key6 = mobilegles.Key6
-	Key7 = mobilegles.Key7
-	Key8 = mobilegles.Key8
-	Key9 = mobilegles.Key9
-
-	// Modifier keycodes are exported by mobilegles; re-export them so a
-	// consumer handling shortcuts never has to import the renderer for what
-	// is plainly an OS key. (Their omission is why meui-charts reached for the
-	// Skia backend's keycodes during the port.)
-	KeyLeftShift  = mobilegles.KeyLeftShift
-	KeyRightShift = mobilegles.KeyRightShift
-	KeyLeftCtrl   = mobilegles.KeyLeftCtrl
-	KeyRightCtrl  = mobilegles.KeyRightCtrl
-	KeyLeftAlt    = mobilegles.KeyLeftAlt
-	KeyRightAlt   = mobilegles.KeyRightAlt
-	KeyLeftMeta   = mobilegles.KeyLeftMeta
-	KeyRightMeta  = mobilegles.KeyRightMeta
+	ModNone  Modifiers = 0
+	ModShift Modifiers = 1
+	ModCtrl  Modifiers = 2
+	ModAlt   Modifiers = 4
+	ModMeta  Modifiers = 8
+	ModCaps  Modifiers = 16
 )
 
-// Keys the editor and the widgets bind, re-exported from the PUMP'S OWN constants.
-//
-// They used to be literals here, and half of them were SDL scancode numbers while the pump delivers
-// USB HID usage IDs: platform.KeyDelete was 76 and a real Delete key arrived as 212, so Delete (and
-// Home, End, PageUp, PageDown, and Ctrl+F) never matched anything. `TestEveryPlatformKeycodeIsThePumps`
-// pins every name to mobilegles, because a second table of key numbers is exactly how that happened.
+// ShiftDown, ControlDown, AltDown, MetaDown and OptionDown report held
+// modifiers.
+func (m Modifiers) ShiftDown() bool   { return m&ModShift != 0 }
+func (m Modifiers) ControlDown() bool { return m&ModCtrl != 0 }
+func (m Modifiers) AltDown() bool     { return m&ModAlt != 0 }
+func (m Modifiers) MetaDown() bool    { return m&ModMeta != 0 }
+func (m Modifiers) OptionDown() bool  { return m&ModAlt != 0 }
+
 const (
-	KeyReturn      = mobilegles.KeyEnter
-	KeyNumPadEnter = mobilegles.KeypadEnter
-
-	KeyHome     = mobilegles.KeyHome
-	KeyEnd      = mobilegles.KeyEnd
-	KeyInsert   = mobilegles.KeyInsert
-	KeyDelete   = mobilegles.KeyDelete
-	KeyPageUp   = mobilegles.KeyPageUp
-	KeyPageDown = mobilegles.KeyPageDown
-
-	KeyF   = mobilegles.KeyF
-	KeyF1  = mobilegles.KeyF1
-	KeyF2  = mobilegles.KeyF2
-	KeyF3  = mobilegles.KeyF3
-	KeyF4  = mobilegles.KeyF4
-	KeyF5  = mobilegles.KeyF5
-	KeyF6  = mobilegles.KeyF6
-	KeyF7  = mobilegles.KeyF7
-	KeyF8  = mobilegles.KeyF8
-	KeyF9  = mobilegles.KeyF9
-	KeyF10 = mobilegles.KeyF10
-	KeyF11 = mobilegles.KeyF11
-	KeyF12 = mobilegles.KeyF12
-
-	// The main-row punctuation, which the toolkit only recently started to NAME.
-	KeyBackslash    = mobilegles.KeyBackslash
-	KeyOpenBracket  = mobilegles.KeyOpenBracket
-	KeyCloseBracket = mobilegles.KeyCloseBracket
-	KeySemicolon    = mobilegles.KeySemicolon
-	KeyApostrophe   = mobilegles.KeyApostrophe
-	KeyGrave        = mobilegles.KeyGrave
-	KeyComma        = mobilegles.KeyComma
-	KeyPeriod       = mobilegles.KeyPeriod
-	KeySlash        = mobilegles.KeySlash
-)
-
-// The main-row `-` and `=` keys, and the keypad, re-exported from the pump as well.
-const (
-	KeyMinus = mobilegles.KeyMinus
-	KeyEqual = mobilegles.KeyEqual
-
-	KeypadPlus   = mobilegles.KeypadPlus
-	KeypadMinus  = mobilegles.KeypadMinus
-	KeypadEquals = mobilegles.KeypadEquals
+	KeyUnknown      KeyCode = 0
+	KeyA            KeyCode = 4
+	KeyB            KeyCode = 5
+	KeyC            KeyCode = 6
+	KeyD            KeyCode = 7
+	KeyE            KeyCode = 8
+	KeyG            KeyCode = 10
+	KeyH            KeyCode = 11
+	KeyI            KeyCode = 12
+	KeyJ            KeyCode = 13
+	KeyK            KeyCode = 14
+	KeyL            KeyCode = 15
+	KeyM            KeyCode = 16
+	KeyN            KeyCode = 17
+	KeyO            KeyCode = 18
+	KeyP            KeyCode = 19
+	KeyQ            KeyCode = 20
+	KeyR            KeyCode = 21
+	KeyS            KeyCode = 22
+	KeyT            KeyCode = 23
+	KeyU            KeyCode = 24
+	KeyV            KeyCode = 25
+	KeyW            KeyCode = 26
+	KeyX            KeyCode = 27
+	KeyY            KeyCode = 28
+	KeyZ            KeyCode = 29
+	KeyUp           KeyCode = 200
+	KeyDown         KeyCode = 208
+	KeyLeft         KeyCode = 203
+	KeyRight        KeyCode = 205
+	KeySpace        KeyCode = 44
+	KeyTab          KeyCode = 43
+	KeyEscape       KeyCode = 41
+	KeyBackspace    KeyCode = 42
+	KeyEnter        KeyCode = 40
+	Key0            KeyCode = 39
+	Key1            KeyCode = 30
+	Key2            KeyCode = 31
+	Key3            KeyCode = 32
+	Key4            KeyCode = 33
+	Key5            KeyCode = 34
+	Key6            KeyCode = 35
+	Key7            KeyCode = 36
+	Key8            KeyCode = 37
+	Key9            KeyCode = 38
+	KeyLeftShift    KeyCode = 225
+	KeyRightShift   KeyCode = 229
+	KeyLeftCtrl     KeyCode = 224
+	KeyRightCtrl    KeyCode = 228
+	KeyLeftAlt      KeyCode = 226
+	KeyRightAlt     KeyCode = 230
+	KeyLeftMeta     KeyCode = 227
+	KeyRightMeta    KeyCode = 231
+	KeyReturn       KeyCode = 40
+	KeyNumPadEnter  KeyCode = 88
+	KeyHome         KeyCode = 199
+	KeyEnd          KeyCode = 213
+	KeyInsert       KeyCode = 210
+	KeyDelete       KeyCode = 212
+	KeyPageUp       KeyCode = 211
+	KeyPageDown     KeyCode = 214
+	KeyF            KeyCode = 9
+	KeyF1           KeyCode = 58
+	KeyF2           KeyCode = 59
+	KeyF3           KeyCode = 60
+	KeyF4           KeyCode = 61
+	KeyF5           KeyCode = 62
+	KeyF6           KeyCode = 63
+	KeyF7           KeyCode = 64
+	KeyF8           KeyCode = 65
+	KeyF9           KeyCode = 66
+	KeyF10          KeyCode = 67
+	KeyF11          KeyCode = 68
+	KeyF12          KeyCode = 69
+	KeyBackslash    KeyCode = 49
+	KeyOpenBracket  KeyCode = 47
+	KeyCloseBracket KeyCode = 48
+	KeySemicolon    KeyCode = 51
+	KeyApostrophe   KeyCode = 52
+	KeyGrave        KeyCode = 53
+	KeyComma        KeyCode = 54
+	KeyPeriod       KeyCode = 55
+	KeySlash        KeyCode = 56
+	KeyMinus        KeyCode = 45
+	KeyEqual        KeyCode = 46
+	KeypadPlus      KeyCode = 87
+	KeypadMinus     KeyCode = 78
+	KeypadEquals    KeyCode = 103
 )

@@ -1,7 +1,5 @@
 package platform
 
-import "github.com/sixnineone/mobilegles"
-
 // Cursor is the hover-cursor vocabulary the toolkit speaks: a logical name the
 // backend maps to a real system cursor (mobilegles does this through
 // SDL_CreateSystemCursor). Widgets return one from CursorAt; returning nil
@@ -48,7 +46,8 @@ func CursorNames() []string {
 
 // KnownBackendCursorNames returns the names the backend maps to a system
 // cursor. It is the same list; keeping it a separate call documents the
-// contract the two sides must satisfy (see the cursor contract test).
+// contract the two sides must satisfy (see the cursor contract test). The SDL
+// adapter maps these names through mobilegles.
 func KnownBackendCursorNames() []string {
-	return mobilegles.KnownCursorNames()
+	return CursorNames()
 }

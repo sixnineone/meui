@@ -14,7 +14,6 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
-	"github.com/sixnineone/mobilegles"
 )
 
 func newTestField(text string) *TextField {
@@ -337,19 +336,19 @@ func TestReadOnlyStillNavigatesAndCopies(t *testing.T) {
 func TestTypingAKeyInsertsExactlyOneCharacter(t *testing.T) {
 	cases := []struct {
 		name string
-		key  mobilegles.Keycode
+		key  platform.KeyCode
 		ch   rune
 	}{
-		{"three", mobilegles.Key3, '3'},
-		{"zero", mobilegles.Key0, '0'},
-		{"comma", mobilegles.KeyComma, ','},
-		{"period", mobilegles.KeyPeriod, '.'},
-		{"slash", mobilegles.KeySlash, '/'},
-		{"semicolon", mobilegles.KeySemicolon, ';'},
-		{"right bracket", mobilegles.KeyCloseBracket, ']'},
-		{"backslash", mobilegles.KeyBackslash, '\\'},
-		{"letter f", mobilegles.KeyF, 'f'},
-		{"space", mobilegles.KeySpace, ' '},
+		{"three", platform.Key3, '3'},
+		{"zero", platform.Key0, '0'},
+		{"comma", platform.KeyComma, ','},
+		{"period", platform.KeyPeriod, '.'},
+		{"slash", platform.KeySlash, '/'},
+		{"semicolon", platform.KeySemicolon, ';'},
+		{"right bracket", platform.KeyCloseBracket, ']'},
+		{"backslash", platform.KeyBackslash, '\\'},
+		{"letter f", platform.KeyF, 'f'},
+		{"space", platform.KeySpace, ' '},
 	}
 	for _, c := range cases {
 		tf := newTestField("")
@@ -365,7 +364,7 @@ func TestTypingAKeyInsertsExactlyOneCharacter(t *testing.T) {
 
 	// And a shifted digit: the key-down must not insert, the rune carries the shifted character.
 	tf := newTestField("")
-	tf.OnKeyDown(mobilegles.Key3, platform.ModShift)
+	tf.OnKeyDown(platform.Key3, platform.ModShift)
 	if tf.Text != "" {
 		t.Errorf("shift+3 inserted %q on the key-down", tf.Text)
 	}
@@ -381,30 +380,30 @@ func TestTypingAKeyInsertsExactlyOneCharacter(t *testing.T) {
 func TestEditingKeysActOnThePumpKeycodes(t *testing.T) {
 	tf := newTestField("abcd")
 	tf.CursorPos, tf.SelectStart, tf.SelectEnd = 1, 1, 1
-	tf.OnKeyDown(mobilegles.KeyDelete, platform.ModNone)
+	tf.OnKeyDown(platform.KeyDelete, platform.ModNone)
 	if tf.Text != "acd" {
 		t.Errorf("Delete produced %q, want %q", tf.Text, "acd")
 	}
-	tf.OnKeyDown(mobilegles.KeyEnd, platform.ModNone)
+	tf.OnKeyDown(platform.KeyEnd, platform.ModNone)
 	if tf.CursorPos != len(tf.Text) {
 		t.Errorf("End put the caret at %d, want %d", tf.CursorPos, len(tf.Text))
 	}
-	tf.OnKeyDown(mobilegles.KeyHome, platform.ModNone)
+	tf.OnKeyDown(platform.KeyHome, platform.ModNone)
 	if tf.CursorPos != 0 {
 		t.Errorf("Home put the caret at %d, want 0", tf.CursorPos)
 	}
 
 	ta := newTestArea("one two\nthree four")
 	ta.CursorLine, ta.CursorCol = 0, 0
-	ta.OnKeyDown(mobilegles.KeyPageDown, platform.ModNone)
+	ta.OnKeyDown(platform.KeyPageDown, platform.ModNone)
 	if ta.CursorLine == 0 {
 		t.Error("PageDown left the caret on the first line")
 	}
-	ta.OnKeyDown(mobilegles.KeyPageUp, platform.ModNone)
+	ta.OnKeyDown(platform.KeyPageUp, platform.ModNone)
 	if ta.CursorLine != 0 {
 		t.Errorf("PageUp left the caret on line %d, want 0", ta.CursorLine)
 	}
-	ta.OnKeyDown(mobilegles.KeyEnd, platform.ModNone)
+	ta.OnKeyDown(platform.KeyEnd, platform.ModNone)
 	if ta.CursorCol != len("one two") {
 		t.Errorf("End put the caret at column %d, want %d", ta.CursorCol, len("one two"))
 	}
