@@ -1,6 +1,6 @@
 # Splitting the MeUI projects
 
-This is a boundary proposal. **Phase 1 has landed:** the CLI moved to `meui-cli` and the Android Java/Go service bridge moved to `meui-android`. **Phase 2 has started:** `platform` no longer imports `mobilegles`; keycodes, modifiers, cursors and the OS clipboard are core-owned, with the SDL adapter translating native values. The remaining core→renderer coupling is in `graphics`, and the renderer/SDL split is still open. It is written
+This is a boundary proposal. **Phase 1 has landed:** the CLI moved to `meui-cli` and the Android Java/Go service bridge moved to `meui-android`. **Phase 2 has started:** `platform` and `keymap` no longer import `mobilegles`; keycodes, modifiers, cursors and the OS clipboard are core-owned, with the SDL adapter translating native values. The remaining core→renderer coupling is in `graphics`, and the renderer/SDL split is still open. It is written
 because the current names hide real responsibilities: the OpenGL/GLES renderer
 is `mobilegles`, while `meui-gl` is the SDL3 platform/windowing adapter and the
 Android JNI/Java bridge. The Java code is therefore in the project whose name
