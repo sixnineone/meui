@@ -12,8 +12,8 @@ github.com/llgcode/ps v0.0.0-20210114104736-f4b0c5d1e02e h1:ZAvbj5hI/G/EbAYAcj4y
 github.com/llgcode/ps v0.0.0-20210114104736-f4b0c5d1e02e/go.mod h1:1l8ky+Ew27CMX29uG+a2hNOKpeNYEQjjtiALiBlFQbY=
 github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZbAQM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
-github.com/sixnineone/meui-gl v0.3.3 h1:ZGJSoY3XF3dE49x7pEO+EAWi/+T0QFoU2YOdFBniq98=
-github.com/sixnineone/meui-gl v0.3.3/go.mod h1:p3j8xj2vuhXm8QPdk4oc4R+cqqyMbOwcYz5gkX5qQ38=
+github.com/sixnineone/meui-gl v0.3.4 h1:0RZubHli0WMaSuRUkGsHle3AAaqYZ7dVu1L59p4BE6k=
+github.com/sixnineone/meui-gl v0.3.4/go.mod h1:p3j8xj2vuhXm8QPdk4oc4R+cqqyMbOwcYz5gkX5qQ38=
 github.com/sixnineone/mobilegles v0.1.2 h1:kBqwi1bXDovXGMWQqsSTFJM2ezwHiD1vR20y2awvhrg=
 github.com/sixnineone/mobilegles v0.1.2/go.mod h1:PWu/llyrsJk1UbvUY0PUnOEv8MiaAb9gFsJjYU+ujBo=
 github.com/smacker/go-tree-sitter v0.0.0-20240827094217-dd81d9e9be82 h1:6C8qej6f1bStuePVkLSFxoU22XBS165D3klxlzRg8F4=
