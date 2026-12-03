@@ -1,7 +1,17 @@
 # Mobile feature-set coverage
 
 Status: assessment of the published `meui` v0.3.0, `meui-gl` v0.1.5 and
-`meui-mobile` v0.1.0 trees. This is a coverage and sequencing document, not a
+`meui-mobile` v0.1.0 trees.
+
+> **Implementation update (2026-12-03):** the first Android coverage pass has
+> landed. `meui` v0.4.0, `meui-gl` v0.2.0, `mobilegles` v0.1.2 and
+> `meui-mobile` v0.2.0 add lifecycle, orientation, device info,
+> content-resolver files/app data, permission state/rationale, connectivity
+> changes, file sharing, notification channels/cancel/deep-link data, secure
+> storage, screen control, sensors, haptics, a photo picker and deep links.
+> The matrix below is the pre-pass baseline; the current user-facing readiness
+> table is in the `meui-mobile` README. Remaining gaps: camera capture, audio,
+> push, accessibility, sensor rate control and the iOS host/bridge. This is a coverage and sequencing document, not a
 claim that every checked item is complete on every target.
 
 Legend: **yes** = implemented and exercised on Android; **partial** = implemented
