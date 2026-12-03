@@ -8,4 +8,9 @@ type Media interface {
 	// or cancels. The returned ref is readable through ReadFile; backends that
 	// can persist the grant do so.
 	PickImage() (FileRef, error)
+	// CaptureImage opens the system camera and blocks until the user takes a
+	// photo or cancels. The returned ref is readable through ReadFile. The
+	// backend chooses the output location; Android writes into the user's
+	// Pictures collection so the photo survives the app.
+	CaptureImage() (FileRef, error)
 }

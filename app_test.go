@@ -93,6 +93,8 @@ func (a *stubApp) Orientation() (platform.OrientationService, bool) {
 	return nil, false
 }
 func (a *stubApp) SecureStorage() (platform.SecureStorage, bool) { return nil, false }
+func (a *stubApp) Accessibility() (platform.Accessibility, bool) { return nil, false }
+func (a *stubApp) Audio() (platform.Audio, bool)                 { return nil, false }
 func (a *stubApp) Media() (platform.Media, bool)                 { return nil, false }
 func (a *stubApp) DeepLinks() (platform.DeepLinks, bool)         { return nil, false }
 func (a *stubApp) Screen() (platform.Screen, bool)               { return nil, false }

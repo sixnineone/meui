@@ -487,6 +487,8 @@ func apkManifest(p *Project, versionName string, versionCode int, debug bool) st
 		"android.permission.INTERNET",
 		"android.permission.ACCESS_NETWORK_STATE",
 		"android.permission.VIBRATE",
+		"android.permission.FOREGROUND_SERVICE",
+		"android.permission.FOREGROUND_SERVICE_LOCATION",
 	}, p.Android.Permissions...)
 	seen := map[string]bool{}
 	var perms strings.Builder
@@ -557,6 +559,10 @@ func apkManifest(p *Project, versionName string, versionCode int, debug bool) st
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>%s
         </activity>
+        <service
+            android:name="dev.flipmode.meui.platform.MeuiLocationService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 </manifest>
 `, html.EscapeString(p.Android.Package), versionCode, html.EscapeString(versionName),

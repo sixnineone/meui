@@ -397,6 +397,13 @@ const (
 	NotificationHigh
 )
 
+// NotificationAction is one button on a notification. Data is the deep link the
+// button should deliver when tapped.
+type NotificationAction struct {
+	Title string
+	Data  string
+}
+
 // Notification is one message to show in the OS notification area.
 type Notification struct {
 	// ID identifies the notification, so posting again with the same ID replaces
@@ -412,6 +419,9 @@ type Notification struct {
 	// Data is an optional deep-link payload. A backend that can route it puts it
 	// on the notification's launch intent; the app owns what the URI means.
 	Data string
+	// Actions are optional buttons. Backends that support them open the app at
+	// the action's Data URI; Java/Android limits visible actions by platform.
+	Actions []NotificationAction
 }
 
 // Notifications posts OS notifications.
@@ -446,6 +456,18 @@ type Position struct {
 // policy and a background-mode story on each platform, and the honest API for
 // that is Start/Stop like sensors — which is a later, larger piece of work than
 // the rest of this slice.
+type LocationOptions struct {
+	// Interval is the desired update interval. Zero means one second.
+	Interval time.Duration
+	// MinDistance is the minimum movement in metres before an update. Zero
+	// means the platform's default.
+	MinDistance float64
+	// Background requests updates while the app is not visible. Android needs a
+	// foreground service and ACCESS_BACKGROUND_LOCATION; a backend that cannot
+	// provide that contract returns an error instead of pretending.
+	Background bool
+}
+
 type Location interface {
 	// Enabled reports whether location services are switched on for the DEVICE.
 	// It says nothing about whether this app may use them — that is
@@ -457,6 +479,10 @@ type Location interface {
 	// waits for a new one and never starts a listener, so it cannot drain the
 	// battery — and it returns false rather than blocking when there is none.
 	Last() (Position, bool)
+	// Start subscribes to fresh fixes. The callback runs on the UI thread. The
+	// stop function is idempotent and must be safe to call from a lifecycle
+	// pause handler.
+	Start(opts LocationOptions, fn func(Position)) (stop func(), err error)
 }
 
 // --- biometrics -----------------------------------------------------------
@@ -561,4 +587,37 @@ func SetOpenURL(fn func(string) error) {
 		return
 	}
 	openURLImpl = fn
+}
+
+// SensorRate is a requested sampling cadence. It is a hint: the OS may clamp it
+// to save power, and a sensor that only reports on change ignores it.
+type SensorRate int
+
+const (
+	SensorRateLow SensorRate = iota
+	SensorRateNormal
+	SensorRateGame
+	SensorRateUI
+	SensorRateFastest
+)
+
+func (r SensorRate) String() string {
+	switch r {
+	case SensorRateLow:
+		return "low"
+	case SensorRateGame:
+		return "game"
+	case SensorRateUI:
+		return "ui"
+	case SensorRateFastest:
+		return "fastest"
+	default:
+		return "normal"
+	}
+}
+
+// SensorsWithRate is the optional extension a backend implements when it can
+// choose a sampling cadence. Sensors.Start uses SensorRateNormal.
+type SensorsWithRate interface {
+	StartWithRate(kind SensorKind, rate SensorRate, fn func(SensorSample)) (stop func(), err error)
 }

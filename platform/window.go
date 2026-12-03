@@ -157,6 +157,8 @@ type App interface {
 	SecureStorage() (SecureStorage, bool)
 	DeepLinks() (DeepLinks, bool)
 	Media() (Media, bool)
+	Audio() (Audio, bool)
+	Accessibility() (Accessibility, bool)
 	Sensors() (Sensors, bool)
 	Haptics() (Haptics, bool)
 	// Permissions is the gate for most hardware, so it is the one capability an
