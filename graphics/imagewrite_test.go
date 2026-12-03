@@ -48,32 +48,6 @@ func TestBounds(t *testing.T) {
 // A write into an image that is already backed must reach the GPU. The texture
 // upload itself is deferred to draw time (that is where the GL context is
 // current), so the observable contract here is the stale marker.
-func TestSetPixel_MarksBackendTextureStale(t *testing.T) {
-	img := NewImage(make([]uint32, 4), 2, 2)
-	if img.renderer().Dirty() {
-		t.Fatal("fresh backend image reported dirty")
-	}
-	img.SetPixel(0, 0, RGB(1, 2, 3))
-	if !img.renderer().Dirty() {
-		t.Error("SetPixel left the backend texture stale-clean; the write would never reach the GPU")
-	}
-	// Upload is a no-op without a GL context (as in this test), so the marker
-	// must STAY set: the texture still does not match the buffer. Clearing it
-	// on a failed upload would silently drop the write.
-	img.renderer().Upload()
-	if !img.renderer().Dirty() {
-		t.Error("upload without a GL context reported the texture clean")
-	}
-}
-
-func TestPutImage_MarksBackendTextureStale(t *testing.T) {
-	img := NewImage(make([]uint32, 4), 2, 2)
-	src := NewImage(make([]uint32, 4), 2, 2)
-	img.PutImage(src, 0, 0)
-	if !img.renderer().Dirty() {
-		t.Error("PutImage left the backend texture stale-clean")
-	}
-}
 
 func TestPutImage_BlitsWithClipping(t *testing.T) {
 	dst := NewImage(make([]uint32, 4*4), 4, 4)

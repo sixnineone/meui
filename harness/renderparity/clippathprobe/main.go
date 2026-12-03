@@ -26,7 +26,8 @@ import (
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
 	"github.com/sixnineone/mobilegles"
-)
+
+	"github.com/sixnineone/meui-gl/render")
 
 const W, H = 640, 240
 
@@ -88,7 +89,7 @@ func main() {
 		// A path clip is gated by the same uniform as the rect clip, so turn it
 		// back on here to measure what a real on-screen frame does.
 		mobilegles.SetClipDiscardEnabled(true)
-		cc := graphics.NewCanvas(graphics.NewRendererDevice(W, H))
+		cc := graphics.NewCanvas(render.New(W, H))
 		bg := graphics.NewPaint()
 		bg.SetColor(graphics.RGB(bgR, bgG, 34))
 		cc.DrawRect(graphics.NewRect(0, 0, W, H), bg)

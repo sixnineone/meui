@@ -27,7 +27,7 @@ func TestReloadSystemFontPicksUpANewFace(t *testing.T) {
 		t.Fatalf("LoadFontFace(%s): %v", sans, err)
 	}
 	first := ReloadSystemFont()
-	if first == nil || first.gl == nil {
+	if first == nil || first.face == nil {
 		t.Fatal("ReloadSystemFont returned no font, so text would vanish")
 	}
 	if SystemFont != first {
@@ -38,9 +38,8 @@ func TestReloadSystemFontPicksUpANewFace(t *testing.T) {
 		t.Fatalf("LoadFontFace(%s): %v", mono, err)
 	}
 	second := ReloadSystemFont()
-	// Compare the parsed FACE, not the family: mobilegles.SystemFont() labels every
-	// system font "system" (a fixed string, in NewFont), so the family is the same
-	// for every font on the machine and cannot discriminate.
+	// Compare the parsed FACE, not the family: every system font is labelled
+	// "system", so the family cannot discriminate.
 	if second.face == first.face {
 		t.Error("after installing a different font, the resolved face is unchanged — " +
 			"the reload did not pick it up, and every widget keeps the old glyphs")

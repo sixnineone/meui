@@ -2,8 +2,6 @@ package graphics
 
 import (
 	"testing"
-
-	"github.com/sixnineone/mobilegles"
 )
 
 // safeCall runs fn and swallows any panic. mobilegles's drawing methods
@@ -58,32 +56,9 @@ func TestSeamReshapesDispatchIntoMobilegles(t *testing.T) {
 // P1 replaced the old type aliases with meui-owned types. The invariant to
 // pin is therefore conversion fidelity, not type identity: every seam value
 // must reach the renderer unchanged.
-func TestSeamTypesConvertExactly(t *testing.T) {
-	if got := mgRect(NewRect(1, 2, 3, 4)); got.X != 1 || got.Y != 2 || got.Width != 3 || got.Height != 4 {
-		t.Fatalf("Rect conversion broken: %+v", got)
-	}
-	if got := mgPoint(NewPoint(1, 2)); got.X != 1 || got.Y != 2 {
-		t.Fatalf("Point conversion broken: %+v", got)
-	}
-	if got := mgSize(NewSize(10, 20)); got.Width != 10 || got.Height != 20 {
-		t.Fatalf("Size conversion broken: %+v", got)
-	}
-	if got := uint32(mobilegles.Color(RGB(1, 2, 3))); got != uint32(mobilegles.RGB(1, 2, 3)) {
-		t.Fatalf("Color conversion broken: %x != %x", got, uint32(mobilegles.RGB(1, 2, 3)))
-	}
-}
 
 // The colour encoding must stay byte-identical to the renderer's: the toolkit
 // uses raw 0xAARRGGBB literals throughout.
-func TestColorConstructorsMatchBackend(t *testing.T) {
-	if uint32(RGBA(1, 2, 3, 255)) != uint32(mobilegles.RGBA(1, 2, 3, 255)) {
-		t.Fatal("RGBA broken")
-	}
-	// ARGB matches the reference signature: float alpha, int channels.
-	if uint32(ARGB(1.0, 1, 2, 3)) != uint32(mobilegles.RGBA(1, 2, 3, 255)) {
-		t.Fatal("ARGB broken (should equal RGBA(r,g,b,a))")
-	}
-}
 
 // Paint owns its state; the backend paint is derived from it.
 func TestPaintOwnsState(t *testing.T) {
@@ -92,35 +67,22 @@ func TestPaintOwnsState(t *testing.T) {
 		t.Fatal("NewPaint returned nil")
 	}
 	p.SetColor(RGBA(10, 20, 30, 40))
-	p.SetStyle(int32(mobilegles.Stroke))
+	p.SetStyle(int32(1))
 	p.SetStrokeWidth(3)
 
 	if p.Color() != RGBA(10, 20, 30, 40) {
 		t.Fatalf("Color = %08x", uint32(p.Color()))
 	}
-	if p.Style() != int32(mobilegles.Stroke) {
+	if p.Style() != int32(1) {
 		t.Fatalf("Style = %d", p.Style())
 	}
 	if p.StrokeWidth() != 3 {
 		t.Fatalf("StrokeWidth = %v", p.StrokeWidth())
 	}
 
-	mp := p.renderer()
-	if mp == nil {
-		t.Fatal("renderer paint is nil")
-	}
-	if uint32(mp.Color()) != uint32(mobilegles.RGBA(10, 20, 30, 40)) {
-		t.Fatalf("backend Color = %08x", uint32(mp.Color()))
-	}
-	if mp.StrokeWidth() != 3 {
-		t.Fatalf("backend StrokeWidth = %v", mp.StrokeWidth())
-	}
-
 	// A nil paint must stay nil-safe: it means "backend default".
 	var nilPaint *Paint
-	if nilPaint.renderer() != nil {
-		t.Fatal("nil Paint should map to a nil backend paint")
-	}
+
 	if nilPaint.Color() != 0 || nilPaint.StrokeWidth() != 0 {
 		t.Fatal("nil Paint accessors should be zero")
 	}

@@ -11,7 +11,9 @@
 package graphics
 
 import (
-	"github.com/sixnineone/mobilegles"
+	"bytes"
+	"image"
+	"image/png"
 )
 
 // Color is a meui-owned 0xAARRGGBB colour. It is deliberately kept as a
@@ -118,9 +120,6 @@ type Paint struct {
 	// gradient is seam-owned: the renderer's own gradient type stays behind
 	// the seam, like every other Paint field.
 	gradient Gradient
-
-	mg    *mobilegles.Paint
-	stale bool
 }
 
 // NewPaint returns a paint with the same defaults the renderer uses:
@@ -129,7 +128,7 @@ type Paint struct {
 func NewPaint() *Paint {
 	return &Paint{
 		color:       0xFFFFFFFF,
-		style:       int32(mobilegles.Fill),
+		style:       0,
 		strokeW:     1,
 		strokeCap:   StrokeCapButt,
 		strokeJoin:  StrokeJoinMiter,
@@ -137,18 +136,17 @@ func NewPaint() *Paint {
 		antialias:   true,
 		globalAlpha: 1,
 		blendMode:   BlendModeNormal,
-		stale:       true,
 	}
 }
 
-func (p *Paint) SetColor(c Color) { p.color = c; p.stale = true }
+func (p *Paint) SetColor(c Color) { p.color = c }
 func (p *Paint) Color() Color {
 	if p == nil {
 		return 0
 	}
 	return p.color
 }
-func (p *Paint) SetStyle(style int32) { p.style = style; p.stale = true }
+func (p *Paint) SetStyle(style int32) { p.style = style }
 func (p *Paint) Style() int32 {
 	if p == nil {
 		return 0
@@ -157,7 +155,6 @@ func (p *Paint) Style() int32 {
 }
 func (p *Paint) SetStrokeWidth(w float32) {
 	p.strokeW = w
-	p.stale = true
 }
 func (p *Paint) StrokeWidth() float32 {
 	if p == nil {
@@ -167,7 +164,6 @@ func (p *Paint) StrokeWidth() float32 {
 }
 func (p *Paint) SetStrokeCap(c StrokeCap) {
 	p.strokeCap = c
-	p.stale = true
 }
 func (p *Paint) StrokeCap() StrokeCap {
 	if p == nil {
@@ -177,7 +173,6 @@ func (p *Paint) StrokeCap() StrokeCap {
 }
 func (p *Paint) SetStrokeJoin(j StrokeJoin) {
 	p.strokeJoin = j
-	p.stale = true
 }
 func (p *Paint) StrokeJoin() StrokeJoin {
 	if p == nil {
@@ -190,7 +185,6 @@ func (p *Paint) StrokeJoin() StrokeJoin {
 // stroke width, before it is beveled. Values <= 0 restore the default of 4.
 func (p *Paint) SetMiterLimit(limit float32) {
 	p.miterLimit = limit
-	p.stale = true
 }
 func (p *Paint) MiterLimit() float32 {
 	if p == nil || p.miterLimit <= 0 {
@@ -203,7 +197,6 @@ func (p *Paint) MiterLimit() float32 {
 // images are unaffected: they sample a texture and have no edge ramp.
 func (p *Paint) SetAntialias(on bool) {
 	p.antialias = on
-	p.stale = true
 }
 func (p *Paint) Antialias() bool {
 	if p == nil {
@@ -217,7 +210,6 @@ func (p *Paint) Antialias() bool {
 // modulation. Unlike SetAntialias this applies to text and images too.
 func (p *Paint) SetGlobalAlpha(a float32) {
 	p.globalAlpha = a
-	p.stale = true
 }
 func (p *Paint) GlobalAlpha() float32 {
 	if p == nil || p.globalAlpha < 0 {
@@ -228,7 +220,7 @@ func (p *Paint) GlobalAlpha() float32 {
 	}
 	return p.globalAlpha
 }
-func (p *Paint) SetBlendMode(m BlendMode) { p.blendMode = m; p.stale = true }
+func (p *Paint) SetBlendMode(m BlendMode) { p.blendMode = m }
 func (p *Paint) BlendMode() BlendMode {
 	if p == nil {
 		return BlendModeNormal
@@ -239,25 +231,22 @@ func (p *Paint) BlendMode() BlendMode {
 // SetLinearGradient sets a multi-stop gradient running start→end.
 func (p *Paint) SetLinearGradient(start, end Point, stops []GradientStop) {
 	p.gradient = Gradient{Kind: GradientLinear, Start: start, End: end, Stops: stops}
-	p.stale = true
 }
 
 // SetRadialGradient sets a multi-stop gradient running from center out to
 // radius.
 func (p *Paint) SetRadialGradient(center Point, radius float32, stops []GradientStop) {
 	p.gradient = Gradient{Kind: GradientRadial, Center: center, Radius: radius, Stops: stops}
-	p.stale = true
 }
 
 // SetConicGradient sets a multi-stop gradient sweeping around center from
 // startAngle degrees.
 func (p *Paint) SetConicGradient(center Point, startAngle float32, stops []GradientStop) {
 	p.gradient = Gradient{Kind: GradientConic, Center: center, StartAngle: startAngle, Stops: stops}
-	p.stale = true
 }
 
 // SetGradient replaces the paint's gradient wholesale.
-func (p *Paint) SetGradient(g Gradient) { p.gradient = g; p.stale = true }
+func (p *Paint) SetGradient(g Gradient) { p.gradient = g }
 
 // Gradient returns the paint's gradient; Kind == GradientNone means solid.
 func (p *Paint) Gradient() Gradient {
@@ -266,44 +255,7 @@ func (p *Paint) Gradient() Gradient {
 	}
 	return p.gradient
 }
-func (p *Paint) ClearGradient() { p.gradient = Gradient{}; p.stale = true }
-
-// renderer returns the backend paint for this state, reusing one allocation.
-// A nil *Paint is safe and yields the backend default, matching the previous
-// alias behaviour.
-func (p *Paint) renderer() *mobilegles.Paint {
-	if p == nil {
-		return nil
-	}
-	if p.mg == nil {
-		p.mg = mobilegles.NewPaint()
-		p.stale = true
-	}
-	if p.stale {
-		p.mg.SetColor(mobilegles.Color(p.color))
-		p.mg.SetStyle(p.style)
-		p.mg.SetStrokeWidth(p.strokeW)
-		p.mg.SetStrokeCap(mobilegles.StrokeCap(p.strokeCap))
-		p.mg.SetStrokeJoin(mobilegles.StrokeJoin(p.strokeJoin))
-		p.mg.SetMiterLimit(p.MiterLimit())
-		p.mg.SetAntialias(p.antialias)
-		p.mg.SetGlobalAlpha(p.globalAlpha)
-		p.mg.SetBlendMode(mobilegles.BlendMode(p.blendMode))
-		p.mg.ClearGradient()
-		if stops := mgStops(p.gradient.Stops); len(stops) > 0 {
-			switch p.gradient.Kind {
-			case GradientLinear:
-				p.mg.SetLinearGradient(mgPoint(p.gradient.Start), mgPoint(p.gradient.End), stops)
-			case GradientRadial:
-				p.mg.SetRadialGradient(mgPoint(p.gradient.Center), p.gradient.Radius, stops)
-			case GradientConic:
-				p.mg.SetConicGradient(mgPoint(p.gradient.Center), p.gradient.StartAngle, stops)
-			}
-		}
-		p.stale = false
-	}
-	return p.mg
-}
+func (p *Paint) ClearGradient() { p.gradient = Gradient{} }
 
 // Paint satisfies Ink so a plain colour can be used wherever ink is asked
 // for (TextDecoration.OnBackgroundInk). This mirrors mobilegles.Color's own
@@ -313,29 +265,6 @@ func (c Color) Paint(_ *Canvas, _ Rect, _ int32) *Paint {
 	p.SetColor(c)
 	return p
 }
-
-// --- conversions to the current backend -----------------------------------
-//
-// These exist only while Canvas still wraps the mobilegles canvas
-// (P1b-3 replaces them with a Device implementation).
-
-// mgStops converts owned gradient stops to the renderer's.
-func mgStops(stops []GradientStop) []mobilegles.GradientStop {
-	if len(stops) == 0 {
-		return nil
-	}
-	out := make([]mobilegles.GradientStop, len(stops))
-	for i, s := range stops {
-		out[i] = mobilegles.GradientStop{Offset: s.Offset, Color: mobilegles.Color(s.Color)}
-	}
-	return out
-}
-
-func mgRect(r Rect) mobilegles.Rect {
-	return mobilegles.Rect{X: r.X, Y: r.Y, Width: r.Width, Height: r.Height}
-}
-func mgPoint(p Point) mobilegles.Point { return mobilegles.Point{X: p.X, Y: p.Y} }
-func mgSize(s Size) mobilegles.Size    { return mobilegles.Size{Width: s.Width, Height: s.Height} }
 
 // Path is meui-owned pure data: it records the ops the caller issues, and a
 // Device replays them into whatever path representation the backend uses. No
@@ -418,8 +347,6 @@ func (p *Path) Ops() []PathOp {
 type Image struct {
 	w, h int32
 	pix  []uint32
-
-	mg *mobilegles.Image
 }
 
 // NewImage wraps a bottom-up 0xAARRGGBB pixel buffer.
@@ -535,9 +462,7 @@ func (i *Image) SetPixels(pix []uint32) {
 	// re-uploading the buffer from before. That is a cached layer that keeps showing
 	// what it held the first time it was rendered (the cables snapped back to where
 	// the node used to be as soon as a drag ended).
-	if i.mg != nil {
-		i.mg.SetPixels(pix)
-	}
+
 	i.markDirty()
 }
 
@@ -545,12 +470,7 @@ func (i *Image) SetPixels(pix []uint32) {
 // The re-upload is deferred to the next draw, which runs on the GL thread;
 // creating the backend view here costs no GL work and gives the marker
 // somewhere to live even before the image has ever been drawn.
-func (i *Image) markDirty() {
-	if i == nil {
-		return
-	}
-	i.renderer().MarkPixelsDirty()
-}
+func (i *Image) markDirty() {}
 
 // LogicalSize returns the dimensions as a seam Size, for layout.
 func (i *Image) LogicalSize() Size {
@@ -563,18 +483,30 @@ func (i *Image) LogicalSize() Size {
 // ToPNG encodes the image through the backend.
 func (i *Image) ToPNG(compressionLevel int) ([]byte, error) {
 	if i == nil {
-		return nil, errOffscreenFailed
+		return nil, ErrNoOffscreen
 	}
-	return i.renderer().ToPNG(compressionLevel)
+	var buf bytes.Buffer
+	enc := png.Encoder{CompressionLevel: png.CompressionLevel(compressionLevel)}
+	if err := enc.Encode(&buf, i.nrgba()); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// nrgba converts the seam's bottom-up 0xAARRGGBB pixels to an NRGBA image.
+func (i *Image) nrgba() *image.NRGBA {
+	out := image.NewNRGBA(image.Rect(0, 0, int(i.w), int(i.h)))
+	for y := 0; y < int(i.h); y++ {
+		for x := 0; x < int(i.w); x++ {
+			p := i.pix[(int(i.h)-1-y)*int(i.w)+x]
+			o := out.Pix[y*out.Stride+x*4:]
+			o[0] = byte(p >> 16)
+			o[1] = byte(p >> 8)
+			o[2] = byte(p)
+			o[3] = byte(p >> 24)
+		}
+	}
+	return out
 }
 
 // renderer builds (once) and returns the backend image.
-func (i *Image) renderer() *mobilegles.Image {
-	if i == nil {
-		return nil
-	}
-	if i.mg == nil {
-		i.mg = mobilegles.NewImage(i.pix, i.w, i.h)
-	}
-	return i.mg
-}

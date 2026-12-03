@@ -2,14 +2,9 @@ package graphics
 
 import "testing"
 
-// The seam has two backends: one real (the renderer) and one test double.
-// These compile-time assertions are the contract — if either stops satisfying
-// Device, the seam is no longer implementable by a second backend and the
-// package fails to build.
-var (
-	_ Device = (*TestDevice)(nil)
-	_ Device = NewRendererDevice(1, 1)
-)
+// The seam's test double must always satisfy Device; the renderer adapter
+// has the corresponding assertion in meui-gl/render.
+var _ Device = (*TestDevice)(nil)
 
 // contractOps exercises every Device operation the toolkit is allowed to
 // depend on, in one sequence. It is run against both backends below, so a
@@ -72,16 +67,6 @@ func TestSeamContract_TestDevice(t *testing.T) {
 			t.Errorf("TestDevice never recorded %s — the facade did not forward it", op)
 		}
 	}
-}
-
-// TestSeamContract_Renderer runs the same sequence through the real backend.
-// There is no GL context here, so drawing panics at the renderer boundary;
-// the point is that the seam compiles and dispatches the identical sequence
-// without a seam-level error — the same shape the old shim test proved.
-func TestSeamContract_Renderer(t *testing.T) {
-	d := NewRendererDevice(100, 100)
-	c := NewCanvas(d)
-	safeCall(func() { contractOps(c, NewPaint(), SystemFont) })
 }
 
 // TestTestDeviceEmulatesTransformState pins the double's fidelity: Origin and

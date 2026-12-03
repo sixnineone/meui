@@ -25,7 +25,8 @@ import (
 	"github.com/sixnineone/meui/qml"
 	"github.com/sixnineone/meui/theme"
 	"github.com/sixnineone/mobilegles"
-)
+
+	"github.com/sixnineone/meui-gl/render")
 
 // pixelsToImage converts 0xAARRGGBB bottom-up pixels to an NRGBA image.
 func pixelsToImage(pix []uint32, w, h int32) *image.NRGBA {
@@ -129,7 +130,7 @@ func main() {
 				// orientation question can be settled by measurement instead of by
 				// reading RenderOffscreen's save/restore code.
 				raw := mobilegles.RenderOffscreen(pw, ph, func() {
-					canvas := graphics.NewCanvas(graphics.NewRendererDevice(float32(pw), float32(ph)))
+					canvas := graphics.NewCanvas(render.New(float32(pw), float32(ph)))
 					win.Paint(canvas, graphics.NewRect(0, 0, float32(pw), float32(ph)))
 				})
 				if raw == nil {

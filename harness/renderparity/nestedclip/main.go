@@ -12,7 +12,8 @@ import (
 	"github.com/sixnineone/meui-gl/sdl3"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/mobilegles"
-)
+
+	"github.com/sixnineone/meui-gl/render")
 
 const W, H = 300, 200
 
@@ -31,7 +32,7 @@ func main() {
 	content := &probeContent{}
 	content.DrawCallback = func(c *graphics.Canvas, rect graphics.Rect) {
 		pix := mobilegles.RenderOffscreen(W, H, func() {
-			cc := graphics.NewCanvas(graphics.NewRendererDevice(W, H))
+			cc := graphics.NewCanvas(render.New(W, H))
 			red := graphics.NewPaint()
 			red.SetColor(graphics.RGB(255, 0, 0))
 			cc.DrawRect(graphics.NewRect(0, 0, W, H), red)

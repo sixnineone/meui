@@ -10,7 +10,6 @@ import (
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
-	"github.com/sixnineone/mobilegles"
 )
 
 var windows []*Window
@@ -1229,43 +1228,30 @@ func (w *Window) SetBoundProperty(propName string, value interface{}) {
 // RenderToImage renders the window contents to an offscreen image at the
 // given pixel dimensions. Used by render_demo for screenshot capture.
 func (w *Window) RenderToImage(wpx, hpx int) (*graphics.Image, error) {
-	pixels := mobilegles.RenderOffscreen(int32(wpx), int32(hpx), func() {
+	dev := graphics.NewDevice(float32(wpx), float32(hpx))
+	if dev == nil {
+		return nil, graphics.ErrNoOffscreen
+	}
+	img, err := dev.RenderOffscreen(wpx, hpx, func(canvas *graphics.Canvas) {
 		rect := graphics.NewRect(0, 0, float32(wpx), float32(hpx))
-		// Warm-up pass. A widget whose SIZE depends on the layout width corrects
-		// itself during its own Paint and then asks its parents to relayout — too
-		// late for the frame already being painted, so the captured frame shows a
-		// layout one pass behind. ToolBar is the documented case: with wrap on, its
-		// height is lineCount * lineHeight from computeLayout(frame.Width), and its
-		// own comment warns about "a stale (e.g. wrap-inflated at degenerate
-		// first-paint width) frame sticking forever".
-		//
-		// Measured: without this, rendering main.qml to 1100x750 from a 320x640
-		// window differs from rendering it from an 1100x750 window by 12.83
-		// mean-delta — which is the whole of MOBILE-PLAN.md P5.8, where the Android
-		// host renders at the SCENE's size from a fullscreen window.
-		warm := graphics.NewCanvas(graphics.NewRendererDevice(float32(wpx), float32(hpx)))
-		w.Paint(warm, rect)
-		// Discard the warm-up's pixels: both canvases draw into the same offscreen
-		// FBO, so without this clear the captured pass would blend over it.
-		mobilegles.ClearScreen(0)
-
-		canvas := graphics.NewCanvas(graphics.NewRendererDevice(float32(wpx), float32(hpx)))
+		// Warm-up pass: a widget whose size depends on the layout width corrects
+		// itself during Paint and asks its parents to relayout, too late for the
+		// frame already being painted. Render once, clear, then render the frame
+		// that is actually captured.
+		warmDev := graphics.NewDevice(float32(wpx), float32(hpx))
+		if warmDev == nil {
+			return
+		}
+		w.Paint(graphics.NewCanvas(warmDev), rect)
+		canvas.Clear(0)
 		w.Paint(canvas, rect)
 	})
-	if pixels == nil {
-		return nil, mobilegles.ErrOffscreenFailed()
+	if err != nil || img == nil {
+		return nil, graphics.ErrNoOffscreen
 	}
-	// GL readback is bottom-up, and this API returns an IMAGE: every caller
-	// writes it straight out as a PNG or hands it to a display, so the flip
-	// belongs here rather than in RenderOffscreen — which the widget texture
-	// cache also uses, and where a flip would invert every cached widget.
-	//
-	// It went unnoticed for a long time because `make parity` captures with
-	// CaptureAfterFrame, whose caller flips explicitly, and nothing compared
-	// RenderToImage's own output against a reference. Found by running the
-	// parity corpus on Android (MOBILE-PLAN.md P5.4): the capture came back
-	// exactly upside down — mean|delta| 85.3 as-is against 0.0 when flipped.
-	return graphics.NewImage(flipVertical(pixels, int32(wpx), int32(hpx)), int32(wpx), int32(hpx)), nil
+	// GL readback is bottom-up, and this API returns an IMAGE: callers write it
+	// out as a PNG or hand it to a display, so flip here.
+	return graphics.NewImage(flipVertical(img.Pixels(), int32(wpx), int32(hpx)), int32(wpx), int32(hpx)), nil
 }
 
 // flipVertical reverses the rows of a bottom-up pixel buffer, so the result is

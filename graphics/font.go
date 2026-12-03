@@ -14,11 +14,11 @@ import (
 	"github.com/sixnineone/meui/graphics/enums/slant"
 	"github.com/sixnineone/meui/graphics/enums/spacing"
 	"github.com/sixnineone/meui/graphics/enums/weight"
-	"github.com/sixnineone/mobilegles"
+	"golang.org/x/image/math/fixed"
 )
 
-// FontImpl is our own Font type. It holds font metadata and a rendering
-// backend (a *mobilegles.Font) that is used for actual drawing.
+// FontImpl is our own Font type. It holds font metadata and the parsed face;
+// a renderer adapter builds its glyph engine from Descriptor/RasterSize.
 type FontImpl struct {
 	family  string
 	size    float32 // requested size in cap-height logical px (reference semantics)
@@ -26,7 +26,6 @@ type FontImpl struct {
 	spacing spacing.Enum
 	slant   slant.Enum
 	face    *truetype.Font
-	gl      *mobilegles.Font
 	em      float32 // fitted rasterization size (em px), lazy
 
 	// syntheticBold/SyntheticItalic: the face lacks a real bold/italic
@@ -52,7 +51,7 @@ func (f *FontImpl) emPx() float32 {
 	}
 	tf := f.face
 	if tf == nil {
-		tf = mobilegles.SystemTTF()
+		tf = systemTTFFont()
 	}
 	requested := f.size
 	if requested <= 0 {
@@ -65,13 +64,13 @@ func (f *FontImpl) emPx() float32 {
 	}
 	em := requested
 	if tf != nil {
-		cap0 := mobilegles.CapHeightPx(tf, requested)
+		cap0 := capHeightPx(tf, requested)
 		if cap0 > 0 {
 			em = float32(math.Floor(float64(requested) * float64(requested) / float64(cap0)))
-			for mobilegles.CapHeightPx(tf, em) < requested {
+			for capHeightPx(tf, em) < requested {
 				em++
 			}
-			for em >= 1 && mobilegles.CapHeightPx(tf, em) > requested {
+			for em >= 1 && capHeightPx(tf, em) > requested {
 				em -= 0.5
 			}
 		}
@@ -85,9 +84,9 @@ func (f *FontImpl) emPx() float32 {
 func (f *FontImpl) descentPx() float32 {
 	tf := f.face
 	if tf == nil {
-		tf = mobilegles.SystemTTF()
+		tf = systemTTFFont()
 	}
-	return mobilegles.DescentPx(tf, f.emPx())
+	return descentPx(tf, f.emPx())
 }
 
 // Font is an alias for *FontImpl. It is shaped as a pointer so a zero
@@ -177,21 +176,59 @@ func (f *FontImpl) TextWidth(text string) float32 {
 	if f == nil {
 		return 0
 	}
-	if f.gl == nil {
-		// Lazily build the engine font — measuring through the SAME
-		// atlas the draw uses (the len*size*0.6 fallback here was the
-		// span-overlap bug: styled runs measured ~20% short).
-		f.renderFont()
+	face := f.face
+	if face == nil {
+		ensureSystemTTF()
+		face = systemTTFFont()
 	}
-	if f.gl != nil {
-		return f.gl.TextWidth(text)
+	if face == nil {
+		return float32(len(text)) * f.size * 0.6
 	}
-	return float32(len(text)) * f.size * 0.6
+	scale := fixed.Int26_6(f.emPx() * 64)
+	dx, widest := float64(0), float64(0)
+	prev, hasPrev := truetype.Index(0), false
+	for _, r := range text {
+		if r == '\n' {
+			if dx > widest {
+				widest = dx
+			}
+			dx = 0
+			continue
+		}
+		if r == 0xFE0E || r == 0xFE0F {
+			continue
+		}
+		idx := face.Index(r)
+		if hasPrev {
+			dx += float64(face.Kern(scale, prev, idx)) / 64
+		}
+		adv := face.HMetric(scale, idx).AdvanceWidth
+		// The renderer's atlas advances by whole pixels, rounded to nearest.
+		dx += math.Round(float64(adv) / 64)
+		prev, hasPrev = idx, true
+	}
+	if dx > widest {
+		widest = dx
+	}
+	out := float32(widest)
+	if bold, italic := f.Synthetic(); bold || italic {
+		out++
+	}
+	return out
 }
 
 // SimpleWidth is an alias for TextWidth.
 func (f *FontImpl) SimpleWidth(text string) float32 {
 	return f.TextWidth(text)
+}
+
+// RasterSize is the fitted em size the renderer uses to build its glyph
+// atlas. It is exported for backend adapters; widgets use Size/Baseline.
+func (f *FontImpl) RasterSize() float32 {
+	if f == nil {
+		return 0
+	}
+	return f.emPx()
 }
 
 func (f *FontImpl) Descriptor() FontDescriptor {
@@ -206,24 +243,6 @@ func (f *FontImpl) Descriptor() FontDescriptor {
 		Size:    f.size,
 		Face:    f.face,
 	}
-}
-
-// renderFont returns the underlying mobilegles.Font for use by
-// Canvas drawing methods. Creates it lazily.
-func (f *FontImpl) renderFont() *mobilegles.Font {
-	if f == nil {
-		return nil
-	}
-	if f.gl == nil {
-		// Always ensure the system font is loaded: it doubles as the
-		// atlas symbol-fallback face (✓ ☑ ⚠ live in DejaVu, not Roboto).
-		ensureSystemTTF()
-		if f.face == nil {
-			f.face = mobilegles.SystemTTF()
-		}
-		f.gl = mobilegles.NewFontStyled(f.family, f.emPx(), f.face, f.syntheticBold, f.syntheticItalic)
-	}
-	return f.gl
 }
 
 // FontDescriptor describes a font by family, weight, spacing, slant,
@@ -359,7 +378,7 @@ func robotoStyleName(w weight.Enum, sl slant.Enum) string {
 // (e.g. fonts/InterDisplay-Regular.otf) instead of falling through
 // the system-font candidate list.
 func LoadFontFace(path string) (*FontFace, error) {
-	f, err := mobilegles.LoadSystemFont(path)
+	f, err := loadSystemFont(path)
 	if err != nil {
 		return nil, err
 	}
@@ -477,7 +496,7 @@ func MatchFontFace(family string, w weight.Enum, sp spacing.Enum, sl slant.Enum)
 	// resolves if it was registered. Unknown families return nil so callers fall back
 	// exactly like production.
 	if family == "Roboto" {
-		return &FontFace{family: family, Weight: w, Spacing: sp, Slant: sl, face: mobilegles.EmbeddedRobotoFace(robotoStyleName(w, sl))}
+		return &FontFace{family: family, Weight: w, Spacing: sp, Slant: sl, face: embeddedRobotoFace(robotoStyleName(w, sl))}
 	}
 	if face := lookupRegisteredFamily(family, w, sl); face != nil {
 		return &FontFace{family: family, Weight: w, Spacing: sp, Slant: sl, face: face}
@@ -492,7 +511,7 @@ func AllFontFaces() (all, monospaced []FontFaceDescriptor) {
 // FontFaceDescriptor is a placeholder for compatibility.
 type FontFaceDescriptor = FontFace
 
-// SystemFont is pre-allocated to a Font wrapping mobilegles.SystemFont().
+// SystemFont is pre-allocated to a Font wrapping the resolved system face.
 // It may be nil if no system font is loaded.
 var SystemFont Font = wrapSystemFont()
 
@@ -514,8 +533,7 @@ func ReloadSystemFont() Font {
 	return SystemFont
 }
 
-// MonospacedFont falls back to SystemFont; mobilegles has no
-// monospace distinction.
+// MonospacedFont falls back to SystemFont; core has no monospace distinction.
 var MonospacedFont = SystemFont
 
 // systemFontCandidates are probed in order when the app has not loaded
@@ -560,7 +578,7 @@ var preferredSystemFamilies = []string{
 // resolves system fonts internally).
 func ensureSystemTTF() {
 	systemFontOnce.Do(func() {
-		if mobilegles.SystemTTF() != nil {
+		if systemTTFFont() != nil {
 			return
 		}
 		for _, path := range systemFontCandidates {
@@ -569,7 +587,7 @@ func ensureSystemTTF() {
 			}
 			// LoadSystemFont (not LoadTTFFromFile) installs the global
 			// that SystemFont()/SystemTTF() read.
-			if _, err := mobilegles.LoadSystemFont(path); err == nil {
+			if _, err := loadSystemFont(path); err == nil {
 				return
 			}
 		}
@@ -591,7 +609,7 @@ func discoverSystemFont() bool {
 	if !ok {
 		return false
 	}
-	_, err := mobilegles.LoadSystemFont(info.Path)
+	_, err := loadSystemFont(info.Path)
 	return err == nil
 }
 
@@ -602,10 +620,10 @@ func discoverSystemFont() bool {
 // and logs a miss for every string.
 func systemFontFace() *truetype.Font {
 	ensureSystemTTF()
-	if f := mobilegles.SystemTTF(); f != nil {
+	if f := systemTTFFont(); f != nil {
 		return f
 	}
-	return mobilegles.EmbeddedRobotoFace("Regular")
+	return embeddedRobotoFace("Regular")
 }
 
 // pickSystemFont chooses the face discovery should load: a preferred family in
@@ -626,11 +644,11 @@ func pickSystemFont(fonts []SystemFontInfo) (SystemFontInfo, bool) {
 
 func wrapSystemFont() *FontImpl {
 	ensureSystemTTF()
-	gl := mobilegles.SystemFont()
-	if gl == nil {
+	face := systemTTFFont()
+	if face == nil {
 		return &FontImpl{family: "system", size: 12}
 	}
-	return &FontImpl{family: gl.Family(), size: gl.Size(), face: gl.Face(), gl: gl}
+	return &FontImpl{family: "system", size: 14, face: face}
 }
 
 // SystemFontInfo describes one discovered outline font family.

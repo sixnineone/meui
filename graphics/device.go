@@ -1,6 +1,9 @@
 package graphics
 
-import "math"
+import (
+	"errors"
+	"math"
+)
 
 // Device is the complete backend contract the seam draws through. A Device
 // owns the surface, the transform/clip state stack and every draw operation;
@@ -9,6 +12,27 @@ import "math"
 // This is P1's L1 seam (design §5.2). It is deliberately shaped around what
 // the toolkit actually calls rather than around any one renderer: the used
 // surface is ~25 operations, which is what makes a second backend feasible.
+// ErrNoOffscreen reports that no backend is installed or that it cannot render
+// to an offscreen surface.
+var ErrNoOffscreen = errors.New("graphics: offscreen rendering unavailable")
+
+// deviceFactory, when installed by a backend, creates the default Device.
+// The core toolkit can therefore render without importing a renderer.
+var deviceFactory func(width, height float32) Device
+
+// RegisterDeviceFactory installs the process-wide renderer-backed Device.
+// A backend calls this once during initialization.
+func RegisterDeviceFactory(f func(width, height float32) Device) { deviceFactory = f }
+
+// NewDevice creates the installed backend device, or nil if no backend has
+// registered one (headless tests, a scene that never paints).
+func NewDevice(width, height float32) Device {
+	if deviceFactory == nil {
+		return nil
+	}
+	return deviceFactory(width, height)
+}
+
 type Device interface {
 	// Surface
 	Width() float32

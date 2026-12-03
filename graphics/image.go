@@ -7,8 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync/atomic"
-
-	"github.com/sixnineone/mobilegles"
 )
 
 // NewImageFromDrawing renders draw into an offscreen surface belonging to dev
@@ -98,7 +96,7 @@ func compositeOverGray(dst []byte, px uint32) {
 
 // NewImageFromFilePathOrURL lives in imageload.go.
 
-var errOffscreenFailed = mobilegles.ErrOffscreenFailed()
+var errOffscreenFailed = ErrNoOffscreen
 
 // CaptureOffscreen renders draw into an offscreen surface on dev and hands the
 // pixels to done as a composited NRGBA image. A nil device or a backend that

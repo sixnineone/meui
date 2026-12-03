@@ -27,7 +27,8 @@ import (
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
 	"github.com/sixnineone/mobilegles"
-)
+
+	"github.com/sixnineone/meui-gl/render")
 
 const W, H = 640, 420
 
@@ -117,7 +118,7 @@ func main() {
 	const apexY = 150
 
 	pix := mobilegles.RenderOffscreen(W, H, func() {
-		cc := graphics.NewCanvas(graphics.NewRendererDevice(W, H))
+		cc := graphics.NewCanvas(render.New(W, H))
 		bg := graphics.NewPaint()
 		bg.SetColor(graphics.RGB(bgR, bgG, bgB))
 		cc.DrawRect(graphics.NewRect(0, 0, W, H), bg)
