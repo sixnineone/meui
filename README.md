@@ -334,6 +334,34 @@ live in `examples/docs/resources/`, and the example's `-qml` flag still loads a 
 design iteration. Fonts are the next piece: the default face is still resolved from disk or
 the system until the renderer exposes a bytes loader.
 
+## Project manager
+
+`cmd/meui` is the project lifecycle tool: scaffold, run, build, bundle and package
+an Android APK without Gradle.
+
+```sh
+go install github.com/sixnineone/meui/cmd/meui@latest
+
+meui new myapp                    # desktop template
+meui new phone --ui mobile        # MobileShell + Android SDL_main template
+cd phone
+meui run
+meui build
+meui bundle                       # dist/phone-0.1.0-assets.zip
+meui apk                          # dist/phone.apk
+meui doctor                       # Go, assets and Android toolchain
+```
+
+A project is a `meui.json` (name, title, module, version, UI and Android
+identity), a `go.mod`, a `main.go`, and a `resources/` directory embedded with
+`//go:embed all:resources` and loaded as `res://app.qml`. The mobile template
+also ships an `android.go` with the `SDL_main` entry point. `meui apk` compiles
+SDL's Java and `meui-gl`'s activity, runs `d8`, builds the Go host with
+`-buildmode=c-shared`, and packages/signs with `aapt`/`zipalign`/`apksigner`.
+
+See [`cmd/meui/README.md`](cmd/meui/README.md) for flags, the Android
+environment (`ANDROID_SDK`, `ANDROID_NDK`, `SDL3_SRC`) and the generated layout.
+
 ## Window icons
 
 Every MeUI window gets an icon, so no application falls back to the desktop's generic
@@ -623,7 +651,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 ## Status
 
-**v0.2.3** — pre-1.0, so the API can still move. Linux desktop is the development target;
+**v0.3.0** — pre-1.0, so the API can still move. Linux desktop is the development target;
 the SDL3 adapter and the GL renderer are portable, and the adapter carries the Android JNI
 surface. Issues and examples of what you are building are welcome.
 

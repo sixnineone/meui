@@ -5,6 +5,18 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-03
+
+### Added
+- `cmd/meui`, the project manager: `new`/`start` scaffolds a desktop or mobile
+  project, `run` starts it, `build` produces a desktop binary, `bundle` archives
+  `resources/` with a checksum manifest, `apk` packages and signs an Android APK
+  without Gradle, and `doctor`/`info` report the project and toolchains.
+- Desktop and mobile templates. The mobile template includes a `MobileShell`
+  scene, a desktop runner and an Android `SDL_main` entry point; it uses
+  [`meui-mobile`](https://github.com/sixnineone/meui-mobile).
+
+
 ## [0.2.3] — 2026-12-03
 
 ### Fixed

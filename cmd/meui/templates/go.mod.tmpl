@@ -1,0 +1,11 @@
+module {{.Module}}
+
+go 1.25.0
+
+require (
+	github.com/sixnineone/meui {{.MeuiVersion}}
+	github.com/sixnineone/meui-gl {{.MeuiGLVersion}}
+{{- if .Mobile}}
+	github.com/sixnineone/meui-mobile {{.MeuiMobileVersion}}
+{{- end}}
+)
