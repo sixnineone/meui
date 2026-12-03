@@ -1,6 +1,6 @@
 # Splitting the MeUI projects
 
-This is a boundary proposal, not a refactor that has happened. It is written
+This is a boundary proposal. **Phase 1 has landed:** the CLI moved to `meui-cli` and the Android Java/Go service bridge moved to `meui-android`; the core/renderer inversion and renderer/SDL split are still open. It is written
 because the current names hide real responsibilities: the OpenGL/GLES renderer
 is `mobilegles`, while `meui-gl` is the SDL3 platform/windowing adapter and the
 Android JNI/Java bridge. The Java code is therefore in the project whose name
