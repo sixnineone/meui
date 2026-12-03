@@ -1,5 +1,10 @@
 # iOS status and bridge plan
 
+iOS is **in scope**. A host scaffold now lives in the private
+`flipmode.dev/meui-ios` checkout (`MeUIHost`, `project.yml`, the Go c-archive
+entry point and an SDL3 `SDL_RunApp` boot path). It is **not buildable yet** on
+this Linux host and has not been compiled or run: no macOS/Xcode is available.
+
 iOS is **not a supported device target yet**. The `ios` preset and
 `mobile.Style.IOS` are a visual idiom: they run on the desktop and in the
 Android host, but there is no iOS application host, no `c-archive`/Xcode
@@ -16,6 +21,9 @@ project and no Objective-C bridge.
   keyboard and lifecycle forwarding.
 - A macOS CI runner. This checkout is Linux and has no Xcode, so iOS code
   cannot be compiled or tested here.
+- An iOS GL context path in `mobilegles`; its current non-Android renderer uses
+  EGL, while iOS exposes its context through SDL/EAGL.
+- An SDL loading strategy that does not `dlopen("libSDL3.so")` on iOS.
 
 ## What can be reused
 
