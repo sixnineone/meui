@@ -559,6 +559,11 @@ func apkManifest(p *Project, versionName string, versionCode int, debug bool) st
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>%s
         </activity>
+        <provider
+            android:name="dev.flipmode.meui.platform.MeuiFileProvider"
+            android:authorities="%s.meui.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <service
             android:name="dev.flipmode.meui.platform.MeuiLocationService"
             android:exported="false"
@@ -567,7 +572,8 @@ func apkManifest(p *Project, versionName string, versionCode int, debug bool) st
 </manifest>
 `, html.EscapeString(p.Android.Package), versionCode, html.EscapeString(versionName),
 		p.Android.MinSDK, p.Android.TargetSDK, perms.String(),
-		html.EscapeString(p.Title), debugAttr, html.EscapeString(p.Title), linkFilters)
+		html.EscapeString(p.Title), debugAttr, html.EscapeString(p.Title), linkFilters,
+		html.EscapeString(p.Android.Package))
 }
 
 func ensureKeystore(tc *androidToolchain, path, pass, alias, keyPass string, verbose bool) error {
