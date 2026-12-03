@@ -2771,15 +2771,22 @@ func initializeBuiltinWidgets() {
 		return widgets.NewNavigationRail()
 	}, []string{"selected"})
 
-	RegisterWidget("MobileShell", func() meui.Widget {
-		return mobile.NewShell()
-	}, []string{"title", "subtitle", "style"})
-
-	// A MobilePage is a destination: the label/icon feed the bar or rail, the
-	// title feeds the header, and its QML child is the page content.
-	RegisterWidget("MobilePage", func() meui.Widget {
-		return mobile.NewPage("", "", "")
-	}, []string{"title", "subtitle", "label", "icon"})
+	// Registered by the core mobile package for backward compatibility, but
+	// an app that imports the standalone github.com/sixnineone/meui-mobile
+	// package has already installed its own factory. Do not overwrite it:
+	// MobilePage/Shell values would then be the wrong package's concrete type.
+	if GetEntry("MobileShell") == nil {
+		RegisterWidget("MobileShell", func() meui.Widget {
+			return mobile.NewShell()
+		}, []string{"title", "subtitle", "style"})
+	}
+	if GetEntry("MobilePage") == nil {
+		// A MobilePage is a destination: the label/icon feed the bar or rail,
+		// the title feeds the header, and its QML child is the page content.
+		RegisterWidget("MobilePage", func() meui.Widget {
+			return mobile.NewPage("", "", "")
+		}, []string{"title", "subtitle", "label", "icon"})
+	}
 
 	RegisterWidget("Snackbar", func() meui.Widget {
 		return widgets.NewSnackbar()

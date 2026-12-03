@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-12-03
+
+### Fixed
+- `MobileShell`/`MobilePage` built-in registration now defers to factories a
+  standalone mobile package installed first. This lets
+  `github.com/sixnineone/meui-mobile` register its own concrete types without
+  the core loader replacing them with the core `mobile` package's types.
+
+
 ## [0.2.2] — 2026-12-02
 
 ### Fixed
