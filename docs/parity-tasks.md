@@ -18,7 +18,7 @@ Legend:
 
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
-| PERF-1 | Scene benchmark harness with JSON output | **done (software + local GL)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
+| PERF-1 | Scene benchmark harness with JSON output | **done (software + local GL + compare)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
 | PERF-2 | Flutter Impeller/Skia baseline on identical scenes | pending | Flutter SDK + GPU | raw CSV/JSON, pinned SDK, same hardware |
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
