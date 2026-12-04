@@ -1106,6 +1106,9 @@ func (d *softDevice) drawString(text string, x, y float32, f Font, p *Paint) {
 	if text == "" {
 		return
 	}
+	if f != nil {
+		f = f.ForText(text)
+	}
 	if d.drawShapedString(text, x, y, f, p) {
 		return
 	}

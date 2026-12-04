@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.25] — 2026-12-04
+
+### Fixed
+- Software text drawing resolves `Font.ForText` before shaping, matching GL and
+  SDL GPU mixed-script fallback.
+
 ## [0.5.24] — 2026-12-04
 
 ### Added
