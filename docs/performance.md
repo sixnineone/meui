@@ -103,6 +103,14 @@ idle-frame gate landed: **2 paints in 500 ms** instead of roughly 30 at the
 60 Hz cap. An animation running for 500 ms kept painting for its duration and
 then stopped. This is a behavior smoke, not a benchmark.
 
+## Frame policy
+
+- Default: 60 Hz frame pacer, swap interval 0.
+- `MEUI_FPS=0`: uncapped pacer; still swap interval 0.
+- `MEUI_VSYNC=1`: swap interval 1 and the default pacer yields; an explicit
+  `MEUI_FPS` still applies.
+- Recording/capture requests force a frame through the idle gate.
+
 ## What has been measured
 
 Recorded runtime smoke results, not performance:

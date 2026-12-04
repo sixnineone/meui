@@ -24,7 +24,7 @@ Legend:
 | PERF-2 | Flutter Impeller/Skia baseline on identical scenes | pending | Flutter SDK + GPU | raw CSV/JSON, pinned SDK, same hardware |
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
-| FRAME-2 | Vsync + swapchain latency policy | pending | NOW (X11/GL) | swap interval configurable; no double-throttle |
+| FRAME-2 | Vsync + swapchain latency policy | **done (opt-in)** | NOW (X11/GL) | `MEUI_VSYNC=1`; pacer yields to swap |
 | FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
@@ -73,8 +73,9 @@ Legend:
 
 - `PERF-1` is the new `meui-examples/cmd/tools/bench` tool. Software and GL
   paint modes exist; SDL GPU and Flutter comparisons remain.
-- `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop. It is a
-  floor, not a vsync replacement; `FRAME-2` covers swap interval and latency.
+- `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop.
+  `FRAME-2` adds opt-in `MEUI_VSYNC=1`; the default pacer yields to swap when
+  vsync is explicit, avoiding double-throttling.
 - `FRAME-4` adds an idle-frame gate. `meui.Window.NeedsPaint` includes running
   animations; `MarkPainted` clears the tree after a presented frame.
 - `TEXT-1/TEXT-2` landed as `graphics/textshape`, with Arabic/Devanagari/bidi
