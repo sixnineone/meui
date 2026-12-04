@@ -79,8 +79,8 @@ Legend:
   tests and Noto test fixtures. `graphics.FontImpl.ShapedText` bridges a loaded
   font to the shaper, and `MEUI_SHAPED_TEXT=1` enables the glyph-ID draw path
   in the GL renderer. Under the same gate, `Font.ShapedWidth` feeds
-  `TextWidth` and `ShapedCaretX`/`ShapedIndexAtX` drive TextField carets;
-  selection painting and mixed-bidi layout are still rune-based.
+  `TextWidth` and `ShapedCaretX`/`ShapedIndexAtX` drive TextField carets and
+  selection bands; mixed-bidi layout is still rune-based.
 - `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`,
   defaults for button/checkbox/switch/textfield/label/slider, and QML
   `accessibility*` properties. `A11Y-2` is partial: App publishes the tree

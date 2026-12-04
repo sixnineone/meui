@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.17] — 2026-12-04
+
+### Changed
+- Shaped TextField selection computes its band from shaped carets; the full
+  line is painted over the band (no substring re-shaping).
+
 ## [0.5.16] — 2026-12-04
 
 ### Added

@@ -660,8 +660,20 @@ func (t *TextField) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 			}
 
 			var startX, endX float32
-			startX = x + float32(font.SimpleWidth(displayText[:dispStart]))
-			endX = x + float32(font.SimpleWidth(displayText[:dispEnd]))
+			shapedSelection := false
+			if sx, ok := shapedCaretX(font, displayText, dispStart); ok {
+				if ex, ok := shapedCaretX(font, displayText, dispEnd); ok {
+					startX, endX = x+sx, x+ex
+					if endX < startX {
+						startX, endX = endX, startX
+					}
+					shapedSelection = true
+				}
+			}
+			if !shapedSelection {
+				startX = x + float32(font.SimpleWidth(displayText[:dispStart]))
+				endX = x + float32(font.SimpleWidth(displayText[:dispEnd]))
+			}
 
 			selPaint := graphics.NewPaint()
 			selPaint.SetColor(t.TextFieldTheme.SelectionInk)
@@ -672,22 +684,34 @@ func (t *TextField) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 				Height: innerRect.Height,
 			}, selPaint)
 
-			selTextPaint := graphics.NewPaint()
-			selTextPaint.SetColor(t.TextFieldTheme.SelectedTextInk)
+			if shapedSelection {
+				// The shaped path cannot draw a substring without re-shaping it,
+				// so paint the full line over the selection band. SelectionInk
+				// provides the visual distinction; text colour stays uniform.
+				ver := theme.ThemeVersion()
+				if t.textCache == nil || t.textCacheVer != ver {
+					t.textCache = graphics.NewText(displayText, &graphics.TextDecoration{Font: font, OnBackgroundInk: textPaint.Color()})
+					t.textCacheVer = ver
+				}
+				t.textCache.Draw(canvas, x, baseline)
+			} else {
+				selTextPaint := graphics.NewPaint()
+				selTextPaint.SetColor(t.TextFieldTheme.SelectedTextInk)
 
-			if dispStart > 0 {
-				t1 := graphics.NewText(displayText[:dispStart], &graphics.TextDecoration{Font: font, OnBackgroundInk: textPaint.Color()})
-				t1.Draw(canvas, x, baseline)
-			}
-			if dispEnd > dispStart {
-				selectedX := x + float32(font.SimpleWidth(displayText[:dispStart]))
-				t2 := graphics.NewText(displayText[dispStart:dispEnd], &graphics.TextDecoration{Font: font, OnBackgroundInk: selTextPaint.Color()})
-				t2.Draw(canvas, selectedX, baseline)
-			}
-			if dispEnd < len(displayText) {
-				afterX := x + float32(font.SimpleWidth(displayText[:dispEnd]))
-				t3 := graphics.NewText(displayText[dispEnd:], &graphics.TextDecoration{Font: font, OnBackgroundInk: textPaint.Color()})
-				t3.Draw(canvas, afterX, baseline)
+				if dispStart > 0 {
+					t1 := graphics.NewText(displayText[:dispStart], &graphics.TextDecoration{Font: font, OnBackgroundInk: textPaint.Color()})
+					t1.Draw(canvas, x, baseline)
+				}
+				if dispEnd > dispStart {
+					selectedX := x + float32(font.SimpleWidth(displayText[:dispStart]))
+					t2 := graphics.NewText(displayText[dispStart:dispEnd], &graphics.TextDecoration{Font: font, OnBackgroundInk: selTextPaint.Color()})
+					t2.Draw(canvas, selectedX, baseline)
+				}
+				if dispEnd < len(displayText) {
+					afterX := x + float32(font.SimpleWidth(displayText[:dispEnd]))
+					t3 := graphics.NewText(displayText[dispEnd:], &graphics.TextDecoration{Font: font, OnBackgroundInk: textPaint.Color()})
+					t3.Draw(canvas, afterX, baseline)
+				}
 			}
 		} else {
 			ver := theme.ThemeVersion()
