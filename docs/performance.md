@@ -58,6 +58,27 @@ precompilation on the GL path (GLSL is still driver-compiled at startup).
 - **No head-to-head benchmark.** A Flutter scene and a MeUI scene have not been
   run on the same device with the same workload and recorded in this repository.
 
+## Software baseline (2026-12-04)
+
+Command:
+
+```sh
+go run ./cmd/tools/bench -scene examples/parity/parity.qml -frames 60 -warmup 10
+```
+
+Environment: Linux x86_64, Go 1.27.4, software device, 1280×900. Result:
+
+| metric | value |
+|---|---|
+| paint p50 | 48.8 ms |
+| paint p95 | 58.0 ms |
+| paint p99 | 58.2 ms |
+| allocations | 9.48 MB/frame |
+
+This is the deterministic software rasterizer, not the GPU path and not a
+Flutter comparison. It is recorded to make regressions visible and to give the
+GL/SDL GPU modes a reference point.
+
 ## What has been measured
 
 Recorded runtime smoke results, not performance:
