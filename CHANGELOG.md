@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.27] — 2026-12-04
+
+### Added
+- ComboBox and RadioButton accessibility semantics and actions.
+
 ## [0.5.26] — 2026-12-04
 
 ### Changed

@@ -186,3 +186,62 @@ func (s *Slider) PerformAccessibilityAction(action platform.AccessibilityAction)
 	}
 	return s.Value != old
 }
+
+func (r *RadioButton) AccessibilityNode() platform.AccessibilityNode {
+	n := r.BaseWidget.AccessibilityNode()
+	if n.Role == "" {
+		n.Role = "radio"
+	}
+	if n.Label == "" {
+		n.Label = r.Text
+	}
+	n.Selected = r.Selected
+	n.Clickable = true
+	n.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
+	return n
+}
+
+func (r *RadioButton) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if r == nil || !r.Enabled() || action != platform.AccessibilityActivate {
+		return false
+	}
+	if r.Selected {
+		return true
+	}
+	r.SetSelected(true)
+	return true
+}
+
+func (c *ComboBox) AccessibilityNode() platform.AccessibilityNode {
+	n := c.BaseWidget.AccessibilityNode()
+	if n.Role == "" {
+		n.Role = "combobox"
+	}
+	label := c.PlaceholderText
+	if c.SelectedIndex >= 0 && c.SelectedIndex < len(c.Options) {
+		label = c.Options[c.SelectedIndex]
+	}
+	if n.Label == "" {
+		n.Label = label
+	}
+	if n.Value == "" {
+		n.Value = label
+	}
+	n.Expanded = 0
+	if c.Expanded {
+		n.Expanded = 1
+	} else {
+		n.Expanded = -1
+	}
+	n.Clickable = true
+	n.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
+	return n
+}
+
+func (c *ComboBox) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if c == nil || !c.Enabled() || action != platform.AccessibilityActivate {
+		return false
+	}
+	c.SetExpanded(!c.Expanded)
+	return true
+}
