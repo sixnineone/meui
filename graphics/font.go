@@ -230,6 +230,11 @@ func (f *FontImpl) TextWidth(text string) float32 {
 	if f == nil {
 		return 0
 	}
+	if os.Getenv("MEUI_SHAPED_TEXT") == "1" {
+		if w, ok := f.ShapedWidth(text); ok {
+			return w
+		}
+	}
 	face := f.face
 	if face == nil {
 		ensureSystemTTF()
@@ -269,6 +274,36 @@ func (f *FontImpl) TextWidth(text string) float32 {
 		out++
 	}
 	return out
+}
+
+// ShapedWidth returns the widest shaped line, or false when the font has no
+// retained source. It is the measurement half of the shaped draw path, so
+// enabling MEUI_SHAPED_TEXT keeps label sizing and glyph placement agreeing.
+func (f *FontImpl) ShapedWidth(text string) (float32, bool) {
+	if f == nil || len(f.Source()) == 0 {
+		return 0, false
+	}
+	widest := float32(0)
+	for _, line := range strings.Split(text, "\n") {
+		if line == "" {
+			continue
+		}
+		runs, err := f.ShapedText(line)
+		if err != nil {
+			return 0, false
+		}
+		total := float32(0)
+		for _, run := range runs {
+			total += run.Advance
+		}
+		if total > widest {
+			widest = total
+		}
+	}
+	if bold, italic := f.Synthetic(); bold || italic {
+		widest++
+	}
+	return widest, true
 }
 
 // SimpleWidth is an alias for TextWidth.

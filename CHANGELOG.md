@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.14] — 2026-12-04
+
+### Added
+- `FontImpl.ShapedWidth` and shaped width in `TextWidth` under
+  `MEUI_SHAPED_TEXT=1`, keeping opt-in shaped drawing and label measurement
+  consistent.
+
 ## [0.5.13] — 2026-12-04
 
 ### Added
