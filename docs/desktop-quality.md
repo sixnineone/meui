@@ -24,8 +24,8 @@ Tooltip, GroupBox, DockPanel, MDI and ProgressBar had 0% statement coverage.
 - Base font size is scaled from its design size instead of set to 8px.
 - Tests: `theme/scale_test.go`, `scale_test.go`.
 
-Still open: whether a backend's canvas scale and theme font scale should both
-apply; add a real 2x display regression before claiming HiDPI is finished.
+Policy is documented in [`dpi-policy.md`](dpi-policy.md); a real 2x display run
+is still required and is recorded as unverified.
 
 ### DataTable horizontal scrolling (v0.5.43, v0.5.46)
 
@@ -99,17 +99,25 @@ Tests: `TestFilterPreservesTheSelectedMember`,
 - DataTable and Tree draw a focus ring for the keyboard-focused row.
 - Tree invalidates its cache on focus/blur so the ring is not baked stale.
 
+## Desktop contract tests
+
+`comments` are not enough: admin/ops now assert that the table grows with the
+window and the status bar matches the window width at 1024 and 1440. Core tests
+cover focus modality, DPI scaling, horizontal scrolling, multi-select, copy,
+focus rings and enterprise semantics.
+
 ## Remaining, in priority order
 
-1. Decide/fix the 2x canvas-vs-theme double-scale path; add per-monitor tests.
+1. Validate 2x on a real HiDPI display (policy in `dpi-policy.md`; unverified).
 2. ~~SplitView keyboard resizing and accessibility~~ (v0.5.48).
    ~~StatusBar/ProgressBar/SpinBox semantics~~ (v0.5.49).
    ~~ToolBar keyboard, virtual buttons and debug-print removal~~ (v0.5.51).
 3. DataTable density follows the theme metric (v0.5.50); Ctrl+C row copy
    landed in v0.5.52; stable `DataRow.Key` selection landed in v0.5.53;
    multi-select (Ctrl/Shift, Ctrl+A, multi-row copy) landed in v0.5.54.
-4. Finish or remove the imported enterprise kitchen sink as a client-facing
-   demo: property panel, tab overflow, text-area clipping, icon assets.
+4. Imported enterprise kitchen sink: fullscreen works, but the 1100×750
+   default still clips its rightmost tab; property placeholder and icons are
+   fixed. A default 1920/1440 window or an overflow tab menu remains.
 5. ~~Focus-visible policy (keyboard-only rings)~~ (v0.5.53); tooltips on focus remain.
 6. Desktop interaction/golden tests at 1x/2x, 1024/1280/1440, and
    keyboard-only paths.
