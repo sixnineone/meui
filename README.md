@@ -699,6 +699,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 - [`examples/README.md`](https://github.com/sixnineone/meui-examples/tree/main/examples/README.md) — running, flags, what each example demonstrates
 - [`docs/architecture.md`](docs/architecture.md) — high-level stack and runtime-path diagrams
+- [`docs/parity-tasks.md`](docs/parity-tasks.md) — Flutter parity task board
 - [`docs/roadmap.md`](docs/roadmap.md) — done, in progress and next milestones
 - [`docs/performance.md`](docs/performance.md) — renderer parity with Flutter Impeller and the legacy Flutter engine
 - [`docs/rendering-platforms.md`](docs/rendering-platforms.md) — GL vs SDL3 GPU architecture and host status

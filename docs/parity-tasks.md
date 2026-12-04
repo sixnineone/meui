@@ -1,0 +1,82 @@
+# Flutter parity task board
+
+Status: active, 2026-12-04.
+
+The goal is not to clone Flutter feature-for-feature. It is to reach parity on
+the things that make Flutter credible: text, smooth frames, platform coverage,
+accessibility, developer loop, packaging and measurable performance.
+
+Legend:
+
+- **NOW** — can be implemented and verified on Linux/CI without macOS or
+  Windows test machines.
+- **MAC/WIN** — needs a macOS or Windows runner or physical test machine.
+- **BLOCKED** — depends on an external service, signing identity or device.
+- **LATER** — deliberately after the foundation.
+
+## P0 — credibility
+
+| ID | Task | Status | Needs | Acceptance |
+|---|---|---|---|---|
+| PERF-1 | Scene benchmark harness with JSON output | **done (software)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
+| PERF-2 | Flutter Impeller/Skia baseline on identical scenes | pending | Flutter SDK + GPU | raw CSV/JSON, pinned SDK, same hardware |
+| FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
+| FRAME-2 | Vsync + swapchain latency policy | pending | NOW (X11/GL) | swap interval configurable; no double-throttle |
+| FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
+| TEXT-1 | Shaping architecture + corpus | pending | NOW | Arabic/Devanagari/RTL/emoji fixtures with expected clusters |
+| TEXT-2 | Pure-Go shaping engine | pending | NOW | shape runs with clusters, advances, bidi; tests |
+| TEXT-3 | Glyph-ID renderer path | pending | NOW + renderers | Device draws shaped glyphs, not runes |
+| TEXT-4 | i18n/RTL line breaking, locale formatting | pending | NOW | RTL layout and selection tests |
+| A11Y-1 | Richer semantics model and tests | pending | NOW | roles, states, values, actions, focus order |
+| A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
+| IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |
+| IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
+| DESKTOP-1 | macOS/Windows windowed runtime | pending | MAC/WIN | real window/swapchain smoke |
+| PKG-1 | One-command IPA/app/MSI/deb | pending | MAC/WIN for signing | signed artifacts from CLI |
+
+## P1 — competitive
+
+| ID | Task | Status | Needs | Acceptance |
+|---|---|---|---|---|
+| DEV-1 | QML/asset hot reload | pending | NOW | edit scene, see change in <1s |
+| DEV-2 | Go hot reload with state preservation | pending | NOW design | code change preserves widget state |
+| DEV-3 | Widget/layout inspector and frame overlay | pending | NOW | tree, bounds, paint times |
+| RENDER-1 | Impeller-class tessellation/path rendering | pending | NOW | arbitrary paths without CPU triangulation cliffs |
+| RENDER-2 | Full SDF texture-array pipeline on SDL GPU | pending | NOW | no simplified SDF fallback |
+| RENDER-3 | Filters, masks, backdrop blur, opacity layers | pending | NOW | Flutter-like visual effects |
+| RENDER-4 | Rotation/offscreen/partial-repaint paths | pending | NOW | rotation-aware presentation, damage tracking |
+| GESTURE-1 | Gesture arena and platform scroll physics | pending | NOW | disambiguation, fling, overscroll, trackpad, stylus |
+| STATE-1 | State restoration and lifecycle | pending | NOW | process death, deep-link cold start, multi-window |
+| A11Y-3 | Semantics tests across widgets | pending | NOW | no unlabeled interactive control |
+| TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
+| TEST-2 | Leak/soak/performance regression CI | pending | NOW | 1-hour soak and p95 budgets |
+
+## P2 — ecosystem
+
+| ID | Task | Status | Needs | Acceptance |
+|---|---|---|---|---|
+| PLUG-1 | Stable plugin/FFI contract | pending | NOW design | documented lifecycle/threading rules |
+| PLUG-2 | Native platform views | pending | MAC/WIN/Android | WebView/map/camera-preview host |
+| PLUG-3 | Curated first-party plugins | pending | LATER | camera, video, webview, maps, push, purchases |
+| PKG-2 | Signed/notarized desktop installers | pending | MAC/WIN | CI artifacts |
+| ECOSYS-1 | Module/plugin index | pending | LATER | discoverable packages |
+| DOC-1 | Performance and parity claims backed by data | pending | PERF-2 | no unmeasured FPS claims |
+
+## Notes
+
+- `PERF-1` is the new `meui-examples/cmd/tools/bench` tool; software-only for
+  now, JSON contract ready for GL/SDL GPU and Flutter comparisons.
+- `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop. It is a
+  floor, not a vsync replacement; `FRAME-2` covers swap interval and latency.
+
+## Work that can start now
+
+1. **PERF-1** benchmark harness and baseline.
+2. **FRAME-1** frame pacer, then **FRAME-2/3** scheduler.
+3. **TEXT-1** shaping corpus and architecture; **TEXT-2** pure-Go engine.
+4. **A11Y-1** semantics model.
+5. **DEV-1** QML/asset hot reload.
+6. **PKG-1** Linux/Android packaging while macOS/Windows are unavailable.
+
+Tasks marked **MAC/WIN** stay in the board but cannot be called verified from
+this Linux host.

@@ -63,6 +63,8 @@ and module changelogs.
 | 2026-12-03 | `meui-render-gl`, generated GLSL paths, SDL GPU Canvas, Android/mobile releases |
 | 2026-12-04 | Native Vulkan/Metal/D3D12 runtime smoke passes; iOS host builds; docs/performance/roadmap refreshed |
 
+See the [Flutter parity task board](parity-tasks.md) for the active work items.
+
 ## In progress / blocked by environment
 
 - [ ] **iOS post-fix launch:** build/install/launch runs exist, but GitHub
