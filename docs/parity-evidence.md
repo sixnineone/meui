@@ -9,14 +9,14 @@ engine artifacts in this environment.
 
 | Module | Version |
 |---|---|
-| `meui` | v0.5.40 |
+| `meui` | v0.5.41 |
 | `meui-sdl` | v0.1.6 |
 | `meui-render` | v0.2.7 |
 | `meui-render-gl` | v0.3.15 |
 | `meui-gl` | v0.5.19 |
 | `meui-render-sdlgpu` | v0.2.7 |
 | `meui-cli` | v0.1.22 |
-| `meui-examples` | v0.1.47 |
+| `meui-examples` | v0.1.48 |
 | `meui-android` | v0.1.14 |
 | `meui-ios` | v0.1.3 |
 | `meui-mobile` | v0.4.4 |
@@ -94,7 +94,7 @@ Not device-verified: TalkBack/Android and macOS/Windows screen readers.
 4. **Android device/TalkBack**: no Android device or SDK toolchain.
 5. **Go code hot reload**: native Go cannot safely replace code in-process.
 6. **Signed packages**: no signing keys/notarization environment.
-7. **Full Unicode line-break classes / per-script fallback**: still open.
+7. **Locale-aware number/date formatting and per-script fallback**: still open.
 
 ## Reproduce
 
