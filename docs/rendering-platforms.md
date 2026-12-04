@@ -8,16 +8,16 @@ Current stack:
 |---|---|---|
 | `meui` | v0.5.19 | widgets, QML, theme, platform seam, neutral `graphics` |
 | `meui-sdl` | v0.1.5 | SDL3 window/input/IME/lifecycle/clipboard; no drawing |
-| `meui-render` | v0.2.5 | renderer-neutral `graphics.Device` adapter/factory |
-| `meui-render-gl` | v0.3.11 | OpenGL/GLES canvas, atlas, SDF and generated GLSL |
-| `meui-gl` | v0.5.14 | application-facing SDL3 + OpenGL adapter |
+| `meui-render` | v0.2.6 | renderer-neutral `graphics.Device` adapter/factory |
+| `meui-render-gl` | v0.3.13 | OpenGL/GLES canvas, atlas, SDF and generated GLSL |
+| `meui-gl` | v0.5.15 | application-facing SDL3 + OpenGL adapter |
 | `meui-shaders` | v0.1.4 | canonical WGSL and generated backend artifacts |
 | `meui-render-sdlgpu` | v0.2.4 | SDL3 GPU Canvas backend (Vulkan/Metal/D3D12) |
 | `meui-mobile` | v0.4.4 | reusable mobile shell |
 | `meui-android` | v0.1.12 | Android host and platform services |
 | `meui-ios` | v0.1.3 | iOS bridge and Xcode/SDL3 host |
 | `meui-cli` | v0.1.17 | project manager, bundling, APK |
-| `meui-examples` | v0.1.22 | examples, harnesses, tools |
+| `meui-examples` | v0.1.23 | examples, harnesses, tools |
 
 `mobilegles` is a frozen compatibility module and is not in this stack.
 
