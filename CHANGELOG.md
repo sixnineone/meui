@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.50] — 2026-12-04
+
+### Changed
+- DataTable and Tree default row density now follows the active desktop
+  theme's list metric (clamped to 24–32px) instead of hard-coded 22/24px.
+
 ## [0.5.49] — 2026-12-04
 
 ### Added

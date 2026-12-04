@@ -158,12 +158,30 @@ type DataTable struct {
 	activeCellCol    int
 }
 
+// desktopTableDensity keeps tables on the desktop theme's list metric instead
+// of a hard-coded 22px row. The 24..32 clamp gives readable rows without
+// turning a dense enterprise table into a touch list.
+func desktopTableDensity() (row, header float32) {
+	row = 24
+	if theme.DefaultTheme != nil && theme.DefaultTheme.Metrics.ListRowHeight > 0 {
+		row = theme.DefaultTheme.Metrics.ListRowHeight
+	}
+	if row < 24 {
+		row = 24
+	}
+	if row > 32 {
+		row = 32
+	}
+	return row, row + 4
+}
+
 func NewDataTable() *DataTable {
+	row, header := desktopTableDensity()
 	dt := &DataTable{
 		BaseWidget:      *meui.NewBaseWidget(),
 		TableTheme:      theme.DefaultTableTheme,
-		RowHeight:       22,
-		HeaderHeight:    26,
+		RowHeight:       row,
+		HeaderHeight:    header,
 		ShowHeader:      true,
 		ShowGrid:        true,
 		AlternatingRows: true,

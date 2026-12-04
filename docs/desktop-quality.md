@@ -87,8 +87,8 @@ Tests: `TestFilterPreservesTheSelectedMember`,
 1. Decide/fix the 2x canvas-vs-theme double-scale path; add per-monitor tests.
 2. ~~SplitView keyboard resizing and accessibility~~ (v0.5.48).
    ~~StatusBar/ProgressBar/SpinBox semantics~~ (v0.5.49); Toolbar semantics remain.
-3. DataTable density tokens, multi-select/copy, and stable selection across a
-   filter rebuild (`SetRows` currently clears selection/scroll).
+3. DataTable density now follows the theme metric (v0.5.50); multi-select/copy
+   and widget-level stable selection remain.
 4. Finish or remove the imported enterprise kitchen sink as a client-facing
    demo: property panel, tab overflow, text-area clipping, icon assets.
 5. Focus-visible policy (keyboard-only rings) and tooltips on focus.
