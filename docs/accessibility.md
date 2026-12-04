@@ -1,6 +1,8 @@
 # Accessibility semantics
 
-Status: neutral model landed 2026-12-04; platform bridges still pending.
+Status: neutral model, publication, action dispatch and virtual nodes landed
+2026-12-04. Android carries the richer wire format and action routing but is
+device-unvalidated; macOS/Windows/iOS screen-reader validation is pending.
 
 ## What exists
 

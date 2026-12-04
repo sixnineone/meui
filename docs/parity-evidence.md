@@ -1,5 +1,9 @@
 # Parity evidence ledger
 
+**Status: 2026-12-04, paused/blocked.** The Linux/CI evidence below is complete
+to the extent this environment allows. Resume inputs are listed in
+[`parity-status.md`](parity-status.md#resume-checklist).
+
 This is the single place that separates **measured**, **structurally verified**,
 and **blocked/unverified** work. It does not claim a Flutter performance
 comparison: that measurement is blocked by the unavailable Flutter SDK and

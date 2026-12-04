@@ -2,7 +2,8 @@
 
 Linux/CI status audit: [`parity-status.md`](parity-status.md).
 
-Status: active, 2026-12-04.
+Status: paused, 2026-12-04. The broad goal is blocked on external resources;
+Linux/CI items that remain feasible are tracked below with explicit status.
 
 The goal is not to clone Flutter feature-for-feature. It is to reach parity on
 the things that make Flutter credible: text, smooth frames, platform coverage,
@@ -21,7 +22,7 @@ Legend:
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
 | PERF-1 | Scene benchmark harness with JSON output | **done (software, GL, SDL GPU, compare)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
-| PERF-2 | Flutter Impeller/Skia baseline on identical scenes | pending | Flutter SDK + GPU | raw CSV/JSON, pinned SDK, same hardware |
+| PERF-2 | Flutter Impeller/Skia baseline on identical scenes | **blocked**: no Flutter SDK/artifacts | Flutter SDK + GPU/runner | raw CSV/JSON, pinned SDK, same hardware |
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
 | FRAME-2 | Vsync + swapchain latency policy | **done (opt-in)** | NOW (X11/GL) | `MEUI_VSYNC=1`; pacer yields to swap |
@@ -31,10 +32,10 @@ Legend:
 | TEXT-3 | Glyph-ID renderer path | **default for complex scripts** | NOW + renderers | shaped GL/software/SDL GPU, Vulkan capture; Latin stays rune |
 | TEXT-4 | i18n/RTL line breaking, locale formatting | **partial**: UAX #14 wrapping + RTL tests; locale formatting open | NOW | RTL layout and selection tests |
 | A11Y-1 | Richer semantics model and tests | **done (model, common widgets, QML)** | NOW | roles, states, values, actions; focus order remains |
-| A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
-| IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |
+| A11Y-2 | Android/iOS/desktop semantics bridges | **partial**: Android wire/action dispatch; device validation blocked | MAC/WIN + Android device | screen-reader smoke tests |
+| IOS-1 | Post-fix simulator launch evidence | pending: macOS runner unavailable | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
-| DESKTOP-1 | macOS/Windows windowed runtime | **partial**: core cross-builds; no runtime | MAC/WIN | real window/swapchain smoke |
+| DESKTOP-1 | macOS/Windows windowed runtime | **partial**: core cross-builds; no windowed runtime | MAC/WIN | real window/swapchain smoke |
 | PKG-1 | One-command IPA/app/MSI/Linux package | **partial**: Linux formats + Windows zip + macOS .app structure | runtime/signed IPA, MSI; mac/win verification | signed artifacts from CLI |
 
 ## P1 — competitive
@@ -67,13 +68,14 @@ Legend:
 
 ## Notes
 
-- `PKG-1` now has `meui package`: a portable Linux tarball, Debian `.deb` or
-  RPM with the binary, assets and a `.desktop` file, plus AppDir and AppImage
-  output. AppImage requires an external `appimagetool`; it was verified locally
-  with a pinned runtime file. Signing, IPA and MSI remain.
+- `PKG-1` now has `meui package`: a portable Linux tarball, Debian `.deb`, RPM,
+  AppDir and AppImage, plus Windows `.zip` and macOS `.app` structure. AppImage
+  was verified with an external `appimagetool` and pinned runtime. Signing,
+  notarization, MSI and IPA remain.
 
-- `PERF-1` is the new `meui-examples/cmd/tools/bench` tool. Software and GL
-  paint modes exist; SDL GPU and Flutter comparisons remain.
+- `PERF-1` is the new `meui-examples/cmd/tools/bench` tool. Software, GL paint
+  and SDL GPU full-frame modes exist; the Flutter comparison (`PERF-2`) remains
+  blocked.
 - `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop.
   `FRAME-2` adds opt-in `MEUI_VSYNC=1`; the default pacer yields to swap when
   vsync is explicit, avoiding double-throttling.
@@ -85,13 +87,15 @@ Legend:
   in the GL renderer. Under the same gate, `Font.ShapedWidth` feeds
   `TextWidth` and `ShapedCaretX`/`ShapedIndexAtX` drive TextField carets and
   selection bands; mixed-bidi measurement/caret use visual run order. Word
-  wrapping uses shaped widths and breaks overlong tokens at rune boundaries.
-  `Font.ForText` swaps to a system fallback when the primary face lacks a rune.
+  wrapping uses shaped widths and UAX #14 break opportunities, with a rune
+  fallback when no permitted break fits. `Font.ForText` swaps to a system
+  fallback when the primary face lacks a rune. Shaped drawing is the default for
+  complex scripts on software, GL and SDL GPU models.
 - `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`,
-  defaults for button/checkbox/switch/textfield/label/slider, and QML
-  `accessibility*` properties. `A11Y-2` is partial: App publishes the tree
-  through the backend `Accessibility` service and dispatches
-  activate/increment/decrement actions back to widgets.
+  defaults across common widgets, QML `accessibility*` properties, and virtual
+  nodes for tabs, lists, tables and menus. `A11Y-2` is partial: App publishes
+  the tree through the backend service and dispatches actions; Android carries
+  the richer wire format, but device/TalkBack validation is blocked.
 - `DEV-1` has a QML/asset preview reloader (`qmlpreview`) that restores common
   widget state, plus `meui run --watch` for process-restart live reload. `DEV-2` is blocked for native Go code:
   [`hot-reload.md`](hot-reload.md) records the options and the state-store design.

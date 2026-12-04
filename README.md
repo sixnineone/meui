@@ -3,6 +3,15 @@
 **QML declares the surface. Go decides what it does.**  
 **GPU-rendered, built for speed.**
 
+## Current status
+
+Linux/CI parity work is delivered and verified to the extent this environment
+allows. The broader parity goal is **paused/blocked** pending external resources:
+a Flutter SDK and engine artifacts for the Impeller/Skia comparison, macOS/
+Windows/Android/iOS runtime hardware, and signing identities. See
+[`docs/parity-evidence.md`](docs/parity-evidence.md) and
+[`docs/parity-status.md`](docs/parity-status.md).
+
 [![Go 1.25](https://img.shields.io/badge/Go-1.25-00ADD8?logo=go&logoColor=white)](https://go.dev)
 [![CI](https://github.com/sixnineone/meui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sixnineone/meui/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/sixnineone/meui.svg)](https://pkg.go.dev/github.com/sixnineone/meui)
@@ -76,7 +85,7 @@ there is no recorded head-to-head benchmark against a Flutter build.
 | Shapes | tessellation/SDF paths | Skia paths | analytic AA, SDF rect/shape/image |
 | Backends | Metal/Vulkan, GLES fallback | GL/Metal/Vulkan through Skia | GL 2.1+/GLES 2.0 and SDL3 GPU Vulkan/Metal/D3D12 |
 | Frame model | retained scene | retained scene | dirty-driven repaint, retained widget tree |
-| Status | production | legacy | implemented; measured comparison pending |
+| Status | production | legacy | implemented; measured Flutter comparison blocked (no SDK/artifacts) |
 
 What is already parity-oriented in the implementation:
 

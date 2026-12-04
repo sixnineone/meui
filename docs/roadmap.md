@@ -1,6 +1,8 @@
 # MeUI roadmap
 
 Status: 2026-12-04. Current core release: **v0.5.41**.
+Broad parity goal is paused/blocked on external resources; see
+[`parity-status.md`](parity-status.md).
 
 This is the authoritative done/next list. Historical release notes remain in
 [`PUBLISH.md`](https://github.com/sixnineone/meui/blob/main/publish/PUBLISH.md)
@@ -51,9 +53,12 @@ and module changelogs.
 
 - [x] Pure-Go shaping foundation (`graphics/textshape`): bidi runs, script
   segmentation, glyph IDs/clusters/advances, Arabic/Devanagari fixtures.
-- [ ] Glyph-ID renderer path, line breaking and font fallback (`TEXT-3/TEXT-4`).
-- [x] Neutral accessibility model and tree builder; backend publication and
-  action dispatch remain (`A11Y-2`).
+- [x] Glyph-ID renderer path for complex scripts, UAX #14 line breaking,
+  shaped wrapping/selection and whole-string font fallback.
+- [x] Neutral accessibility model/tree, publication, action dispatch and
+  virtual tab/list/table/menu nodes.
+- [ ] Locale-aware number/date formatting and per-script fallback (`TEXT-4`).
+- [ ] Android/iOS/desktop screen-reader validation (`A11Y-2`).
 
 ### Developer loop
 
@@ -64,8 +69,9 @@ and module changelogs.
   and captures force a frame.
 - [ ] Go-state-preserving hot reload (`DEV-2`): blocked for native Go; see
   [`hot-reload.md`](hot-reload.md).
-- [ ] In-window inspector/frame overlay. **Partial:** `MEUI_INSPECTOR=1` draws
-  FPS and frame time; see [`inspector.md`](inspector.md).
+- [ ] In-window inspector. **Partial:** `MEUI_INSPECTOR=1` draws FPS/frame time
+  and `MEUI_INSPECTOR_TREE=1` outlines widget bounds; see
+  [`inspector.md`](inspector.md).
 
 ### Tooling
 
@@ -85,7 +91,11 @@ and module changelogs.
 
 See the [Flutter parity task board](parity-tasks.md) for the active work items.
 
-## In progress / blocked by environment
+## Paused / blocked by environment
+
+The goal is paused until the inputs in
+[`parity-status.md`](parity-status.md#resume-checklist) are available. Items
+below are the concrete dependencies, not a claim that they were completed.
 
 - [ ] **iOS post-fix launch:** build/install/launch runs exist, but GitHub
   macOS simulator jobs are repeatedly queued and cancelled before a runner is

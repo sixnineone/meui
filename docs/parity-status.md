@@ -1,5 +1,7 @@
 # Parity status: Linux/CI scope
 
+**Status: paused 2026-12-04; goal blocked on external resources.**
+
 This page closes the Linux/CI phase of the Flutter parity push. It is an audit,
 not a claim of feature-for-feature parity.
 
@@ -60,9 +62,8 @@ not a claim of feature-for-feature parity.
 
 ## Open and blocked
 
-- **PERF-2 Flutter Impeller/Skia baseline:** no Flutter SDK or Linux desktop
-  toolchain is available in this environment. No measured Flutter comparison
-  is claimed.
+- **PERF-2 Flutter Impeller/Skia baseline:** no Flutter SDK or engine artifacts
+  are obtainable in this environment. No measured Flutter comparison is claimed.
 - **TEXT-4 completion:** locale-aware number/date formatting and per-script
   fallback remain open. RTL wrapping/caret/selection are tested.
 - **A11Y-2 platform validation:** Android/macOS/Windows screen readers still
@@ -71,8 +72,23 @@ not a claim of feature-for-feature parity.
   see `hot-reload.md`. QML widget state is preserved, Go closures are not.
 - **macOS/Windows:** core cross-builds pass; window/swapchain runtime
   verification remains outside this environment.
-- **Packaging:** signed packages, notarization, MSI and IPA are not implemented.
-- **PERF-2:** still blocked; no Flutter measurement.
+- **Packaging:** signed packages, notarization, MSI and IPA are not implemented;
+  no signing keys/notarization environment is present.
+
+## Resume checklist
+
+Supply one or more of:
+
+1. A pinned Flutter SDK and Linux desktop engine artifacts (or a runner that can
+   fetch them).
+2. macOS and Windows machines/CI with a current GL/Metal/D3D context for
+   windowed runtime tests.
+3. An Android device/emulator with TalkBack and the SDK/NDK.
+4. An iOS build host and device/simulator.
+5. Code-signing certificates/keys for signed packages.
+
+The resume order is: Flutter comparison → macOS/Windows windowed smoke →
+Android TalkBack → iOS launch/device → signed artifacts.
 
 ## Evidence
 
