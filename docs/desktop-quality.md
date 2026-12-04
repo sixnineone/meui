@@ -76,6 +76,23 @@ when the same member or run remains, and clear the inspector when it does not.
 Tests: `TestFilterPreservesTheSelectedMember`,
 `TestFilterPreservesTheSelectedRun`.
 
+### ToolBar (v0.5.51)
+
+- Keyboard arrows/Home/End select a tool, Enter/Space activates it, and focus
+  draws around the selected tool.
+- ToolBar publishes virtual buttons for screen readers; icon-only buttons use
+  the icon name as their fallback label.
+- Removed unconditional `DBG` console printing from mouse/drag paths.
+
+### Copy (v0.5.52)
+
+- Ctrl+C on a DataTable copies the selected row as tab-separated cells.
+
+### Enterprise placeholder
+
+- The imported enterprise demo no longer says `Loading...` forever in its
+  property panel; it says `Select a component to inspect`.
+
 ### Empty state and focus rings (v0.5.47)
 
 - DataTable has `EmptyText` (default `No rows`) instead of a bare rectangle.
