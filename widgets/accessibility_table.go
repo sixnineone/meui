@@ -1,8 +1,6 @@
 package widgets
 
 import (
-	"strings"
-
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
@@ -20,10 +18,27 @@ func (t *Table) AccessibilityNode() platform.AccessibilityNode {
 // a hierarchical virtual model; row labels and selection are the useful first
 // step for a screen reader scanning a table.
 func (t *Table) AccessibilityVirtualChildren() []meui.AccessibilityVirtualChild {
-	if t == nil || len(t.Rows) == 0 || t.RowHeight <= 0 {
+	if t == nil || len(t.Rows) == 0 || len(t.Columns) == 0 || t.RowHeight <= 0 {
 		return nil
 	}
 	frame := t.FrameRect()
+	widths := t.colWidths
+	if len(widths) != len(t.Columns) {
+		widths = make([]float32, len(t.Columns))
+		w := frame.Width / float32(len(t.Columns))
+		for i := range widths {
+			widths[i] = w
+		}
+	}
+	var out []meui.AccessibilityVirtualChild
+	x := frame.X
+	for c, label := range t.Columns {
+		out = append(out, meui.AccessibilityVirtualChild{Node: platform.AccessibilityNode{
+			Label: label, Role: "columnheader",
+			Bounds: graphics.NewRect(x, frame.Y, widths[c], t.HeaderHeight),
+		}})
+		x += widths[c]
+	}
 	start := int(t.ScrollOffset / t.RowHeight)
 	if start < 0 {
 		start = 0
@@ -39,41 +54,39 @@ func (t *Table) AccessibilityVirtualChildren() []meui.AccessibilityVirtualChild 
 	if end > len(t.Rows) {
 		end = len(t.Rows)
 	}
-	out := make([]meui.AccessibilityVirtualChild, 0, end-start)
-	for i := start; i < end; i++ {
-		index := i
-		parts := make([]string, 0, len(t.Rows[i]))
-		for _, c := range t.Rows[i] {
-			if c.Text != "" {
-				parts = append(parts, c.Text)
-			}
+	for r := start; r < end; r++ {
+		row, rowIndex := t.Rows[r], r
+		y := frame.Y + t.HeaderHeight + float32(r)*t.RowHeight - t.ScrollOffset
+		x := frame.X
+		for c := 0; c < len(t.Columns) && c < len(row); c++ {
+			cell := row[c]
+			col, cellPtr := c, &t.Rows[rowIndex][c]
+			out = append(out, meui.AccessibilityVirtualChild{
+				Node: platform.AccessibilityNode{
+					Label: cell.Text, Role: "gridcell",
+					Bounds: graphics.NewRect(x, y, widths[c], t.RowHeight), Clickable: true,
+					Selected: t.SelectedRows[rowIndex],
+					Actions:  []platform.AccessibilityAction{platform.AccessibilityActivate},
+				},
+				Perform: func(action platform.AccessibilityAction) bool {
+					if action != platform.AccessibilityActivate {
+						return false
+					}
+					if t.SelectedRows == nil {
+						t.SelectedRows = map[int]bool{}
+					}
+					t.SelectedRows[rowIndex] = true
+					t.LastClickedRow = rowIndex
+					t.SelectedCol = col
+					if t.OnCellSelected != nil {
+						t.OnCellSelected(rowIndex, col, cellPtr)
+					}
+					t.MarkForRedraw()
+					return true
+				},
+			})
+			x += widths[c]
 		}
-		y := frame.Y + t.HeaderHeight + float32(i)*t.RowHeight - t.ScrollOffset
-		out = append(out, meui.AccessibilityVirtualChild{
-			Node: platform.AccessibilityNode{
-				Label:     strings.Join(parts, " | "),
-				Role:      "row",
-				Bounds:    graphics.NewRect(frame.X, y, frame.Width, t.RowHeight),
-				Clickable: true,
-				Selected:  t.SelectedRows[index],
-				Actions:   []platform.AccessibilityAction{platform.AccessibilityActivate},
-			},
-			Perform: func(action platform.AccessibilityAction) bool {
-				if action != platform.AccessibilityActivate {
-					return false
-				}
-				if t.SelectedRows == nil {
-					t.SelectedRows = map[int]bool{}
-				}
-				t.SelectedRows[index] = true
-				t.LastClickedRow = index
-				if t.OnCellSelected != nil && len(t.Rows[index]) > 0 {
-					t.OnCellSelected(index, 0, &t.Rows[index][0])
-				}
-				t.MarkForRedraw()
-				return true
-			},
-		})
 	}
 	return out
 }

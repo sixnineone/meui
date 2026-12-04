@@ -20,16 +20,20 @@ func TestTableVirtualAccessibility(t *testing.T) {
 	root.AddChild(table)
 	nodes, _ := meui.AccessibilityTreeWithIndex(root)
 	var id string
+	headers := 0
 	for _, n := range nodes {
-		if n.Role == "row" && n.Label == "Beta | 2" {
+		if n.Role == "columnheader" {
+			headers++
+		}
+		if n.Role == "gridcell" && n.Label == "2" {
 			id = n.ID
 		}
 	}
-	if id == "" {
-		t.Fatalf("row node missing: %#v", nodes)
+	if headers != 2 || id == "" {
+		t.Fatalf("table nodes missing: headers=%d %#v", headers, nodes)
 	}
 	if !meui.PerformAccessibilityAction(root, id, platform.AccessibilityActivate) {
-		t.Fatal("row activation failed")
+		t.Fatal("cell activation failed")
 	}
 	if !table.SelectedRows[1] {
 		t.Fatal("row not selected")

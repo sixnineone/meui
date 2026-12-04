@@ -1,6 +1,6 @@
 # MeUI roadmap
 
-Status: 2026-12-04. Current core release: **v0.5.32**.
+Status: 2026-12-04. Current core release: **v0.5.33**.
 
 This is the authoritative done/next list. Historical release notes remain in
 [`PUBLISH.md`](https://github.com/sixnineone/meui/blob/main/publish/PUBLISH.md)

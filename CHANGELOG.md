@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.33] — 2026-12-04
+
+### Changed
+- Table accessibility now publishes column headers and cells instead of
+  row-level labels.
+
 ## [0.5.32] — 2026-12-04
 
 ### Added
