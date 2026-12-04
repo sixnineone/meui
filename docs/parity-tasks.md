@@ -43,7 +43,7 @@ Legend:
 |---|---|---|---|---|
 | DEV-1 | QML/asset hot reload | **partial**: QML preview + widget-state restore + CLI live reload | NOW | edit scene, see change; Go closures not preserved |
 | DEV-2 | Go hot reload with state preservation | **blocked**: native Go has no safe code swap | needs interpreter/plugin or process restart + state store | documented in `hot-reload.md`; no false hot-reload claim |
-| DEV-3 | Widget/layout inspector and frame overlay | **partial**: FPS/frame HUD | NOW | tree, bounds, paint times |
+| DEV-3 | Widget/layout inspector and frame overlay | **partial**: FPS/frame HUD + bounds | NOW | tree panel; paint breakdown |
 | RENDER-1 | Impeller-class tessellation/path rendering | pending | NOW | arbitrary paths without CPU triangulation cliffs |
 | RENDER-2 | Full SDF texture-array pipeline on SDL GPU | pending | NOW | no simplified SDF fallback |
 | RENDER-3 | Filters, masks, backdrop blur, opacity layers | pending | NOW | Flutter-like visual effects |

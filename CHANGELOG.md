@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.36] — 2026-12-04
+
+### Added
+- `MEUI_INSPECTOR_TREE=1` widget-bounds overlay.
+
 ## [0.5.35] — 2026-12-04
 
 ### Added

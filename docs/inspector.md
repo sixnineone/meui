@@ -11,4 +11,7 @@ MEUI_INSPECTOR=1 ./yourapp
 It shows frames in the previous second and the current frame's elapsed paint
 time. It is a debug overlay, not a widget-tree inspector yet.
 
-Planned additions: widget bounds/tree, paint breakdown, and a toggle key.
+`MEUI_INSPECTOR_TREE=1` overlays widget bounds, cycling red/green/blue by
+depth. It runs after all content and layers.
+
+Planned additions: a widget tree panel, paint breakdown, and a toggle key.

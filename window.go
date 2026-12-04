@@ -1687,6 +1687,8 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		w.LayerManager.Paint(canvas)
 	}
 
+	w.paintInspectorTree(canvas)
+
 	// Draw global drag overlay on top of everything
 	if GlobalOverlay != nil && GlobalOverlay.Image != nil {
 		orect := graphics.NewRect(GlobalOverlay.X, GlobalOverlay.Y, GlobalOverlay.W, GlobalOverlay.H)
