@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.43] — 2026-12-04
+
+### Added
+- DataTable horizontal scrolling for fixed-width columns that exceed the
+  viewport, with offset-aware hit testing and column resize/reorder.
+
 ## [0.5.42] — 2026-12-04
 
 ### Fixed

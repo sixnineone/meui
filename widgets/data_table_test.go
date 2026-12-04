@@ -2,6 +2,8 @@ package widgets
 
 import (
 	"testing"
+
+	"github.com/sixnineone/meui/graphics"
 )
 
 func TestDataTableNew(t *testing.T) {
@@ -224,5 +226,37 @@ func TestDataTableColumnAtXWithRowNumbers(t *testing.T) {
 		if got != tt.want {
 			t.Errorf("columnAtX(%.0f) = %d, want %d (ShowRowNumbers=true)", tt.x, got, tt.want)
 		}
+	}
+}
+
+func TestDataTableHorizontalScrollsFixedColumns(t *testing.T) {
+	dt := NewDataTable()
+	dt.SetFrameRect(graphics.NewRect(0, 0, 180, 140))
+	dt.SetColumns([]DataColumn{
+		{Label: "A", Width: 100},
+		{Label: "B", Width: 100},
+		{Label: "C", Width: 100},
+	})
+	dt.SetRows([]DataRow{
+		{Cells: []DataCell{{Text: "a"}, {Text: "b"}, {Text: "c"}}},
+		{Cells: []DataCell{{Text: "d"}, {Text: "e"}, {Text: "f"}}},
+	})
+	dev := graphics.NewSoftDevice(180, 140)
+	dt.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 180, 140))
+	if !dt.host.VisibleH() {
+		t.Fatal("horizontal scrollbar not shown for 300px of fixed columns in 180px")
+	}
+	if dt.HScroll == nil {
+		t.Fatal("HScroll not wired")
+	}
+	if !dt.OnMouseWheel(40, 60, -10, 0) {
+		t.Fatal("horizontal wheel was not accepted")
+	}
+	if dt.ScrollOffsetX <= 0 {
+		t.Fatalf("horizontal offset = %v, want > 0", dt.ScrollOffsetX)
+	}
+	// The first column must have moved left by the offset.
+	if got := dt.columnAtX(0, dt.getColWidths(180)); got == 0 && dt.ScrollOffsetX > 100 {
+		t.Fatalf("first column still at 0 after %v offset", dt.ScrollOffsetX)
 	}
 }

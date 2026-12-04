@@ -83,7 +83,9 @@ type DataTable struct {
 	Columns         []DataColumn
 	Rows            []DataRow
 	ScrollOffset    float32
+	ScrollOffsetX   float32
 	VScroll         *ScrollBar
+	HScroll         *ScrollBar
 	host            *ScrollbarHost
 	RowHeight       float32
 	HeaderHeight    float32
@@ -171,11 +173,13 @@ func NewDataTable() *DataTable {
 		dropCol:         -1,
 	}
 	dt.host = NewScrollbarHost()
-	dt.host.ShowH = false
+	dt.host.ShowH = true
+	dt.host.SetOwner(dt)
 	dt.VScroll = dt.host.VScroll
-	dt.VScroll.SetParent(dt)
+	dt.HScroll = dt.host.HScroll
 	dt.host.SetOnChange(func() {
-		_, offY := dt.host.Offsets()
+		offX, offY := dt.host.Offsets()
+		dt.ScrollOffsetX = offX
 		dt.ScrollOffset = offY
 		dt.MarkForRedraw()
 	})
@@ -238,6 +242,7 @@ func (dt *DataTable) SetRows(rows []DataRow) {
 	dt.SelectedRow = -1
 	dt.HoveredRow = -1
 	dt.ScrollOffset = 0
+	dt.ScrollOffsetX = 0
 	dt.MarkForRedraw()
 }
 
@@ -324,6 +329,7 @@ func (dt *DataTable) Clear() {
 	dt.SelectedRow = -1
 	dt.HoveredRow = -1
 	dt.ScrollOffset = 0
+	dt.ScrollOffsetX = 0
 	dt.MarkForRedraw()
 }
 
@@ -423,6 +429,7 @@ func (dt *DataTable) visibleRowRange(r graphics.Rect) (start, end int) {
 }
 
 func (dt *DataTable) columnAtX(x float32, colWidths []float32) int {
+	x += dt.ScrollOffsetX
 	cx := float32(0)
 	if dt.ShowRowNumbers {
 		cx += dt.RowNumberWidth
@@ -463,6 +470,7 @@ func (dt *DataTable) cellTextX(colIdx int, colX, colW, textW float32) float32 {
 }
 
 func (dt *DataTable) columnEdgeAtX(x float32, colWidths []float32) (col int, isEdge bool) {
+	x += dt.ScrollOffsetX
 	cx := float32(0)
 	if dt.ShowRowNumbers {
 		cx += dt.RowNumberWidth
@@ -640,18 +648,38 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 
 	drawRowNumber := dt.ShowRowNumbers
 
-	// Determine if scrollbar is needed (host owns extents/visibility)
+	// Determine scrollbar needs. Vertical first: it narrows the available
+	// column width, then the column total decides whether H is needed.
 	totalH := float32(len(dt.Rows)) * dt.RowHeight
 	viewH := rect.Height - dt.headerHeight()
-	dt.host.SetExtents(rect.Width, totalH, rect.Width, viewH)
-	hasScrollbar := dt.host.VisibleV()
-
-	// Recompute colWidths with the effective content width
 	contentW := rect.Width
-	if hasScrollbar {
+	if totalH > viewH {
 		contentW -= dt.host.BarSize
 	}
 	colWidths := dt.getColWidths(contentW)
+	totalW := float32(0)
+	if dt.ShowRowNumbers {
+		totalW += dt.RowNumberWidth
+	}
+	for _, w := range colWidths {
+		totalW += w
+	}
+	dt.host.SetExtents(totalW, totalH, rect.Width, viewH)
+	hasScrollbar := dt.host.VisibleV()
+	hasH := dt.host.VisibleH()
+	clipW := rect.Width
+	if hasScrollbar {
+		clipW -= dt.host.BarSize
+	}
+	clipH := rect.Height
+	if hasH {
+		clipH -= dt.host.BarSize
+	}
+	if hasH {
+		// The H bar takes a row of viewport away; recompute the row window
+		// against the reduced height.
+		viewH -= dt.host.BarSize
+	}
 
 	// ── Background ──
 	bgPaint := graphics.NewPaint()
@@ -664,10 +692,7 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 
 	// ── Clip content (exclude scrollbar zone only when scrollbar is shown) ──
 	canvas.Save()
-	cr := rect
-	if hasScrollbar {
-		cr.Width -= dt.host.BarSize
-	}
+	cr := graphics.NewRect(rect.X, rect.Y, clipW, clipH)
 	canvas.ClipRect(cr, pathop.Intersect, false)
 
 	// ── Border ──
@@ -688,7 +713,7 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		headerBg.SetColor(dt.TableTheme.HeaderBgInk)
 		canvas.DrawRect(graphics.NewRect(rect.X, headerY, rect.Width, dt.HeaderHeight), headerBg)
 
-		colX := rect.X
+		colX := rect.X - dt.ScrollOffsetX
 		if drawRowNumber {
 			rnX := colX
 			rnPaint := graphics.NewPaint()
@@ -741,19 +766,17 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 
 	// ── Clip content below header ──
 	canvas.Save()
-	contentRect := graphics.NewRect(rect.X, rect.Y+dt.headerHeight(), rect.Width, rect.Height-dt.headerHeight())
+	contentRect := graphics.NewRect(rect.X, rect.Y+dt.headerHeight(), clipW, clipH-dt.headerHeight())
 	canvas.ClipRect(contentRect, pathop.Intersect, false)
 
 	// ── Rows ──
-	startRow, endRow := dt.visibleRowRange(rect)
+	rowWindow := graphics.NewRect(rect.X, rect.Y, rect.Width, clipH)
+	startRow, endRow := dt.visibleRowRange(rowWindow)
 	for ri := startRow; ri < endRow; ri++ {
 		rowY := rect.Y + dt.headerHeight() - dt.ScrollOffset + float32(ri)*dt.RowHeight
 
-		cellX := rect.X
-		rowW := rect.Width
-		if hasScrollbar {
-			rowW -= dt.host.BarSize
-		}
+		cellX := rect.X - dt.ScrollOffsetX
+		rowW := clipW
 		rowRect := graphics.NewRect(rect.X, rowY, rowW, dt.RowHeight)
 
 		// Alternating / selected / hovered background
@@ -867,14 +890,14 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 			hl.SetStyle(paintstyle.Stroke)
 			hl.SetStrokeWidth(theme.BorderStrokeWidth)
 			hl.SetColor(dt.TableTheme.GridInk)
-			canvas.DrawLine(rect.X, rowY+dt.RowHeight, rect.X+rect.Width, rowY+dt.RowHeight, hl)
+			canvas.DrawLine(rect.X, rowY+dt.RowHeight, rect.X+clipW, rowY+dt.RowHeight, hl)
 		}
 	}
 	canvas.Restore()
 
 	// ── Drop indicator ──
 	if dt.dragging && dt.dropCol >= 0 {
-		dropX := rect.X
+		dropX := rect.X - dt.ScrollOffsetX
 		if dt.ShowRowNumbers {
 			dropX += dt.RowNumberWidth
 		}
@@ -893,11 +916,11 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	// the table's top next to the header). Inset at the ends so the
 	// thumb's rounded caps stay visible at both scroll extremes — flush
 	// against the table's bottom the cap was clipped by the page edge. ──
-	if dt.host.VisibleV() {
+	if dt.host.VisibleV() || dt.host.VisibleH() {
 		// Strip spans the full table; LayoutBars insets the ends so the
 		// thumb's rounded caps stay visible at both scroll extremes.
 		dt.host.LayoutBars(rect.Width, rect.Height)
-		_, dt.ScrollOffset = dt.host.Offsets()
+		dt.ScrollOffsetX, dt.ScrollOffset = dt.host.Offsets()
 		dt.host.PaintBars(canvas)
 	}
 }
@@ -906,7 +929,7 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 func (dt *DataTable) cellRect(row, col int, frame graphics.Rect) graphics.Rect {
 	colWidths := dt.getColWidths(frame.Width)
 	rowY := dt.headerHeight() - dt.ScrollOffset + float32(row)*dt.RowHeight
-	cellX := float32(0)
+	cellX := -dt.ScrollOffsetX
 	if dt.ShowRowNumbers {
 		cellX += dt.RowNumberWidth
 	}
@@ -1176,20 +1199,25 @@ func (dt *DataTable) OnMouseMove(x, y float32) {
 }
 
 func (dt *DataTable) OnMouseWheel(x, y float32, dx, dy float32) bool {
-	if !dt.Enabled() || dy == 0 {
+	if !dt.Enabled() || (dy == 0 && dx == 0) {
 		return false
 	}
 	totalH := float32(len(dt.Rows)) * dt.RowHeight
-	if totalH <= 0 {
-		return false
-	}
 	frame := dt.FrameRect()
-	dt.host.SetExtents(frame.Width, totalH, frame.Width, frame.Height-dt.headerHeight())
+	colWidths := dt.getColWidths(frame.Width)
+	totalW := float32(0)
+	if dt.ShowRowNumbers {
+		totalW += dt.RowNumberWidth
+	}
+	for _, w := range colWidths {
+		totalW += w
+	}
+	dt.host.SetExtents(totalW, totalH, frame.Width, frame.Height-dt.headerHeight())
 	dt.host.ScrollAmount = dt.RowHeight * 3
 	if !dt.host.HandleWheel(dx, dy) {
 		return false
 	}
-	_, dt.ScrollOffset = dt.host.Offsets()
+	dt.ScrollOffsetX, dt.ScrollOffset = dt.host.Offsets()
 	dt.MarkForRedraw()
 	return true
 }
