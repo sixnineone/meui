@@ -26,7 +26,7 @@ Legend:
 | FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
-| TEXT-3 | Glyph-ID renderer path | pending | NOW + renderers | Device draws shaped glyphs, not runes |
+| TEXT-3 | Glyph-ID renderer path | **partial**: font source + ShapedText API | NOW + renderers | Device draws shaped glyphs, not runes; renderers still rune-based |
 | TEXT-4 | i18n/RTL line breaking, locale formatting | pending | NOW | RTL layout and selection tests |
 | A11Y-1 | Richer semantics model and tests | **done (model + common widgets)** | NOW | roles, states, values, actions; focus order remains |
 | A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
@@ -75,8 +75,9 @@ Legend:
 - `FRAME-4` adds an idle-frame gate. `meui.Window.NeedsPaint` includes running
   animations; `MarkPainted` clears the tree after a presented frame.
 - `TEXT-1/TEXT-2` landed as `graphics/textshape`, with Arabic/Devanagari/bidi
-  tests and Noto test fixtures. It is not wired into `graphics.Device` yet;
-  `TEXT-3` is the glyph-ID renderer path and `TEXT-4` the layout/i18n work.
+  tests and Noto test fixtures. `graphics.FontImpl.ShapedText` now bridges a
+  loaded font to the shaper; renderers still draw runes, so `TEXT-3` remains
+  partial until the glyph-ID draw path lands.
 - `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`, and
   defaults for button/checkbox/switch/textfield/label/slider. Backend
   publication and action dispatch are still pending.

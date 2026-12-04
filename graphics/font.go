@@ -14,6 +14,7 @@ import (
 	"github.com/sixnineone/meui/graphics/enums/slant"
 	"github.com/sixnineone/meui/graphics/enums/spacing"
 	"github.com/sixnineone/meui/graphics/enums/weight"
+	"github.com/sixnineone/meui/graphics/textshape"
 	"golang.org/x/image/math/fixed"
 )
 
@@ -32,6 +33,10 @@ type FontImpl struct {
 	// companion, so the atlas emboldens/shears the glyphs at raster time.
 	syntheticBold   bool
 	syntheticItalic bool
+
+	shaperOnce sync.Once
+	shaper     *textshape.Shaper
+	shaperErr  error
 }
 
 // fontFitCache caches em fitting per face/size (reference font-cache parity).
@@ -170,6 +175,46 @@ func (f *FontImpl) LineHeight() float32 {
 		return f.size + d*2
 	}
 	return f.size * 1.2
+}
+
+// ShapedText shapes text with the canonical textshape engine at this font's
+// em size. The result is for measurement/selection and the future glyph-ID
+// draw path; renderers still draw runes until TEXT-3 is wired.
+func (f *FontImpl) ShapedText(text string) ([]textshape.Run, error) {
+	if f == nil {
+		return nil, fmt.Errorf("graphics: nil font")
+	}
+	f.shaperOnce.Do(func() {
+		src := fontBytesFor(f.face)
+		if len(src) == 0 {
+			f.shaperErr = fmt.Errorf("graphics: font has no source data for shaping")
+			return
+		}
+		f.shaper, f.shaperErr = textshape.New(src)
+	})
+	if f.shaperErr != nil {
+		return nil, f.shaperErr
+	}
+	return f.shaper.Shape(text, f.emPx(), textshape.LTR)
+}
+
+// ShapedTextDir is ShapedText with an explicit paragraph direction.
+func (f *FontImpl) ShapedTextDir(text string, dir textshape.Direction) ([]textshape.Run, error) {
+	if f == nil {
+		return nil, fmt.Errorf("graphics: nil font")
+	}
+	f.shaperOnce.Do(func() {
+		src := fontBytesFor(f.face)
+		if len(src) == 0 {
+			f.shaperErr = fmt.Errorf("graphics: font has no source data for shaping")
+			return
+		}
+		f.shaper, f.shaperErr = textshape.New(src)
+	})
+	if f.shaperErr != nil {
+		return nil, f.shaperErr
+	}
+	return f.shaper.Shape(text, f.emPx(), dir)
 }
 
 func (f *FontImpl) TextWidth(text string) float32 {

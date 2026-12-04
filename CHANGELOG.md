@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.10] — 2026-12-04
+
+### Added
+- Retain raw TTF bytes on loaded faces and expose `FontImpl.ShapedText` /
+  `ShapedTextDir`, bridging toolkit fonts to `graphics/textshape`.
+
 ## [0.5.9] — 2026-12-04
 
 ### Added

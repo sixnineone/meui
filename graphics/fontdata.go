@@ -20,6 +20,7 @@ import (
 var (
 	systemTTF  *truetype.Font
 	fontLoadMu sync.Mutex
+	fontSource sync.Map // *truetype.Font -> []byte, for shaping/measurement
 )
 
 // capHeightPx measures the 'H' cap height in px at the given em size.
@@ -112,6 +113,7 @@ func loadSystemFont(path string) (*truetype.Font, error) {
 	}
 	systemTTF = f
 	fontMetrics.Store(f, parseTTFMetrics(data))
+	fontSource.Store(f, data)
 	return f, nil
 }
 
@@ -121,6 +123,7 @@ func loadTTFFromBytes(data []byte) (*truetype.Font, error) {
 	f, err := truetype.Parse(data)
 	if err == nil {
 		fontMetrics.Store(f, parseTTFMetrics(data))
+		fontSource.Store(f, data)
 	}
 	return f, err
 }
@@ -171,4 +174,18 @@ func embeddedRobotoFace(style string) *truetype.Font {
 		return f
 	}
 	return robotoFaces["Regular"]
+}
+
+// fontBytesFor returns the raw TTF for a parsed face when it was loaded
+// through this package. It is the bridge a shaping engine needs: a
+// *truetype.Font does not expose its source table.
+func fontBytesFor(face *truetype.Font) []byte {
+	if face == nil {
+		return nil
+	}
+	v, ok := fontSource.Load(face)
+	if !ok {
+		return nil
+	}
+	return v.([]byte)
 }

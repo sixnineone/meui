@@ -24,8 +24,10 @@ for _, run := range runs {
 }
 ```
 
-The package has no widget or renderer dependency. It is the basis for
-measurement, selection mapping and a future glyph-ID draw path.
+The package has no widget or renderer dependency. `graphics.FontImpl.ShapedText`
+now bridges toolkit fonts to it: the font loader retains the raw TTF, and the
+font caches a shaper at its fitted em size. It returns the same runs for
+measurement/selection today; renderers still draw runes until TEXT-3.
 
 ## What is deliberately not done yet
 
@@ -46,7 +48,8 @@ measurement, selection mapping and a future glyph-ID draw path.
 ## Integration plan
 
 1. Keep raw font bytes on `FontImpl`/`FontFace` so `graphics/textshape` can
-   build a shaper without reparsing or guessing a path.
+   build a shaper without reparsing or guessing a path. **Partly done:** the
+   loader now retains source bytes and `FontImpl.ShapedText` uses them.
 2. Add a `GlyphDevice` optional interface:
    `DrawGlyphs(run, font, paint)` with glyph IDs and positions. The software
    device can fall back to rune drawing; GL/SDL GPU get an atlas keyed by
