@@ -41,7 +41,7 @@ Legend:
 
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
-| DEV-1 | QML/asset hot reload | **partial**: QML preview | NOW | edit scene, see change in <1s; Go state not preserved |
+| DEV-1 | QML/asset hot reload | **partial**: QML preview + CLI live reload | NOW | edit scene, see change; Go state not preserved |
 | DEV-2 | Go hot reload with state preservation | pending | NOW design | code change preserves widget state |
 | DEV-3 | Widget/layout inspector and frame overlay | pending | NOW | tree, bounds, paint times |
 | RENDER-1 | Impeller-class tessellation/path rendering | pending | NOW | arbitrary paths without CPU triangulation cliffs |
@@ -90,8 +90,8 @@ Legend:
   `accessibility*` properties. `A11Y-2` is partial: App publishes the tree
   through the backend `Accessibility` service and dispatches
   activate/increment/decrement actions back to widgets.
-- `DEV-1` has a QML/asset preview reloader (`qmlpreview`); Go-state-preserving
-  hot reload is `DEV-2`.
+- `DEV-1` has a QML/asset preview reloader (`qmlpreview`) and `meui run --watch`
+  for process-restart live reload. Go-state-preserving hot reload is `DEV-2`.
 
 ## Work that can start now
 

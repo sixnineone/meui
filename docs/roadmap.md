@@ -59,6 +59,7 @@ and module changelogs.
 
 - [x] QML/asset preview reload (`qmlpreview`), debounced polling of the scene
   and `resources/`.
+- [x] `meui run --watch` process-restart live reload for Go/QML/resource edits.
 - [x] Idle-frame gate: skip clear/draw/swap while nothing is dirty; animations
   and captures force a frame.
 - [ ] Go-state-preserving hot reload (`DEV-2`) and an in-window inspector.
