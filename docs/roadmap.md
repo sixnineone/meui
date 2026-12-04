@@ -64,7 +64,8 @@ and module changelogs.
   and captures force a frame.
 - [ ] Go-state-preserving hot reload (`DEV-2`): blocked for native Go; see
   [`hot-reload.md`](hot-reload.md).
-- [ ] In-window inspector/frame overlay.
+- [ ] In-window inspector/frame overlay. **Partial:** `MEUI_INSPECTOR=1` draws
+  FPS and frame time; see [`inspector.md`](inspector.md).
 
 ### Tooling
 
