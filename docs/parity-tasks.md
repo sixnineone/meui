@@ -28,7 +28,7 @@ Legend:
 | FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
-| TEXT-3 | Glyph-ID renderer path | **partial**: opt-in shaped draw | NOW + renderers | `MEUI_SHAPED_TEXT=1`; layout still rune-based |
+| TEXT-3 | Glyph-ID renderer path | **partial**: opt-in GL draw, mixed run order | NOW + renderers | `MEUI_SHAPED_TEXT=1`; mixed measurement/caret fallback |
 | TEXT-4 | i18n/RTL line breaking, locale formatting | pending | NOW | RTL layout and selection tests |
 | A11Y-1 | Richer semantics model and tests | **done (model, common widgets, QML)** | NOW | roles, states, values, actions; focus order remains |
 | A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
