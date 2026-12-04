@@ -64,8 +64,8 @@ it still has a fixed property panel and clipped tab/content edges.
   activation.
 - MenuBar publishes a `menubar` with virtual menus.
 - NavigationRail publishes a navigation container with virtual tabs.
-- Tests: `widgets/accessibility_enterprise_test.go`,
-  `widgets/accessibility_enterprise_test.go`.
+- Tests: `widgets/accessibility_enterprise_test.go` and
+  `widgets/desktop_shell_test.go`.
 
 ### Empty state and focus rings (v0.5.47)
 
