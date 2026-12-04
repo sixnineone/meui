@@ -132,6 +132,18 @@ type BaseWidget struct {
 	tooltipVisible bool
 	tooltipMouseX  float32
 	tooltipMouseY  float32
+
+	// Accessibility metadata. Empty role+label nodes are skipped by
+	// AccessibilityTree; layout containers still expose their children.
+	a11yLabel     string
+	a11yRole      string
+	a11yHint      string
+	a11yValue     string
+	a11yClickable bool
+	a11yChecked   int8
+	a11yExpanded  int8
+	a11ySelected  bool
+	a11yActions   []platform.AccessibilityAction
 }
 
 func NewBaseWidget() *BaseWidget {

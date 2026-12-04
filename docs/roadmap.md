@@ -52,6 +52,8 @@ and module changelogs.
 - [x] Pure-Go shaping foundation (`graphics/textshape`): bidi runs, script
   segmentation, glyph IDs/clusters/advances, Arabic/Devanagari fixtures.
 - [ ] Glyph-ID renderer path, line breaking and font fallback (`TEXT-3/TEXT-4`).
+- [x] Neutral accessibility model and tree builder; backend publication and
+  action dispatch remain (`A11Y-2`).
 
 ### Tooling
 

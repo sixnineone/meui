@@ -27,7 +27,7 @@ Legend:
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | pending | NOW + renderers | Device draws shaped glyphs, not runes |
 | TEXT-4 | i18n/RTL line breaking, locale formatting | pending | NOW | RTL layout and selection tests |
-| A11Y-1 | Richer semantics model and tests | pending | NOW | roles, states, values, actions, focus order |
+| A11Y-1 | Richer semantics model and tests | **done (model)** | NOW | roles, states, values, actions; focus order remains |
 | A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
 | IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
@@ -71,6 +71,8 @@ Legend:
 - `TEXT-1/TEXT-2` landed as `graphics/textshape`, with Arabic/Devanagari/bidi
   tests and Noto test fixtures. It is not wired into `graphics.Device` yet;
   `TEXT-3` is the glyph-ID renderer path and `TEXT-4` the layout/i18n work.
+- `A11Y-1` landed as the neutral node model plus `meui.AccessibilityTree`;
+  widget defaults, backend publication and action dispatch are still pending.
 
 ## Work that can start now
 

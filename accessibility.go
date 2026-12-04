@@ -1,0 +1,78 @@
+package meui
+
+import (
+	"strconv"
+
+	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
+)
+
+// AccessibilityTree flattens the widget tree into platform accessibility
+// nodes. It is deliberately backend-neutral: the Android/iOS/desktop bridges
+// decide how to publish the nodes to the OS.
+//
+// Stable IDs are derived from the traversal path, not pointer values, so a
+// screen-reader action can be routed back to the same node across frames.
+// Bounds are absolute window-local logical coordinates.
+func AccessibilityTree(root Widget) []platform.AccessibilityNode {
+	if root == nil {
+		return nil
+	}
+	var out []platform.AccessibilityNode
+	walkAccessibility(root, "0", &out)
+	return out
+}
+
+func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode) {
+	if w == nil {
+		return
+	}
+	if v, ok := w.(interface{ Visible() bool }); ok && !v.Visible() {
+		return
+	}
+
+	node := platform.AccessibilityNode{}
+	if p, ok := w.(interface {
+		AccessibilityNode() platform.AccessibilityNode
+	}); ok {
+		node = p.AccessibilityNode()
+	}
+	if node.ID == "" {
+		node.ID = "node-" + path
+	}
+	if node.Label == "" && node.Role == "" && node.Value == "" {
+		// A pure layout container with no semantic content is not announced;
+		// its children are still traversed below.
+		node.ID = ""
+	} else {
+		pt := graphics.NewPoint(0, 0)
+		if p, ok := w.(interface {
+			PointToRoot(x, y float32) graphics.Point
+		}); ok {
+			pt = p.PointToRoot(0, 0)
+		} else {
+			fr := w.FrameRect()
+			pt = graphics.NewPoint(fr.X, fr.Y)
+		}
+		fr := w.FrameRect()
+		node.Bounds = graphics.NewRect(pt.X, pt.Y, fr.Width, fr.Height)
+		if a, ok := w.(interface{ Enabled() bool }); ok && !a.Enabled() {
+			node.Disabled = true
+		}
+		if f, ok := w.(interface{ Focused() bool }); ok {
+			node.Focused = f.Focused()
+		}
+		if node.Clickable && len(node.Actions) == 0 {
+			node.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
+		}
+		*out = append(*out, node)
+	}
+
+	children := []Widget(nil)
+	if c, ok := w.(interface{ Children() []Widget }); ok {
+		children = c.Children()
+	}
+	for i, child := range children {
+		walkAccessibility(child, path+"."+strconv.Itoa(i), out)
+	}
+}

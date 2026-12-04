@@ -703,6 +703,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 - [`docs/architecture.md`](docs/architecture.md) — high-level stack and runtime-path diagrams
 - [`docs/parity-tasks.md`](docs/parity-tasks.md) — Flutter parity task board
 - [`docs/text-shaping.md`](docs/text-shaping.md) — shaping foundation and glyph-path plan
+- [`docs/accessibility.md`](docs/accessibility.md) — semantics model and bridge plan
 - [`docs/roadmap.md`](docs/roadmap.md) — done, in progress and next milestones
 - [`docs/performance.md`](docs/performance.md) — renderer parity with Flutter Impeller and the legacy Flutter engine
 - [`docs/rendering-platforms.md`](docs/rendering-platforms.md) — GL vs SDL3 GPU architecture and host status
