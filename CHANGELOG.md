@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.32] — 2026-12-04
+
+### Added
+- ContextMenu virtual accessibility items with enabled/checked state and
+  activation.
+
 ## [0.5.31] — 2026-12-04
 
 ### Added
