@@ -106,18 +106,24 @@ window and the status bar matches the window width at 1024 and 1440. Core tests
 cover focus modality, DPI scaling, horizontal scrolling, multi-select, copy,
 focus rings and enterprise semantics.
 
-## Remaining, in priority order
+## Final status
 
-1. Validate 2x on a real HiDPI display (policy in `dpi-policy.md`; unverified).
-2. ~~SplitView keyboard resizing and accessibility~~ (v0.5.48).
-   ~~StatusBar/ProgressBar/SpinBox semantics~~ (v0.5.49).
-   ~~ToolBar keyboard, virtual buttons and debug-print removal~~ (v0.5.51).
-3. DataTable density follows the theme metric (v0.5.50); Ctrl+C row copy
-   landed in v0.5.52; stable `DataRow.Key` selection landed in v0.5.53;
-   multi-select (Ctrl/Shift, Ctrl+A, multi-row copy) landed in v0.5.54.
-4. Imported enterprise kitchen sink: fullscreen works; overflow tab arrows are
-   themed buttons and tested to scroll (v0.5.56). The 1100×750 default exposes
-   the extra tabs through that scrolling affordance.
-5. ~~Focus-visible policy (keyboard-only rings)~~ (v0.5.53); tooltips on focus remain.
-6. Desktop interaction/golden tests at 1x/2x, 1024/1280/1440, and
-   keyboard-only paths.
+Completed through `meui` v0.5.57 and `meui-examples` v0.1.61:
+
+- DPI/theme scaling policy and regression tests.
+- Responsive admin/ops consoles and the enterprise kitchen sink at full
+  desktop width; the 1100×750 kitchen sink exposes extra tabs through the
+  themed overflow arrows.
+- Shell keyboard/focus and accessibility for MenuBar, NavigationRail, tabs,
+  DataTable, Tree, SplitView and ToolBar.
+- Keyboard-visible focus rings.
+- DataTable horizontal scroll, density, empty state, copy, multi-select and
+  stable row-key selection.
+- Desktop layout contracts at 1024/1280/1440 and theme/input tests at 1x/2x.
+
+One hardware-only item remains explicitly **unverified**: a real 2x display
+run. The policy and 1x/2x logic are in [`dpi-policy.md`](dpi-policy.md); it is
+not claimed as hardware-validated.
+
+Secondary polish still open: tooltips on keyboard focus, and a default
+enterprise window large enough that its overflow arrows are not needed.
