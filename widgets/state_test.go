@@ -39,3 +39,16 @@ func TestScrollAndCollapsibleState(t *testing.T) {
 		t.Fatal("collapsible restore failed")
 	}
 }
+
+func TestTableStateRoundTrip(t *testing.T) {
+	tab := NewTable()
+	tab.SelectedRows = map[int]bool{2: true}
+	tab.SelectedCol = 1
+	tab.ScrollOffset = 12
+	saved := tab.SaveState()
+	tab.SelectedRows = nil
+	tab.ScrollOffset = 0
+	if !tab.RestoreState(saved) || !tab.SelectedRows[2] || tab.SelectedCol != 1 || tab.ScrollOffset != 12 {
+		t.Fatalf("table restore = %#v/%d/%v", tab.SelectedRows, tab.SelectedCol, tab.ScrollOffset)
+	}
+}

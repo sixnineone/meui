@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.38] — 2026-12-04
+
+### Changed
+- TextArea snapshots now include selection and scroll.
+- Table snapshots now include selected rows/column and scroll.
+
 ## [0.5.37] — 2026-12-04
 
 ### Added

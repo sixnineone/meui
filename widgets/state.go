@@ -30,13 +30,17 @@ func (t *TextField) RestoreState(v any) bool {
 }
 
 type hotAreaState struct {
-	Value      string
-	CursorLine int
-	CursorCol  int
+	Value        string
+	CursorLine   int
+	CursorCol    int
+	SelectStart  int
+	SelectEnd    int
+	ScrollOffset float32
 }
 
 func (t *TextArea) SaveState() any {
-	return hotAreaState{Value: t.Value, CursorLine: t.CursorLine, CursorCol: t.CursorCol}
+	return hotAreaState{Value: t.Value, CursorLine: t.CursorLine, CursorCol: t.CursorCol,
+		SelectStart: t.SelectStart, SelectEnd: t.SelectEnd, ScrollOffset: t.ScrollOffset}
 }
 
 func (t *TextArea) RestoreState(v any) bool {
@@ -46,6 +50,8 @@ func (t *TextArea) RestoreState(v any) bool {
 	}
 	t.Value = s.Value
 	t.CursorLine, t.CursorCol = s.CursorLine, s.CursorCol
+	t.SelectStart, t.SelectEnd = s.SelectStart, s.SelectEnd
+	t.ScrollOffset = s.ScrollOffset
 	t.linesCache = nil
 	t.MarkForRedraw()
 	return true
@@ -144,5 +150,31 @@ func (c *Collapsible) RestoreState(v any) bool {
 	}
 	c.collapsed = st.Collapsed
 	c.MarkForRedraw()
+	return true
+}
+
+type tableState struct {
+	SelectedRows map[int]bool
+	SelectedCol  int
+	ScrollOffset float32
+}
+
+func (t *Table) SaveState() any {
+	rows := make(map[int]bool, len(t.SelectedRows))
+	for k, v := range t.SelectedRows {
+		rows[k] = v
+	}
+	return tableState{SelectedRows: rows, SelectedCol: t.SelectedCol, ScrollOffset: t.ScrollOffset}
+}
+
+func (t *Table) RestoreState(v any) bool {
+	s, ok := v.(tableState)
+	if !ok {
+		return false
+	}
+	t.SelectedRows = s.SelectedRows
+	t.SelectedCol = s.SelectedCol
+	t.ScrollOffset = s.ScrollOffset
+	t.MarkForRedraw()
 	return true
 }
