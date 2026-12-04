@@ -5,6 +5,14 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.12] — 2026-12-04
+
+### Added
+- App-level accessibility publication and action dispatch through the backend
+  `Accessibility` service.
+- Activate actions for Button/CheckBox/Switch and increment/decrement for
+  Slider.
+
 ## [0.5.11] — 2026-12-04
 
 ### Added

@@ -69,6 +69,7 @@ type stubApp struct {
 	ran      bool
 	quit     bool
 	posted   int
+	a11y     platform.Accessibility
 }
 
 func (a *stubApp) Run(setup func()) error { a.ran = true; return nil }
@@ -93,17 +94,22 @@ func (a *stubApp) Orientation() (platform.OrientationService, bool) {
 	return nil, false
 }
 func (a *stubApp) SecureStorage() (platform.SecureStorage, bool) { return nil, false }
-func (a *stubApp) Accessibility() (platform.Accessibility, bool) { return nil, false }
-func (a *stubApp) Audio() (platform.Audio, bool)                 { return nil, false }
-func (a *stubApp) Media() (platform.Media, bool)                 { return nil, false }
-func (a *stubApp) DeepLinks() (platform.DeepLinks, bool)         { return nil, false }
-func (a *stubApp) Screen() (platform.Screen, bool)               { return nil, false }
-func (a *stubApp) DeviceInfo() platform.DeviceInfo               { return platform.DeviceInfo{} }
-func (a *stubApp) Sensors() (platform.Sensors, bool)             { return nil, false }
-func (a *stubApp) Haptics() (platform.Haptics, bool)             { return nil, false }
-func (a *stubApp) Permissions() (platform.Permissions, bool)     { return nil, false }
-func (a *stubApp) Connectivity() (platform.Connectivity, bool)   { return nil, false }
-func (a *stubApp) Share() (platform.Share, bool)                 { return nil, false }
+func (a *stubApp) Accessibility() (platform.Accessibility, bool) {
+	if a.a11y != nil {
+		return a.a11y, true
+	}
+	return nil, false
+}
+func (a *stubApp) Audio() (platform.Audio, bool)               { return nil, false }
+func (a *stubApp) Media() (platform.Media, bool)               { return nil, false }
+func (a *stubApp) DeepLinks() (platform.DeepLinks, bool)       { return nil, false }
+func (a *stubApp) Screen() (platform.Screen, bool)             { return nil, false }
+func (a *stubApp) DeviceInfo() platform.DeviceInfo             { return platform.DeviceInfo{} }
+func (a *stubApp) Sensors() (platform.Sensors, bool)           { return nil, false }
+func (a *stubApp) Haptics() (platform.Haptics, bool)           { return nil, false }
+func (a *stubApp) Permissions() (platform.Permissions, bool)   { return nil, false }
+func (a *stubApp) Connectivity() (platform.Connectivity, bool) { return nil, false }
+func (a *stubApp) Share() (platform.Share, bool)               { return nil, false }
 func (a *stubApp) Notifications() (platform.Notifications, bool) {
 	return nil, false
 }

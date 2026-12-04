@@ -81,8 +81,9 @@ Legend:
   partial until layout consumes the shaped runs.
 - `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`,
   defaults for button/checkbox/switch/textfield/label/slider, and QML
-  `accessibility*` properties. Backend publication and action dispatch are
-  still pending.
+  `accessibility*` properties. `A11Y-2` is partial: App publishes the tree
+  through the backend `Accessibility` service and dispatches
+  activate/increment/decrement actions back to widgets.
 - `DEV-1` has a QML/asset preview reloader (`qmlpreview`); Go-state-preserving
   hot reload is `DEV-2`.
 

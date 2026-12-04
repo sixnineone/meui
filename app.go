@@ -1,6 +1,8 @@
 package meui
 
 import (
+	"time"
+
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
 )
@@ -40,6 +42,11 @@ type App struct {
 	opts        AppOptions
 	windows     []platform.Window
 	redrawRoots []*Window
+	windowRoots []*Window // parallel to windows; nil for rootless windows
+
+	lastAccessibility       time.Time
+	accessibilityStop       []func()
+	accessibilitySubscribed bool
 }
 
 // NewApp wires the facade to a platform backend.
@@ -126,7 +133,10 @@ func (a *App) AddWindow(root *Window, opts WindowOptions) (platform.Window, erro
 		root.SetContentOrigin(0, barH)
 		wnd.SetContent(root.AsPanel())
 		if ps, ok := wnd.(platform.PaintStateSetter); ok {
-			ps.SetPaintState(root.NeedsPaint, root.MarkPainted)
+			ps.SetPaintState(root.NeedsPaint, func() {
+				root.MarkPainted()
+				a.publishAccessibilityRoot(root, false)
+			})
 		}
 		wnd.SetSink(root)
 		wnd.ValidateLayout()
@@ -148,10 +158,82 @@ func (a *App) AddWindow(root *Window, opts WindowOptions) (platform.Window, erro
 	}
 
 	a.windows = append(a.windows, wnd)
+	a.windowRoots = append(a.windowRoots, root)
 	if root != nil {
 		a.redrawRoots = append(a.redrawRoots, root)
+		a.subscribeAccessibility(root)
+		a.publishAccessibilityRoot(root, true)
 	}
 	return wnd, nil
+}
+
+// PublishAccessibility replaces the backend's virtual accessibility tree for
+// every window whose screen reader is active. The paint path does this
+// automatically (throttled); this method is for hosts without a paint-state
+// backend and for tests.
+func (a *App) PublishAccessibility() {
+	for _, root := range a.windowRoots {
+		a.publishAccessibilityRoot(root, true)
+	}
+}
+
+func (a *App) publishAccessibilityRoot(root *Window, force bool) {
+	if a == nil || root == nil {
+		return
+	}
+	const interval = 100 * time.Millisecond
+	if !force && time.Since(a.lastAccessibility) < interval {
+		return
+	}
+	acc, ok := a.backend.Accessibility()
+	if !ok || acc == nil || !acc.Enabled() {
+		return
+	}
+	nodes, _ := AccessibilityTreeWithIndex(root)
+	_ = acc.SetNodes(nodes)
+	a.lastAccessibility = time.Now()
+}
+
+func (a *App) subscribeAccessibility(root *Window) {
+	if a == nil || root == nil || a.accessibilitySubscribed {
+		return
+	}
+	acc, ok := a.backend.Accessibility()
+	if !ok || acc == nil {
+		return
+	}
+	a.accessibilitySubscribed = true
+	stop := acc.OnAction(func(id string) {
+		if a.dispatchAccessibility(id, platform.AccessibilityActivate) {
+			a.PublishAccessibility()
+		}
+	})
+	if stop != nil {
+		a.accessibilityStop = append(a.accessibilityStop, stop)
+	}
+	if rich, ok := acc.(platform.AccessibilityActionHandler); ok {
+		stop := rich.OnAccessibilityAction(func(id string, action platform.AccessibilityAction) {
+			if a.dispatchAccessibility(id, action) {
+				a.PublishAccessibility()
+			}
+		})
+		if stop != nil {
+			a.accessibilityStop = append(a.accessibilityStop, stop)
+		}
+	}
+}
+
+// dispatchAccessibility routes to the first window's tree. Multi-window
+// screen-reader routing needs a backend-provided window identity; the neutral
+// backend interface has none yet.
+func (a *App) dispatchAccessibility(id string, action platform.AccessibilityAction) bool {
+	for _, root := range a.windowRoots {
+		if root == nil {
+			continue
+		}
+		return PerformAccessibilityAction(root, id, action)
+	}
+	return false
 }
 
 // Windows returns the windows opened through this app.
@@ -176,7 +258,13 @@ func (a *App) Run() error {
 }
 
 // Quit closes every window, which ends Run.
-func (a *App) Quit() { a.backend.Quit() }
+func (a *App) Quit() {
+	for _, stop := range a.accessibilityStop {
+		stop()
+	}
+	a.accessibilityStop = nil
+	a.backend.Quit()
+}
 
 // Backend returns the platform backend, for OS services such as the clipboard
 // and dialogs.

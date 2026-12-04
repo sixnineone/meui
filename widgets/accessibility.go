@@ -114,3 +114,63 @@ func boolState(v bool) int8 {
 	}
 	return -1
 }
+
+// PerformAccessibilityAction is the widget side of screen-reader input. It
+// mirrors the pointer/keyboard activation path closely enough that invisible
+// users get the same state changes.
+
+func (b *Button) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if b == nil || !b.Enabled() {
+		return false
+	}
+	if action != platform.AccessibilityActivate {
+		return false
+	}
+	if b.Checkable {
+		b.toggleToggled()
+	}
+	if b.OnClicked != nil {
+		b.OnClicked()
+	}
+	b.MarkForRedraw()
+	return true
+}
+
+func (c *CheckBox) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if c == nil || !c.Enabled() || action != platform.AccessibilityActivate {
+		return false
+	}
+	c.SetChecked(!c.Checked)
+	return true
+}
+
+func (s *Switch) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if s == nil || !s.Enabled() || action != platform.AccessibilityActivate {
+		return false
+	}
+	s.SetChecked(!s.Checked)
+	return true
+}
+
+func (s *Slider) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if s == nil || !s.Enabled() {
+		return false
+	}
+	step := s.StepSize
+	if step <= 0 {
+		step = (s.Maximum - s.Minimum) / 20
+	}
+	old := s.Value
+	switch action {
+	case platform.AccessibilityIncrement:
+		s.SetValue(s.Value + step)
+	case platform.AccessibilityDecrement:
+		s.SetValue(s.Value - step)
+	default:
+		return false
+	}
+	if s.Value != old && s.OnValueChanged != nil {
+		s.OnValueChanged(s.Value)
+	}
+	return s.Value != old
+}

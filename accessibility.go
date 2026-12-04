@@ -15,15 +15,42 @@ import (
 // screen-reader action can be routed back to the same node across frames.
 // Bounds are absolute window-local logical coordinates.
 func AccessibilityTree(root Widget) []platform.AccessibilityNode {
-	if root == nil {
-		return nil
-	}
-	var out []platform.AccessibilityNode
-	walkAccessibility(root, "0", &out)
-	return out
+	nodes, _ := AccessibilityTreeWithIndex(root)
+	return nodes
 }
 
-func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode) {
+// AccessibilityTreeWithIndex also returns the widget that produced each node,
+// so a backend action (activate, increment) can be routed back to it.
+func AccessibilityTreeWithIndex(root Widget) ([]platform.AccessibilityNode, map[string]Widget) {
+	if root == nil {
+		return nil, nil
+	}
+	var out []platform.AccessibilityNode
+	index := make(map[string]Widget)
+	walkAccessibility(root, "0", &out, index)
+	return out, index
+}
+
+// AccessibilityActionPerformer is the optional widget side of action dispatch.
+// Backends that report actions route the node ID back to the widget that
+// produced it; a widget that cannot perform the action returns false.
+type AccessibilityActionPerformer interface {
+	PerformAccessibilityAction(platform.AccessibilityAction) bool
+}
+
+// PerformAccessibilityAction finds the node's widget and asks it to perform
+// action. It is the backend-neutral half of screen-reader input.
+func PerformAccessibilityAction(root Widget, id string, action platform.AccessibilityAction) bool {
+	_, index := AccessibilityTreeWithIndex(root)
+	w := index[id]
+	if w == nil {
+		return false
+	}
+	p, ok := w.(AccessibilityActionPerformer)
+	return ok && p.PerformAccessibilityAction(action)
+}
+
+func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode, index map[string]Widget) {
 	if w == nil {
 		return
 	}
@@ -66,6 +93,7 @@ func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode)
 			node.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
 		}
 		*out = append(*out, node)
+		index[node.ID] = w
 	}
 
 	children := []Widget(nil)
@@ -73,6 +101,6 @@ func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode)
 		children = c.Children()
 	}
 	for i, child := range children {
-		walkAccessibility(child, path+"."+strconv.Itoa(i), out)
+		walkAccessibility(child, path+"."+strconv.Itoa(i), out, index)
 	}
 }
