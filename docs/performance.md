@@ -96,6 +96,13 @@ GL mode measures the toolkit paint section inside the real SDL/GL frame; clear,
 flush and swap are excluded. It still needs a Flutter comparison and a
 swapchain-inclusive measurement.
 
+### Idle-frame smoke
+
+A window with no dirty widgets and no animation was measured locally after the
+idle-frame gate landed: **2 paints in 500 ms** instead of roughly 30 at the
+60 Hz cap. An animation running for 500 ms kept painting for its duration and
+then stopped. This is a behavior smoke, not a benchmark.
+
 ## What has been measured
 
 Recorded runtime smoke results, not performance:
