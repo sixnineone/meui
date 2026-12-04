@@ -46,6 +46,21 @@ func PerformAccessibilityAction(root Widget, id string, action platform.Accessib
 	if w == nil {
 		return false
 	}
+	if action == platform.AccessibilityFocus {
+		// Screen-reader focus is generic: any focusable widget can be handed
+		// window focus without a widget-specific implementation.
+		if f, ok := w.(interface{ Focusable() bool }); ok && f.Focusable() {
+			if ww, ok := w.(interface{ Window() *Window }); ok {
+				if win := ww.Window(); win != nil {
+					win.SetFocusedChild(w)
+				}
+			}
+			if s, ok := w.(interface{ SetFocused(bool) *BaseWidget }); ok {
+				s.SetFocused(true)
+			}
+			return true
+		}
+	}
 	p, ok := w.(AccessibilityActionPerformer)
 	return ok && p.PerformAccessibilityAction(action)
 }
@@ -88,6 +103,12 @@ func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode,
 		}
 		if f, ok := w.(interface{ Focused() bool }); ok {
 			node.Focused = f.Focused()
+		}
+		if f, ok := w.(interface{ Focusable() bool }); ok {
+			node.Focusable = f.Focusable()
+		}
+		if t, ok := w.(interface{ TabIndex() int }); ok {
+			node.TabIndex = t.TabIndex()
 		}
 		if node.Clickable && len(node.Actions) == 0 {
 			node.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}

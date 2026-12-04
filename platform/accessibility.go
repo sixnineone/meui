@@ -28,13 +28,15 @@ type AccessibilityNode struct {
 	// State. These are additive to the original node shape; old backends can
 	// ignore them, new ones should expose them through the platform semantics
 	// API.
-	Value    string
-	Hint     string
-	Disabled bool
-	Focused  bool
-	Selected bool
-	Checked  int8 // -1 unchecked, 0 mixed/unknown, 1 checked
-	Expanded int8 // -1 collapsed, 0 unknown, 1 expanded
+	Value     string
+	Hint      string
+	Disabled  bool
+	Focused   bool
+	Focusable bool
+	TabIndex  int
+	Selected  bool
+	Checked   int8 // -1 unchecked, 0 mixed/unknown, 1 checked
+	Expanded  int8 // -1 collapsed, 0 unknown, 1 expanded
 
 	// Actions the node supports. An empty list means activation only when
 	// Clickable is true.

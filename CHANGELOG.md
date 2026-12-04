@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.22] — 2026-12-04
+
+### Added
+- Accessibility `Focusable`/`TabIndex` node metadata and a generic focus action
+  for any focusable widget.
+
 ## [0.5.21] — 2026-12-04
 
 ### Added
