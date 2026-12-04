@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.24] — 2026-12-04
+
+### Added
+- `Font.ForText` whole-string system-font fallback for mixed-script text.
+
 ## [0.5.23] — 2026-12-04
 
 ### Added

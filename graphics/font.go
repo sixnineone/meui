@@ -290,6 +290,7 @@ func (f *FontImpl) TextWidth(text string) float32 {
 	if f == nil {
 		return 0
 	}
+	f = f.ForText(text)
 	if ShouldShapeText(text) {
 		if w, ok := f.ShapedWidth(text); ok {
 			return w
@@ -336,6 +337,75 @@ func (f *FontImpl) TextWidth(text string) float32 {
 	return out
 }
 
+// ForText returns a Font that can draw every rune in text. The primary face is
+// used when it covers the string; otherwise the discovered system face is tried
+// as a whole-string fallback. Per-script face fallback would need a font map,
+// but this removes the tofu boxes a single-script font produced for mixed text.
+func (f *FontImpl) ForText(text string) Font {
+	if f == nil || f.face == nil || text == "" || faceCovers(f.face, text) {
+		return f
+	}
+	ensureSystemTTF()
+	fallback := fallbackFaceFor(text, f.face)
+	if fallback == nil {
+		return f
+	}
+	return (&FontDescriptor{
+		Family: "system", Size: f.size, Weight: f.weight, Spacing: f.spacing,
+		Slant: f.slant, Face: fallback,
+	}).Font()
+}
+
+var fallbackFaces sync.Map // path -> *truetype.Font
+
+// fallbackFaceFor finds a face that covers text without replacing the global
+// system font. LoadFontFace installs the requested face as systemTTF, so using
+// it directly for fallback would return the same font that just missed a glyph.
+func fallbackFaceFor(text string, primary *truetype.Font) *truetype.Font {
+	if sys := systemTTFFont(); sys != nil && sys != primary && faceCovers(sys, text) {
+		return sys
+	}
+	for _, info := range ListSystemFonts() {
+		if info.Path == "" {
+			continue
+		}
+		if v, ok := fallbackFaces.Load(info.Path); ok {
+			if face := v.(*truetype.Font); face != primary && faceCovers(face, text) {
+				return face
+			}
+			continue
+		}
+		data, err := os.ReadFile(info.Path)
+		if err != nil {
+			continue
+		}
+		face, err := loadTTFFromBytes(data)
+		if err != nil {
+			continue
+		}
+		fallbackFaces.Store(info.Path, face)
+		if face != primary && faceCovers(face, text) {
+			return face
+		}
+	}
+	return nil
+}
+
+func faceCovers(face *truetype.Font, text string) bool {
+	if face == nil {
+		return false
+	}
+	for _, r := range text {
+		if r == '\n' || r == '\r' || r == ' ' || r == '\t' {
+			continue
+		}
+		if face.Index(r) == 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // PositionedGlyph is one shaped glyph at a pen-relative x offset. Y is the
 // shaping offset from the baseline; callers add the baseline themselves.
 type PositionedGlyph struct {
@@ -347,6 +417,9 @@ type PositionedGlyph struct {
 // PositionedGlyphs lays a single line out in visual slots. It is the bridge
 // software and GPU renderers use so they all walk the same bidi order.
 func (f *FontImpl) PositionedGlyphs(text string) ([]PositionedGlyph, float32, bool) {
+	if f != nil {
+		f = f.ForText(text)
+	}
 	if f == nil || strings.ContainsRune(text, '\n') {
 		return nil, 0, false
 	}
@@ -379,6 +452,9 @@ func (f *FontImpl) PositionedGlyphs(text string) ([]PositionedGlyph, float32, bo
 // retained source. It is the measurement half of the shaped draw path, so
 // enabling MEUI_SHAPED_TEXT keeps label sizing and glyph placement agreeing.
 func (f *FontImpl) ShapedWidth(text string) (float32, bool) {
+	if f != nil {
+		f = f.ForText(text)
+	}
 	if f == nil || len(f.Source()) == 0 {
 		return 0, false
 	}
@@ -409,6 +485,9 @@ func (f *FontImpl) ShapedWidth(text string) (float32, bool) {
 // Mixed-direction runs are placed with the UAX #9 L2 visual order, so this is
 // not limited to all-LTR or all-RTL lines.
 func (f *FontImpl) ShapedCaretX(text string, byteOffset int) (float32, bool) {
+	if f != nil {
+		f = f.ForText(text)
+	}
 	if f == nil || byteOffset < 0 || byteOffset > len(text) || strings.ContainsRune(text, '\n') {
 		return 0, false
 	}
@@ -424,6 +503,9 @@ func (f *FontImpl) ShapedCaretX(text string, byteOffset int) (float32, bool) {
 // ShapedIndexAtX is the inverse of ShapedCaretX: the byte offset whose caret
 // is nearest x.
 func (f *FontImpl) ShapedIndexAtX(text string, x float32) (int, bool) {
+	if f != nil {
+		f = f.ForText(text)
+	}
 	if f == nil || strings.ContainsRune(text, '\n') {
 		return 0, false
 	}

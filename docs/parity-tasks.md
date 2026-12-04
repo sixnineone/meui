@@ -84,6 +84,7 @@ Legend:
   `TextWidth` and `ShapedCaretX`/`ShapedIndexAtX` drive TextField carets and
   selection bands; mixed-bidi measurement/caret use visual run order. Word
   wrapping uses shaped widths and breaks overlong tokens at rune boundaries.
+  `Font.ForText` swaps to a system fallback when the primary face lacks a rune.
 - `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`,
   defaults for button/checkbox/switch/textfield/label/slider, and QML
   `accessibility*` properties. `A11Y-2` is partial: App publishes the tree
