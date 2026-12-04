@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.52] — 2026-12-04
+
+### Added
+- DataTable Ctrl+C copies the selected row as tab-separated cells.
+
 ## [0.5.51] — 2026-12-04
 
 ### Added

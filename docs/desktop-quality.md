@@ -88,8 +88,8 @@ Tests: `TestFilterPreservesTheSelectedMember`,
 2. ~~SplitView keyboard resizing and accessibility~~ (v0.5.48).
    ~~StatusBar/ProgressBar/SpinBox semantics~~ (v0.5.49).
    ~~ToolBar keyboard, virtual buttons and debug-print removal~~ (v0.5.51).
-3. DataTable density now follows the theme metric (v0.5.50); multi-select/copy
-   and widget-level stable selection remain.
+3. DataTable density now follows the theme metric (v0.5.50); Ctrl+C row copy
+   landed in v0.5.52. Multi-select and widget-level stable selection remain.
 4. Finish or remove the imported enterprise kitchen sink as a client-facing
    demo: property panel, tab overflow, text-area clipping, icon assets.
 5. Focus-visible policy (keyboard-only rings) and tooltips on focus.

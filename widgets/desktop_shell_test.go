@@ -260,3 +260,19 @@ func TestToolBarKeyboardActivatesButton(t *testing.T) {
 		t.Fatalf("Enter activated %d times", clicked)
 	}
 }
+
+func TestDataTableCopiesSelectedRow(t *testing.T) {
+	old := platform.GlobalClipboard
+	platform.GlobalClipboard = &platform.Clipboard{}
+	defer func() { platform.GlobalClipboard = old }()
+	dt := NewDataTable()
+	dt.SetColumns([]DataColumn{{Label: "A"}, {Label: "B"}})
+	dt.SetRows([]DataRow{{Cells: []DataCell{{Text: "one"}, {Text: "two"}}}})
+	dt.SelectedRow = 0
+	if !dt.OnKeyDown(platform.KeyC, platform.ModCtrl) {
+		t.Fatal("Ctrl+C was not accepted")
+	}
+	if got := platform.GlobalClipboard.GetText(); got != "one\ttwo" {
+		t.Fatalf("clipboard = %q", got)
+	}
+}

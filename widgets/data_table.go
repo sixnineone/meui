@@ -1317,6 +1317,9 @@ func (dt *DataTable) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers)
 	if !dt.Enabled() || len(dt.Rows) == 0 {
 		return false
 	}
+	if keyCode == platform.KeyC && mod.ControlDown() {
+		return dt.CopySelectedRow()
+	}
 	switch keyCode {
 	case platform.KeyUp:
 		if dt.SelectedRow > 0 {
@@ -1402,6 +1405,21 @@ func (dt *DataTable) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers)
 		return true
 	}
 	return false
+}
+
+// CopySelectedRow puts the selected row on the clipboard as tab-separated
+// cells, the common spreadsheet/paste format for enterprise tables.
+func (dt *DataTable) CopySelectedRow() bool {
+	if dt == nil || dt.SelectedRow < 0 || dt.SelectedRow >= len(dt.Rows) {
+		return false
+	}
+	cells := dt.Rows[dt.SelectedRow].Cells
+	parts := make([]string, 0, len(cells))
+	for _, c := range cells {
+		parts = append(parts, c.Text)
+	}
+	platform.GlobalClipboard.SetText(strings.Join(parts, "\t"))
+	return true
 }
 
 func (dt *DataTable) Focusable() bool {
