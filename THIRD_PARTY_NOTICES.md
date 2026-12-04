@@ -11,6 +11,9 @@ MeUI is MIT-licensed. It bundles or depends on the following third-party work.
   are no longer the originals; the names and colour values are kept for identification.
 - **Icons** (`assets/icons/*.svg`) — original work, covered by this repository's MIT
   licence.
+- **Shaping test fonts** (`graphics/textshape/testdata/fonts/NotoSans*-Regular.ttf`)
+  — © the Noto Project Authors, SIL Open Font License 1.1; test fixtures only,
+  with the licence in that directory.
 
 ## Go module dependencies
 
@@ -18,6 +21,7 @@ MeUI is MIT-licensed. It bundles or depends on the following third-party work.
 |---|---|---|
 | github.com/ebitengine/purego | Apache-2.0 | `LICENSES/purego.txt` |
 | github.com/llgcode/draw2d | BSD-2-Clause | `LICENSES/draw2d.txt` |
+| github.com/go-text/typesetting | Unlicense OR BSD-3-Clause | `LICENSES/go-text-typesetting.txt` |
 | github.com/golang/freetype | FreeType Licence / GPL-2.0 (dual) | `LICENSES/freetype-go.txt` |
 | github.com/godbus/dbus/v5 | BSD-2-Clause | `LICENSES/godbus-dbus.txt` |
 | github.com/smacker/go-tree-sitter | MIT | `LICENSES/go-tree-sitter.txt` |

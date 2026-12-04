@@ -9,6 +9,7 @@ require (
 )
 
 require (
+	github.com/go-text/typesetting v0.3.5
 	github.com/llgcode/draw2d v0.0.0-20260213073409-1c39bbefe083
 	golang.org/x/image v0.41.0
 )

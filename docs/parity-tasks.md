@@ -23,8 +23,8 @@ Legend:
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-2 | Vsync + swapchain latency policy | pending | NOW (X11/GL) | swap interval configurable; no double-throttle |
 | FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
-| TEXT-1 | Shaping architecture + corpus | pending | NOW | Arabic/Devanagari/RTL/emoji fixtures with expected clusters |
-| TEXT-2 | Pure-Go shaping engine | pending | NOW | shape runs with clusters, advances, bidi; tests |
+| TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
+| TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | pending | NOW + renderers | Device draws shaped glyphs, not runes |
 | TEXT-4 | i18n/RTL line breaking, locale formatting | pending | NOW | RTL layout and selection tests |
 | A11Y-1 | Richer semantics model and tests | pending | NOW | roles, states, values, actions, focus order |
@@ -68,6 +68,9 @@ Legend:
   now, JSON contract ready for GL/SDL GPU and Flutter comparisons.
 - `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop. It is a
   floor, not a vsync replacement; `FRAME-2` covers swap interval and latency.
+- `TEXT-1/TEXT-2` landed as `graphics/textshape`, with Arabic/Devanagari/bidi
+  tests and Noto test fixtures. It is not wired into `graphics.Device` yet;
+  `TEXT-3` is the glyph-ID renderer path and `TEXT-4` the layout/i18n work.
 
 ## Work that can start now
 

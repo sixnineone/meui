@@ -47,6 +47,12 @@ and module changelogs.
 - [x] Android platform module, APK path, mobile shell and services.
 - [x] macOS dylib SDL loading and iOS main-handle SDL loading.
 
+### Text
+
+- [x] Pure-Go shaping foundation (`graphics/textshape`): bidi runs, script
+  segmentation, glyph IDs/clusters/advances, Arabic/Devanagari fixtures.
+- [ ] Glyph-ID renderer path, line breaking and font fallback (`TEXT-3/TEXT-4`).
+
 ### Tooling
 
 - [x] `meui-cli` project manager, asset bundling and APK build.
