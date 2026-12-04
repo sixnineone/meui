@@ -90,6 +90,7 @@ func NewSoftDevice(w, h int) *softDevice {
 	if h < 1 {
 		h = 1
 	}
+	SetShapedTextSupport(true)
 	d := &softDevice{
 		w:   float32(w),
 		h:   float32(h),
@@ -1103,6 +1104,9 @@ func (d *softDevice) useFace(f Font) {
 
 func (d *softDevice) drawString(text string, x, y float32, f Font, p *Paint) {
 	if text == "" {
+		return
+	}
+	if d.drawShapedString(text, x, y, f, p) {
 		return
 	}
 	// Font.Size is the requested CAP HEIGHT, and the rasterization em is larger

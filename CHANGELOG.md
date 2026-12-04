@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.19] — 2026-12-04
+
+### Added
+- Default shaped layout/drawing for complex scripts on backends that support
+  glyph runs (`SetShapedTextSupport`); Latin keeps the existing metrics.
+- Software glyph-ID rasterization and `MEUI_SHAPED_TEXT=1` now covers both
+  software and GL.
+- `PositionedGlyphs`, `NeedsShaping` and `ShouldShapeText` bridges.
+
 ## [0.5.18] — 2026-12-04
 
 ### Added

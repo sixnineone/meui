@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/golang/freetype/truetype"
 	"github.com/sixnineone/meui/graphics/enums/slant"
@@ -228,11 +229,68 @@ func (f *FontImpl) ShapedTextDir(text string, dir textshape.Direction) ([]textsh
 	return f.shaper.Shape(text, f.emPx(), dir)
 }
 
+var shapedTextSupport atomic.Bool
+
+// SetShapedTextSupport enables the default shaped path for backends that can
+// draw glyph IDs. It is additive with MEUI_SHAPED_TEXT=1; a backend without
+// glyph-run rendering leaves it false so layout and drawing stay rune-based.
+func SetShapedTextSupport(on bool) { shapedTextSupport.Store(on) }
+
+// ShapedTextEnabled reports whether shaped layout/drawing is active.
+func ShapedTextEnabled() bool {
+	return os.Getenv("MEUI_SHAPED_TEXT") == "1" || shapedTextSupport.Load()
+}
+
+// NeedsShaping reports whether text contains a non-ASCII rune. The default
+// gate keeps Latin metrics on the existing path while complex scripts use the
+// shaped engine; MEUI_SHAPED_TEXT=1 forces shaping for every string.
+func NeedsShaping(text string) bool {
+	for _, r := range text {
+		if isComplexScript(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// isComplexScript covers scripts whose rendering depends on joining, bidi or
+// reordering. Symbols and accented Latin stay on the rune path.
+func isComplexScript(r rune) bool {
+	switch {
+	case r >= 0x0590 && r <= 0x05FF, // Hebrew
+		r >= 0x0600 && r <= 0x06FF, // Arabic
+		r >= 0x0700 && r <= 0x074F, // Syriac
+		r >= 0x0750 && r <= 0x077F, // Arabic Supplement
+		r >= 0x0780 && r <= 0x07BF, // Thaana
+		r >= 0x07C0 && r <= 0x07FF, // NKo
+		r >= 0x0800 && r <= 0x083F, // Samaritan
+		r >= 0x0840 && r <= 0x085F, // Mandaic
+		r >= 0x08A0 && r <= 0x08FF, // Arabic Extended-A
+		r >= 0x0900 && r <= 0x0DFF, // Indic scripts
+		r >= 0x0E00 && r <= 0x0E7F, // Thai/Lao
+		r >= 0x0E80 && r <= 0x0EFF, // Lao
+		r >= 0x0F00 && r <= 0x0FFF, // Tibetan
+		r >= 0x1000 && r <= 0x109F, // Myanmar
+		r >= 0x1780 && r <= 0x17FF, // Khmer
+		r >= 0x1800 && r <= 0x18AF, // Mongolian
+		r >= 0x1A20 && r <= 0x1AAF, // Tai Tham
+		r >= 0x1AB0 && r <= 0x1AFF, // combining marks
+		r >= 0x1B00 && r <= 0x1B7F: // Balinese
+		return true
+	}
+	return false
+}
+
+// ShouldShapeText is the default draw/layout decision for a string.
+func ShouldShapeText(text string) bool {
+	return ShapedTextEnabled() && (os.Getenv("MEUI_SHAPED_TEXT") == "1" || NeedsShaping(text))
+}
+
 func (f *FontImpl) TextWidth(text string) float32 {
 	if f == nil {
 		return 0
 	}
-	if os.Getenv("MEUI_SHAPED_TEXT") == "1" {
+	if ShouldShapeText(text) {
 		if w, ok := f.ShapedWidth(text); ok {
 			return w
 		}
@@ -276,6 +334,45 @@ func (f *FontImpl) TextWidth(text string) float32 {
 		out++
 	}
 	return out
+}
+
+// PositionedGlyph is one shaped glyph at a pen-relative x offset. Y is the
+// shaping offset from the baseline; callers add the baseline themselves.
+type PositionedGlyph struct {
+	Glyph textshape.Glyph
+	X     float32
+	Y     float32
+}
+
+// PositionedGlyphs lays a single line out in visual slots. It is the bridge
+// software and GPU renderers use so they all walk the same bidi order.
+func (f *FontImpl) PositionedGlyphs(text string) ([]PositionedGlyph, float32, bool) {
+	if f == nil || strings.ContainsRune(text, '\n') {
+		return nil, 0, false
+	}
+	runs, err := f.ShapedText(text)
+	if err != nil || len(runs) == 0 {
+		return nil, 0, false
+	}
+	slots, total := shapedSlots(runs)
+	var out []PositionedGlyph
+	for _, slot := range slots {
+		run := slot.run
+		pen := slot.x
+		if run.Direction == textshape.RTL {
+			pen += run.Advance
+		}
+		for _, g := range run.Glyphs {
+			if run.Direction == textshape.RTL {
+				pen -= g.Advance
+			}
+			out = append(out, PositionedGlyph{Glyph: g, X: pen + g.XOffset, Y: g.YOffset})
+			if run.Direction != textshape.RTL {
+				pen += g.Advance
+			}
+		}
+	}
+	return out, total, true
 }
 
 // ShapedWidth returns the widest shaped line, or false when the font has no
