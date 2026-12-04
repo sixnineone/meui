@@ -38,9 +38,9 @@ nodes := meui.AccessibilityTree(root)
 
 - **No backend publishes the tree yet.** Android/iOS/desktop bridges still
   need to call `SetNodes` and translate actions.
-- **No automatic roles.** Widgets such as `Button`, `Label`, `TextField`,
-  `Tab` and `Slider` do not set roles/labels by default; callers must annotate
-  them until widget-level defaults land.
+- **Automatic roles are partial.** `Button`, `CheckBox`, `Switch`,
+  `TextField`, `Label` and `Slider` now supply default roles/labels/states.
+  `TabPanel`, tables, lists, menus and custom widgets still need annotations.
 - **No focus order model.** Tree order is paint order, not the screen-reader
   traversal order.
 - **No semantics actions.** `AccessibilityActionHandler` is defined, but no
@@ -51,7 +51,8 @@ nodes := meui.AccessibilityTree(root)
 
 ## Next steps
 
-1. Add widget defaults and QML properties for roles/labels.
+1. Extend widget defaults (tabs, tables, lists, menus) and add QML properties
+   for roles/labels.
 2. Publish the tree from the SDL/Android/iOS adapters.
 3. Route actions to a widget-level `AccessibilityAction` interface.
 4. Add traversal order and modal scoping.
