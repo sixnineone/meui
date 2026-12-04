@@ -45,6 +45,12 @@ by the old binary.
 This gives Flutter-like **state preservation across QML changes**, not general
 Go code hot swap. It should be documented as such; no native-Go claim is made.
 
+## State-store progress
+
+`meui.Stateful` now exists, with TextField, TextArea, ComboBox, ListView and
+TabPanel snapshots. `qmlpreview` restores those values across a scene reload by
+stable widget-tree path. Go behavior closures are still rebuilt from scratch.
+
 ## Status
 
 DEV-2 remains blocked in the native-binary sense. The state-store phase is the

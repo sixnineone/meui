@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.34] — 2026-12-04
+
+### Added
+- `meui.Stateful` and widget state snapshots for TextField, TextArea, ComboBox,
+  ListView and TabPanel.
+
 ## [0.5.33] — 2026-12-04
 
 ### Changed
