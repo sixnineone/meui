@@ -47,8 +47,8 @@ Go code hot swap. It should be documented as such; no native-Go claim is made.
 
 ## State-store progress
 
-`meui.Stateful` now exists, with TextField, TextArea, ComboBox, ListView and
-TabPanel snapshots. `qmlpreview` restores those values across a scene reload by
+`meui.Stateful` now exists, with TextField, TextArea, ComboBox, ListView,
+TabPanel, ScrollPane and Collapsible snapshots. `qmlpreview` restores those values across a scene reload by
 stable widget-tree path; tests restore a TextField across two built trees.
 Go behavior closures are still rebuilt from scratch.
 

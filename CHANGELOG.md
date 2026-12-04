@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.35] — 2026-12-04
+
+### Added
+- ScrollPane and Collapsible state snapshots for QML reload.
+
 ## [0.5.34] — 2026-12-04
 
 ### Added

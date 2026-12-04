@@ -100,3 +100,49 @@ func (t *TabPanel) RestoreState(v any) bool {
 	t.SetActiveTab(s.ActiveTab)
 	return true
 }
+
+type scrollPaneState struct {
+	V, H float32
+}
+
+func (s *ScrollPane) SaveState() any {
+	st := scrollPaneState{}
+	if s.VScroll != nil {
+		st.V = s.VScroll.Value
+	}
+	if s.HScroll != nil {
+		st.H = s.HScroll.Value
+	}
+	return st
+}
+
+func (s *ScrollPane) RestoreState(v any) bool {
+	st, ok := v.(scrollPaneState)
+	if !ok {
+		return false
+	}
+	if s.VScroll != nil {
+		s.VScroll.Value = st.V
+	}
+	if s.HScroll != nil {
+		s.HScroll.Value = st.H
+	}
+	s.MarkForRedraw()
+	return true
+}
+
+type collapsibleState struct {
+	Collapsed bool
+}
+
+func (c *Collapsible) SaveState() any { return collapsibleState{Collapsed: c.collapsed} }
+
+func (c *Collapsible) RestoreState(v any) bool {
+	st, ok := v.(collapsibleState)
+	if !ok {
+		return false
+	}
+	c.collapsed = st.Collapsed
+	c.MarkForRedraw()
+	return true
+}
