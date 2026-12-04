@@ -87,7 +87,9 @@ What is already parity-oriented in the implementation:
 
 Known gaps against Impeller: no tessellation pipeline, no impeller-style
 glyph/shape caching beyond the atlas/SDF batches, and no recorded frame-time
-comparison on identical scenes. The benchmark plan and milestone live in
+comparison on identical scenes. The first harness now exists in
+[`meui-examples/cmd/tools/bench`](https://github.com/sixnineone/meui-examples/tree/main/cmd/tools/bench);
+the full benchmark plan and milestone live in
 [`docs/performance.md`](docs/performance.md) and [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Quick start
