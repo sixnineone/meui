@@ -308,9 +308,9 @@ func (f *FontImpl) ShapedWidth(text string) (float32, bool) {
 	return widest, true
 }
 
-// ShapedCaretX returns the x offset of the caret before byteOffset in text. It
-// supports the simple single-direction case used by a text field; mixed bidi
-// returns false so callers keep the rune path.
+// ShapedCaretX returns the x offset of the caret before byteOffset in text.
+// Mixed-direction runs are placed with the UAX #9 L2 visual order, so this is
+// not limited to all-LTR or all-RTL lines.
 func (f *FontImpl) ShapedCaretX(text string, byteOffset int) (float32, bool) {
 	if f == nil || byteOffset < 0 || byteOffset > len(text) || strings.ContainsRune(text, '\n') {
 		return 0, false
@@ -319,31 +319,13 @@ func (f *FontImpl) ShapedCaretX(text string, byteOffset int) (float32, bool) {
 	if err != nil || len(runs) == 0 {
 		return 0, false
 	}
-	dir := runs[0].Direction
-	for _, run := range runs {
-		if run.Direction != dir {
-			return 0, false
-		}
-	}
+	slots, total := shapedSlots(runs)
 	runeIdx := utf8.RuneCountInString(text[:byteOffset])
-	total := float32(0)
-	before := float32(0)
-	for _, run := range runs {
-		for _, g := range run.Glyphs {
-			total += g.Advance
-			if g.Cluster < runeIdx {
-				before += g.Advance
-			}
-		}
-	}
-	if dir == textshape.RTL {
-		return total - before, true
-	}
-	return before, true
+	return shapedCaretAt(slots, runeIdx, utf8.RuneCountInString(text), total), true
 }
 
 // ShapedIndexAtX is the inverse of ShapedCaretX: the byte offset whose caret
-// is nearest x. It returns false for mixed-direction or missing-font cases.
+// is nearest x.
 func (f *FontImpl) ShapedIndexAtX(text string, x float32) (int, bool) {
 	if f == nil || strings.ContainsRune(text, '\n') {
 		return 0, false
@@ -352,14 +334,8 @@ func (f *FontImpl) ShapedIndexAtX(text string, x float32) (int, bool) {
 	if err != nil || len(runs) == 0 {
 		return 0, false
 	}
-	dir := runs[0].Direction
-	for _, run := range runs {
-		if run.Direction != dir {
-			return 0, false
-		}
-	}
-	// Candidate caret x for every rune boundary. Small text fields make this
-	// cheaper than a second shaping pass per query.
+	slots, total := shapedSlots(runs)
+	runeCount := utf8.RuneCountInString(text)
 	type stop struct {
 		byteOff int
 		x       float32
@@ -367,10 +343,10 @@ func (f *FontImpl) ShapedIndexAtX(text string, x float32) (int, bool) {
 	var stops []stop
 	i := 0
 	for byteOff := range text {
-		stops = append(stops, stop{byteOff, f.caretAtRune(text, runs, i, dir)})
+		stops = append(stops, stop{byteOff, shapedCaretAt(slots, i, runeCount, total)})
 		i++
 	}
-	stops = append(stops, stop{len(text), f.caretAtRune(text, runs, i, dir)})
+	stops = append(stops, stop{len(text), shapedCaretAt(slots, i, runeCount, total)})
 	best := stops[0]
 	bestDelta := shapeAbs(stops[0].x - x)
 	for _, s := range stops[1:] {
@@ -381,20 +357,45 @@ func (f *FontImpl) ShapedIndexAtX(text string, x float32) (int, bool) {
 	return best.byteOff, true
 }
 
-func (f *FontImpl) caretAtRune(text string, runs []textshape.Run, runeIdx int, dir textshape.Direction) float32 {
-	total, before := float32(0), float32(0)
-	for _, run := range runs {
+type shapedSlot struct {
+	run textshape.Run
+	x   float32
+}
+
+func shapedSlots(runs []textshape.Run) ([]shapedSlot, float32) {
+	visual := textshape.VisualRuns(runs)
+	slots := make([]shapedSlot, 0, len(visual))
+	cursor := float32(0)
+	for _, run := range visual {
+		slots = append(slots, shapedSlot{run: run, x: cursor})
+		cursor += run.Advance
+	}
+	return slots, cursor
+}
+
+func shapedCaretAt(slots []shapedSlot, runeIdx, runeCount int, total float32) float32 {
+	for _, slot := range slots {
+		run := slot.run
+		if runeIdx < run.Start || runeIdx > run.End {
+			continue
+		}
+		// A boundary shared by two runs belongs to the next run; only the
+		// final boundary belongs to the last run's end.
+		if runeIdx == run.End && run.End != runeCount {
+			continue
+		}
+		before := float32(0)
 		for _, g := range run.Glyphs {
-			total += g.Advance
 			if g.Cluster < runeIdx {
 				before += g.Advance
 			}
 		}
+		if run.Direction == textshape.RTL {
+			return slot.x + run.Advance - before
+		}
+		return slot.x + before
 	}
-	if dir == textshape.RTL {
-		return total - before
-	}
-	return before
+	return total
 }
 
 func shapeAbs(v float32) float32 {

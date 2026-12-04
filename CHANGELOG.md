@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.18] — 2026-12-04
+
+### Added
+- `textshape.VisualRuns` (UAX #9 L2 visual order), shared by the renderer and
+  shaped caret mapping.
+- Mixed-direction shaped caret placement and hit testing.
+
 ## [0.5.17] — 2026-12-04
 
 ### Changed
