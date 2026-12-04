@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.46] — 2026-12-04
+
+### Fixed
+- DataTable clamps horizontal/vertical offsets immediately after viewport
+  extents change, so a resize cannot paint one frame at a stale offset.
+
 ## [0.5.45] — 2026-12-04
 
 ### Added

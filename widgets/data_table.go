@@ -665,6 +665,7 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		totalW += w
 	}
 	dt.host.SetExtents(totalW, totalH, rect.Width, viewH)
+	dt.ScrollOffsetX, dt.ScrollOffset = dt.host.Offsets()
 	hasScrollbar := dt.host.VisibleV()
 	hasH := dt.host.VisibleH()
 	clipW := rect.Width

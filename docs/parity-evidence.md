@@ -13,14 +13,14 @@ engine artifacts in this environment.
 
 | Module | Version |
 |---|---|
-| `meui` | v0.5.41 |
+| `meui` | v0.5.46 |
 | `meui-sdl` | v0.1.6 |
 | `meui-render` | v0.2.7 |
 | `meui-render-gl` | v0.3.15 |
 | `meui-gl` | v0.5.19 |
 | `meui-render-sdlgpu` | v0.2.7 |
 | `meui-cli` | v0.1.22 |
-| `meui-examples` | v0.1.48 |
+| `meui-examples` | v0.1.52 |
 | `meui-android` | v0.1.14 |
 | `meui-ios` | v0.1.3 |
 | `meui-mobile` | v0.4.4 |
