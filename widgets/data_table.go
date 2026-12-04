@@ -43,6 +43,9 @@ type DataCell struct {
 
 type DataRow struct {
 	Cells []DataCell
+	// Key is an optional stable identity. SetRows restores the selected row by
+	// Key when the same key survives a filter/sort, instead of resetting to -1.
+	Key string
 }
 
 type CellUpdate struct {
@@ -101,6 +104,9 @@ type DataTable struct {
 	EmptyText string
 
 	SelectedRow int
+	// SelectedKey is the DataRow.Key of the selected row, when the caller
+	// supplies keys. SetRows uses it to preserve selection across a rebuild.
+	SelectedKey string
 	HoveredRow  int
 
 	OnCellSelected      func(row, col int)
@@ -261,11 +267,25 @@ func (dt *DataTable) columnDisplay(logical int) int {
 }
 
 func (dt *DataTable) SetRows(rows []DataRow) {
+	selectedKey := dt.SelectedKey
+	if dt.SelectedRow >= 0 && dt.SelectedRow < len(dt.Rows) {
+		selectedKey = dt.Rows[dt.SelectedRow].Key
+	}
 	dt.Rows = rows
 	dt.SelectedRow = -1
+	dt.SelectedKey = ""
 	dt.HoveredRow = -1
 	dt.ScrollOffset = 0
 	dt.ScrollOffsetX = 0
+	if selectedKey != "" {
+		for i := range rows {
+			if rows[i].Key == selectedKey {
+				dt.SelectedRow = i
+				dt.SelectedKey = selectedKey
+				break
+			}
+		}
+	}
 	dt.MarkForRedraw()
 }
 
@@ -350,6 +370,7 @@ func (dt *DataTable) UpdateCells(updates []CellUpdate) {
 func (dt *DataTable) Clear() {
 	dt.Rows = nil
 	dt.SelectedRow = -1
+	dt.SelectedKey = ""
 	dt.HoveredRow = -1
 	dt.ScrollOffset = 0
 	dt.ScrollOffsetX = 0
@@ -363,6 +384,7 @@ func (dt *DataTable) RemoveRow(idx int) {
 	dt.Rows = append(dt.Rows[:idx], dt.Rows[idx+1:]...)
 	if dt.SelectedRow == idx {
 		dt.SelectedRow = -1
+		dt.SelectedKey = ""
 	} else if dt.SelectedRow > idx {
 		dt.SelectedRow--
 	}

@@ -91,7 +91,7 @@ func DrawFocusRing(c *graphics.Canvas, r graphics.Rect, radius float32) {
 // error state uses its error ink: the accent ring drawn on top of a red border read as
 // "focused, fine" when the point was "this value is wrong".
 func DrawFocusRingInk(c *graphics.Canvas, r graphics.Rect, radius float32, ink graphics.Color) {
-	if c == nil || theme.DefaultTheme == nil {
+	if c == nil || theme.DefaultTheme == nil || !KeyboardFocusVisible() {
 		return
 	}
 	ringInk := ink

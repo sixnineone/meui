@@ -260,3 +260,18 @@ func TestDataTableHorizontalScrollsFixedColumns(t *testing.T) {
 		t.Fatalf("first column still at 0 after %v offset", dt.ScrollOffsetX)
 	}
 }
+
+func TestDataTableRestoresSelectionByRowKey(t *testing.T) {
+	dt := NewDataTable()
+	dt.SetColumns([]DataColumn{{Label: "Name", Width: 100}})
+	dt.SetRows([]DataRow{{Key: "a", Cells: []DataCell{{Text: "A"}}}, {Key: "b", Cells: []DataCell{{Text: "B"}}}})
+	dt.SelectedRow = 1
+	dt.SetRows([]DataRow{{Key: "b", Cells: []DataCell{{Text: "B"}}}, {Key: "c", Cells: []DataCell{{Text: "C"}}}})
+	if dt.SelectedRow != 0 || dt.SelectedKey != "b" {
+		t.Fatalf("restored row=%d key=%q", dt.SelectedRow, dt.SelectedKey)
+	}
+	dt.SetRows([]DataRow{{Key: "c", Cells: []DataCell{{Text: "C"}}}})
+	if dt.SelectedRow != -1 || dt.SelectedKey != "" {
+		t.Fatalf("removed selection row=%d key=%q", dt.SelectedRow, dt.SelectedKey)
+	}
+}

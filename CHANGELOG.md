@@ -5,6 +5,14 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.53] — 2026-12-04
+
+### Added
+- Focus rings are keyboard-visible only: a mouse press marks the focus
+  modality as pointer, a key press marks it as keyboard.
+- DataTable `DataRow.Key` / `SelectedKey` preserve selection across `SetRows`
+  rebuilds when the same key survives a filter or sort.
+
 ## [0.5.52] — 2026-12-04
 
 ### Added

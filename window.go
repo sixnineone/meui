@@ -360,6 +360,7 @@ func (w *Window) handleMouseWheel(x, y float32, dx, dy float32) bool {
 }
 
 func (w *Window) handleMouseDown(x, y float32, button int) bool {
+	SetKeyboardFocusVisible(false)
 	// Window-level notification, delivered for every press regardless of which
 	// widget consumes it. SetOnMouseDown stored this handler but nothing ever
 	// called it, so the public hook was dead: a caller wiring it saw no presses
@@ -530,6 +531,7 @@ func isModifierKey(k platform.KeyCode) bool {
 }
 
 func (w *Window) handleKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bool {
+	SetKeyboardFocusVisible(true)
 	// ESCAPE IS THE WINDOW'S, BEFORE ANYTHING ELSE SEES IT. A UI framework has one universal "back" key:
 	// it cancels a drag in progress, dismisses a context menu, dismisses the topmost DIALOG, closes any
 	// other popup, and only then reaches a widget — and several widgets also handle Escape themselves (a
