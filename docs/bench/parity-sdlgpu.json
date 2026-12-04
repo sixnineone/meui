@@ -1,0 +1,25 @@
+{
+  "mode": "sdlgpu",
+  "results": [
+    {
+      "scene": "examples/parity/parity.qml",
+      "backend": "sdlgpu",
+      "width": 1280,
+      "height": 900,
+      "warmup": 30,
+      "frames": 120,
+      "paint": {
+        "mean_ms": 16.92918765,
+        "p50_ms": 16.270282,
+        "p95_ms": 27.903033,
+        "p99_ms": 29.007271,
+        "min_ms": 9.13206,
+        "max_ms": 47.799709
+      },
+      "alloc_bytes_per_frame": 0,
+      "alloc_objects_per_frame": 0,
+      "go_version": "go1.27.4",
+      "build_version": "github.com/sixnineone/meui-examples"
+    }
+  ]
+}

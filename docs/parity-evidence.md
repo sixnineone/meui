@@ -28,16 +28,16 @@ Linux, 1280×900, same release machine, benchmark harness
 
 | Path | p50 | p95 | Notes |
 |---|---:|---:|---|
-| Software paint | 48.8 ms | 58.0 ms | 9.48 MB/frame |
-| GL paint | 19.0 ms | 32.5 ms | paint only |
-| SDL GPU full frame | 14.1 ms | 30.7 ms | clear + paint + present; **not** paint-only |
+| Software paint | 65.9 ms | 92.9 ms | 9.48 MB/frame; second run 58.3/68.0 |
+| GL paint | 24.2 ms | 33.6 ms | paint only; 0 alloc |
+| SDL GPU full frame | 16.3 ms | 27.9 ms | clear + paint + present; **not** paint-only |
 
 Idle-frame gate:
 
 - idle: **2 paints / 500 ms**
 - animation: **33 paints / 500 ms**
 
-These are MeUI numbers. There is **no measured Flutter Impeller or legacy
+Raw JSON files are in [`docs/bench/`](bench/). These are MeUI numbers. There is **no measured Flutter Impeller or legacy
 Flutter/Skia row** because no pinned Flutter SDK/engine artifacts could be
 obtained here.
 

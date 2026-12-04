@@ -63,17 +63,21 @@ precompilation on the GL path (GLSL is still driver-compiled at startup).
 Command:
 
 ```sh
-go run ./cmd/tools/bench -scene examples/parity/parity.qml -frames 60 -warmup 10
+go run ./cmd/tools/bench -scene examples/parity/parity.qml -frames 120 -warmup 30
 ```
 
 Environment: Linux x86_64, Go 1.27.4, software device, 1280×900. Result:
 
 | metric | value |
 |---|---|
-| paint p50 | 48.8 ms |
-| paint p95 | 58.0 ms |
-| paint p99 | 58.2 ms |
+| paint p50 | 65.9 ms |
+| paint p95 | 92.9 ms |
+| paint p99 | 113.0 ms |
 | allocations | 9.48 MB/frame |
+
+Raw JSON: [`bench/parity-software.json`](bench/parity-software.json). A second
+run of the same scene measured p50 58.3 ms / p95 68.0 ms, so run-to-run variance
+on this desktop is material; compare trend lines, not single millisecond values.
 
 This is the deterministic software rasterizer, not the GPU path and not a
 Flutter comparison. It is recorded to make regressions visible and to give the
@@ -82,19 +86,32 @@ GL/SDL GPU modes a reference point.
 Local GL paint baseline (Linux X11, Mesa GL context, not CI):
 
 ```sh
-go run ./cmd/tools/bench -backend gl -scene examples/parity/parity.qml -frames 20 -w 1280 -h 900
+go run ./cmd/tools/bench -backend gl -scene examples/parity/parity.qml -frames 120 -w 1280 -h 900
 ```
 
 | metric | value |
 |---|---|
-| paint p50 | 19.0 ms |
-| paint p95 | 32.5 ms |
-| paint p99 | 32.5 ms |
-| allocations | not measured in GL mode yet |
+| paint p50 | 24.2 ms |
+| paint p95 | 33.6 ms |
+| paint p99 | 38.5 ms |
+| allocations | 0 B/frame |
+
+Raw JSON: [`bench/parity-gl.json`](bench/parity-gl.json).
+
+SDL GPU full-frame baseline (clear + paint + present), same scene:
+
+| metric | value |
+|---|---|
+| full frame p50 | 16.3 ms |
+| full frame p95 | 27.9 ms |
+| full frame p99 | 29.0 ms |
+| allocations | 0 B/frame |
+
+Raw JSON: [`bench/parity-sdlgpu.json`](bench/parity-sdlgpu.json).
 
 GL mode measures the toolkit paint section inside the real SDL/GL frame; clear,
-flush and swap are excluded. It still needs a Flutter comparison and a
-swapchain-inclusive measurement.
+flush and swap are excluded. SDL GPU mode includes them, so its row is **not**
+paint-only and is not directly comparable to the software/GL rows.
 
 ### Idle-frame smoke
 

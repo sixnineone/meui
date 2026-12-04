@@ -1,0 +1,25 @@
+{
+  "mode": "software",
+  "results": [
+    {
+      "scene": "examples/parity/parity.qml",
+      "backend": "software",
+      "width": 1280,
+      "height": 900,
+      "warmup": 30,
+      "frames": 120,
+      "paint": {
+        "mean_ms": 68.20076030833334,
+        "p50_ms": 65.88392,
+        "p95_ms": 92.87128,
+        "p99_ms": 112.951622,
+        "min_ms": 52.513911,
+        "max_ms": 120.345387
+      },
+      "alloc_bytes_per_frame": 9477587.8,
+      "alloc_objects_per_frame": 596.6083333333333,
+      "go_version": "go1.27.4",
+      "build_version": "github.com/sixnineone/meui-examples"
+    }
+  ]
+}
