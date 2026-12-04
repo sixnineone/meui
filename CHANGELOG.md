@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.39] — 2026-12-04
+
+### Added
+- TabStrip virtual tab semantics and activation.
+
 ## [0.5.38] — 2026-12-04
 
 ### Changed
