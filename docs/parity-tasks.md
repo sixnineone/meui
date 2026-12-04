@@ -50,7 +50,7 @@ Legend:
 | RENDER-4 | Rotation/offscreen/partial-repaint paths | pending | NOW | rotation-aware presentation, damage tracking |
 | GESTURE-1 | Gesture arena and platform scroll physics | pending | NOW | disambiguation, fling, overscroll, trackpad, stylus |
 | STATE-1 | State restoration and lifecycle | pending | NOW | process death, deep-link cold start, multi-window |
-| A11Y-3 | Semantics tests across widgets | **partial**: controls + virtual tabs | NOW | no unlabeled interactive control |
+| A11Y-3 | Semantics tests across widgets | **partial**: controls, virtual tabs/list rows | NOW | tables/menus; platform validation |
 | TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
 | TEST-2 | Leak/soak/performance regression CI | pending | NOW | 1-hour soak and p95 budgets |
 

@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.30] — 2026-12-04
+
+### Added
+- ListView virtual accessibility rows with selection and activation.
+
 ## [0.5.29] — 2026-12-04
 
 ### Added
