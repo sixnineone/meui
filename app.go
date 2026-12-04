@@ -36,9 +36,10 @@ type WindowOptions struct {
 // only platform.App, so the backend (SDL3 today) is chosen at the composition
 // root and never named here.
 type App struct {
-	backend platform.App
-	opts    AppOptions
-	windows []platform.Window
+	backend     platform.App
+	opts        AppOptions
+	windows     []platform.Window
+	redrawRoots []*Window
 }
 
 // NewApp wires the facade to a platform backend.
@@ -124,6 +125,9 @@ func (a *App) AddWindow(root *Window, opts WindowOptions) (platform.Window, erro
 		wnd.SetContentRect(graphics.Rect{X: 0, Y: 0, Width: float32(w), Height: float32(h) - barH})
 		root.SetContentOrigin(0, barH)
 		wnd.SetContent(root.AsPanel())
+		if ps, ok := wnd.(platform.PaintStateSetter); ok {
+			ps.SetPaintState(root.NeedsPaint, root.MarkPainted)
+		}
 		wnd.SetSink(root)
 		wnd.ValidateLayout()
 	}
@@ -144,6 +148,9 @@ func (a *App) AddWindow(root *Window, opts WindowOptions) (platform.Window, erro
 	}
 
 	a.windows = append(a.windows, wnd)
+	if root != nil {
+		a.redrawRoots = append(a.redrawRoots, root)
+	}
 	return wnd, nil
 }
 
@@ -154,7 +161,19 @@ func (a *App) Windows() []platform.Window { return a.windows }
 func (a *App) PostTask(fn func()) { a.backend.PostTask(fn) }
 
 // Run starts the event loop and returns when the last window closes.
-func (a *App) Run() error { return a.backend.Run(nil) }
+func (a *App) Run() error {
+	// Animations request one more frame from inside Value(); the request marks
+	// every app window dirty so the idle-frame gate does not freeze them.
+	SetAnimationFrameRequester(func() {
+		for _, w := range a.redrawRoots {
+			if w != nil {
+				w.MarkForRedraw()
+			}
+		}
+	})
+	defer SetAnimationFrameRequester(nil)
+	return a.backend.Run(nil)
+}
 
 // Quit closes every window, which ends Run.
 func (a *App) Quit() { a.backend.Quit() }

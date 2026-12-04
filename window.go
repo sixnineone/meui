@@ -139,6 +139,7 @@ func NewWindow() *Window {
 	w.LayerManager.owner = w
 	w.Drag = NewDragManager(w)
 	w.renderHasHappend = false
+	w.needsRedraw = true         // first frame must paint even though nothing changed yet
 	w.panelToExpose = NewPanel() // Store reference for MarkForRedraw propagation
 	w.panelToExpose.SetFocusable(true)
 	frame := w.FrameRect()

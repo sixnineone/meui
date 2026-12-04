@@ -1,6 +1,6 @@
 # MeUI roadmap
 
-Status: 2026-12-04. Current core release: **v0.5.8**.
+Status: 2026-12-04. Current core release: **v0.5.9**.
 
 This is the authoritative done/next list. Historical release notes remain in
 [`PUBLISH.md`](https://github.com/sixnineone/meui/blob/main/publish/PUBLISH.md)
@@ -59,6 +59,8 @@ and module changelogs.
 
 - [x] QML/asset preview reload (`qmlpreview`), debounced polling of the scene
   and `resources/`.
+- [x] Idle-frame gate: skip clear/draw/swap while nothing is dirty; animations
+  and captures force a frame.
 - [ ] Go-state-preserving hot reload (`DEV-2`) and an in-window inspector.
 
 ### Tooling

@@ -1,6 +1,7 @@
 package meui
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/sixnineone/meui/graphics"
@@ -14,11 +15,39 @@ import (
 //
 // Zero value is usable: Value() returns 0 until the first Set.
 type Animation struct {
-	from, to float32
-	start    time.Time
-	dur      time.Duration
-	easing   theme.Easing
-	active   bool
+	from, to   float32
+	start      time.Time
+	dur        time.Duration
+	easing     theme.Easing
+	active     bool
+	registered bool
+}
+
+// activeAnimations counts animations that still need frames. The window paint
+// gate consults it so idle windows can skip painting without freezing a
+// transition.
+var activeAnimations atomic.Int64
+
+// animationFrameRequester is installed by meui.App. A running animation calls
+// it during Value() so the window schedules another frame; when the animation
+// settles the requests stop. This avoids a global "animations active" counter
+// that could leak when a widget is disposed mid-transition.
+var animationFrameRequester atomic.Value // func()
+
+// SetAnimationFrameRequester installs the callback used to request one more
+// frame while an animation is running. Passing nil disables the request.
+func SetAnimationFrameRequester(fn func()) {
+	if fn == nil {
+		animationFrameRequester.Store(func() {})
+		return
+	}
+	animationFrameRequester.Store(fn)
+}
+
+func requestAnimationFrame() {
+	if fn, ok := animationFrameRequester.Load().(func()); ok && fn != nil {
+		fn()
+	}
 }
 
 // Set starts a transition toward target using timing. Idempotent:
@@ -35,7 +64,9 @@ func (a *Animation) Set(target float32, timing theme.Timing) {
 	a.easing = timing.Easing
 	a.start = time.Now()
 	a.active = a.dur > 0 && cur != target
-	if !a.active {
+	if a.active {
+		requestAnimationFrame()
+	} else {
 		a.from = target
 	}
 }
@@ -51,6 +82,7 @@ func (a *Animation) Value() float32 {
 		a.from = a.to
 		return a.to
 	}
+	requestAnimationFrame()
 	t := float32(el) / float32(a.dur)
 	return a.from + (a.to-a.from)*Ease(a.easing, t)
 }

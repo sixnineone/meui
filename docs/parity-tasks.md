@@ -21,6 +21,7 @@ Legend:
 | PERF-1 | Scene benchmark harness with JSON output | **done (software + local GL)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
 | PERF-2 | Flutter Impeller/Skia baseline on identical scenes | pending | Flutter SDK + GPU | raw CSV/JSON, pinned SDK, same hardware |
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
+| FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
 | FRAME-2 | Vsync + swapchain latency policy | pending | NOW (X11/GL) | swap interval configurable; no double-throttle |
 | FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
@@ -71,6 +72,8 @@ Legend:
   paint modes exist; SDL GPU and Flutter comparisons remain.
 - `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop. It is a
   floor, not a vsync replacement; `FRAME-2` covers swap interval and latency.
+- `FRAME-4` adds an idle-frame gate. `meui.Window.NeedsPaint` includes running
+  animations; `MarkPainted` clears the tree after a presented frame.
 - `TEXT-1/TEXT-2` landed as `graphics/textshape`, with Arabic/Devanagari/bidi
   tests and Noto test fixtures. It is not wired into `graphics.Device` yet;
   `TEXT-3` is the glyph-ID renderer path and `TEXT-4` the layout/i18n work.

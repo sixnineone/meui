@@ -5,6 +5,14 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.9] — 2026-12-04
+
+### Added
+- Idle-frame gate: `meui.Window.NeedsPaint`/`MarkPainted` and the optional
+  `platform.PaintStateSetter` backend contract.
+- Animation frame requests from `Value()` so running transitions keep painting
+  while idle windows skip clear/draw/swap.
+
 ## [0.5.8] — 2026-12-04
 
 ### Added
