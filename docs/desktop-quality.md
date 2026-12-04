@@ -76,7 +76,8 @@ it still has a fixed property panel and clipped tab/content edges.
 ## Remaining, in priority order
 
 1. Decide/fix the 2x canvas-vs-theme double-scale path; add per-monitor tests.
-2. ~~SplitView keyboard resizing and accessibility~~ (v0.5.48); Toolbar/StatusBar semantics remain.
+2. ~~SplitView keyboard resizing and accessibility~~ (v0.5.48).
+   ~~StatusBar/ProgressBar/SpinBox semantics~~ (v0.5.49); Toolbar semantics remain.
 3. DataTable density tokens, multi-select/copy, and stable selection across a
    filter rebuild (`SetRows` currently clears selection/scroll).
 4. Finish or remove the imported enterprise kitchen sink as a client-facing

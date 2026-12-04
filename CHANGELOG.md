@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.49] — 2026-12-04
+
+### Added
+- StatusBar, ProgressBar and SpinBox accessibility semantics; SpinBox
+  increment/decrement actions.
+
 ## [0.5.48] — 2026-12-04
 
 ### Added

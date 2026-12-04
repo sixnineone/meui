@@ -178,3 +178,40 @@ func TestSplitViewKeyboardAndAccessibility(t *testing.T) {
 		t.Fatalf("decrement did not move split: %v -> %v", before, split.SplitPosition)
 	}
 }
+
+func TestStatusProgressAndSpinBoxSemantics(t *testing.T) {
+	root := meui.NewWindow()
+	status := NewStatusBar()
+	status.SetSections([]string{"connected", "12 runs"})
+	status.SetFrameRect(graphics.NewRect(0, 0, 400, 24))
+	root.AddChild(status)
+
+	progress := NewProgressBar()
+	progress.SetValue(25)
+	progress.SetFrameRect(graphics.NewRect(0, 30, 200, 8))
+	root.AddChild(progress)
+
+	spin := NewSpinBox()
+	spin.SetFrameRect(graphics.NewRect(0, 50, 100, 28))
+	spin.SetValue(5)
+	root.AddChild(spin)
+
+	nodes, _ := meui.AccessibilityTreeWithIndex(root)
+	var spinID string
+	seen := map[string]bool{}
+	for _, n := range nodes {
+		seen[n.Role] = true
+		if n.Role == "spinbutton" {
+			spinID = n.ID
+		}
+	}
+	if !seen["status"] || !seen["progressbar"] || spinID == "" {
+		t.Fatalf("roles = %v nodes=%#v", seen, nodes)
+	}
+	if !meui.PerformAccessibilityAction(root, spinID, platform.AccessibilityIncrement) {
+		t.Fatal("spin increment failed")
+	}
+	if spin.Value != 6 {
+		t.Fatalf("spin value = %v, want 6", spin.Value)
+	}
+}
