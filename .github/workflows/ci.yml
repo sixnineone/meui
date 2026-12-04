@@ -9,6 +9,17 @@ permissions:
   contents: read
 
 jobs:
+  cross-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: true
+      - name: core cross-build (windows, macOS)
+        run: sh scripts/crossbuild.sh
+
   gate:
     runs-on: ubuntu-latest
     steps:

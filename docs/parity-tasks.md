@@ -34,7 +34,7 @@ Legend:
 | A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
 | IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
-| DESKTOP-1 | macOS/Windows windowed runtime | pending | MAC/WIN | real window/swapchain smoke |
+| DESKTOP-1 | macOS/Windows windowed runtime | **partial**: core cross-builds; no runtime | MAC/WIN | real window/swapchain smoke |
 | PKG-1 | One-command IPA/app/MSI/Linux package | **partial**: Linux tar/deb/rpm/AppDir/AppImage | MAC/WIN for signed IPA/app/MSI | signed artifacts from CLI |
 
 ## P1 — competitive
