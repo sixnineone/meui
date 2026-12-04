@@ -14,6 +14,8 @@ import (
 	"github.com/sixnineone/meui/graphics/enums/slant"
 	"github.com/sixnineone/meui/graphics/enums/spacing"
 	"github.com/sixnineone/meui/graphics/enums/weight"
+	"unicode/utf8"
+
 	"github.com/sixnineone/meui/graphics/textshape"
 	"golang.org/x/image/math/fixed"
 )
@@ -304,6 +306,102 @@ func (f *FontImpl) ShapedWidth(text string) (float32, bool) {
 		widest++
 	}
 	return widest, true
+}
+
+// ShapedCaretX returns the x offset of the caret before byteOffset in text. It
+// supports the simple single-direction case used by a text field; mixed bidi
+// returns false so callers keep the rune path.
+func (f *FontImpl) ShapedCaretX(text string, byteOffset int) (float32, bool) {
+	if f == nil || byteOffset < 0 || byteOffset > len(text) || strings.ContainsRune(text, '\n') {
+		return 0, false
+	}
+	runs, err := f.ShapedText(text)
+	if err != nil || len(runs) == 0 {
+		return 0, false
+	}
+	dir := runs[0].Direction
+	for _, run := range runs {
+		if run.Direction != dir {
+			return 0, false
+		}
+	}
+	runeIdx := utf8.RuneCountInString(text[:byteOffset])
+	total := float32(0)
+	before := float32(0)
+	for _, run := range runs {
+		for _, g := range run.Glyphs {
+			total += g.Advance
+			if g.Cluster < runeIdx {
+				before += g.Advance
+			}
+		}
+	}
+	if dir == textshape.RTL {
+		return total - before, true
+	}
+	return before, true
+}
+
+// ShapedIndexAtX is the inverse of ShapedCaretX: the byte offset whose caret
+// is nearest x. It returns false for mixed-direction or missing-font cases.
+func (f *FontImpl) ShapedIndexAtX(text string, x float32) (int, bool) {
+	if f == nil || strings.ContainsRune(text, '\n') {
+		return 0, false
+	}
+	runs, err := f.ShapedText(text)
+	if err != nil || len(runs) == 0 {
+		return 0, false
+	}
+	dir := runs[0].Direction
+	for _, run := range runs {
+		if run.Direction != dir {
+			return 0, false
+		}
+	}
+	// Candidate caret x for every rune boundary. Small text fields make this
+	// cheaper than a second shaping pass per query.
+	type stop struct {
+		byteOff int
+		x       float32
+	}
+	var stops []stop
+	i := 0
+	for byteOff := range text {
+		stops = append(stops, stop{byteOff, f.caretAtRune(text, runs, i, dir)})
+		i++
+	}
+	stops = append(stops, stop{len(text), f.caretAtRune(text, runs, i, dir)})
+	best := stops[0]
+	bestDelta := shapeAbs(stops[0].x - x)
+	for _, s := range stops[1:] {
+		if d := shapeAbs(s.x - x); d < bestDelta {
+			best, bestDelta = s, d
+		}
+	}
+	return best.byteOff, true
+}
+
+func (f *FontImpl) caretAtRune(text string, runs []textshape.Run, runeIdx int, dir textshape.Direction) float32 {
+	total, before := float32(0), float32(0)
+	for _, run := range runs {
+		for _, g := range run.Glyphs {
+			total += g.Advance
+			if g.Cluster < runeIdx {
+				before += g.Advance
+			}
+		}
+	}
+	if dir == textshape.RTL {
+		return total - before
+	}
+	return before
+}
+
+func shapeAbs(v float32) float32 {
+	if v < 0 {
+		return -v
+	}
+	return v
 }
 
 // SimpleWidth is an alias for TextWidth.

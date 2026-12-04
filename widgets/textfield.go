@@ -1,6 +1,8 @@
 package widgets
 
 import (
+	"os"
+
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
@@ -725,6 +727,9 @@ func (t *TextField) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 				cursorDispPos = len(displayText)
 			}
 			textWidth := font.SimpleWidth(displayText[:cursorDispPos])
+			if shaped, ok := shapedCaretX(font, displayText, cursorDispPos); ok {
+				textWidth = shaped
+			}
 			cursorX := x + textWidth
 
 			cursorPaint := graphics.NewPaint()
@@ -782,6 +787,9 @@ func (t *TextField) ensureCursorVisible() {
 		cursorDisp = len(disp)
 	}
 	cursorX := font.SimpleWidth(disp[:cursorDisp])
+	if shaped, ok := shapedCaretX(font, disp, cursorDisp); ok {
+		cursorX = shaped
+	}
 
 	if cursorX < t.scrollOffsetX {
 		t.scrollOffsetX = cursorX
@@ -1712,6 +1720,10 @@ func (t *TextField) charIndexAtX(x float32) int {
 		}
 	}
 
+	if idx, ok := shapedIndexAtX(font, t.Text, offset); ok {
+		return idx
+	}
+
 	// range over string advances i to each rune's byte offset automatically
 	accum := float32(0)
 	for i, r := range t.Text {
@@ -1826,4 +1838,27 @@ func (t *TextField) Dispose() {
 
 func (t *TextField) Focusable() bool {
 	return t.Enabled()
+}
+
+// shapedCaretX/shapedIndexAtX bridge the optional glyph-ID layout. They stay
+// off unless the shaped draw path is enabled, so rune-based layout remains the
+// default for fonts without shaping data.
+func shapedCaretX(font graphics.Font, text string, byteOffset int) (float32, bool) {
+	if os.Getenv("MEUI_SHAPED_TEXT") != "1" {
+		return 0, false
+	}
+	if font == nil {
+		return 0, false
+	}
+	return font.ShapedCaretX(text, byteOffset)
+}
+
+func shapedIndexAtX(font graphics.Font, text string, x float32) (int, bool) {
+	if os.Getenv("MEUI_SHAPED_TEXT") != "1" {
+		return 0, false
+	}
+	if font == nil {
+		return 0, false
+	}
+	return font.ShapedIndexAtX(text, x)
 }

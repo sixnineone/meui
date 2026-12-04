@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.16] — 2026-12-04
+
+### Added
+- `FontImpl.ShapedCaretX` / `ShapedIndexAtX`, wired into TextField under
+  `MEUI_SHAPED_TEXT=1` for simple-direction text.
+
 ## [0.5.15] — 2026-12-04
 
 ### Added
