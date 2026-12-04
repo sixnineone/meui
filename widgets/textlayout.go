@@ -752,13 +752,37 @@ func wrapLabelText(font graphics.Font, text string, maxWidth float32, mode strin
 			if font.SimpleWidth(testLine) <= maxWidth {
 				currentLine = testLine
 			} else {
-				lines = append(lines, currentLine)
+				lines = append(lines, splitToWidth(font, currentLine, maxWidth)...)
 				currentLine = word
 			}
 		}
-		lines = append(lines, currentLine)
+		lines = append(lines, splitToWidth(font, currentLine, maxWidth)...)
 	}
 	return clampTextLines(font, lines, maxWidth, maxLines)
+}
+
+// splitToWidth breaks an overlong word at rune boundaries. Languages without
+// spaces (and long URLs) otherwise overflow the label: strings.Fields returns
+// them as one word, and the ordinary word loop has no boundary to use.
+func splitToWidth(font graphics.Font, line string, maxWidth float32) []string {
+	if font.SimpleWidth(line) <= maxWidth || maxWidth <= 0 {
+		return []string{line}
+	}
+	var out []string
+	var cur []rune
+	for _, r := range line {
+		next := append(cur, r)
+		if len(cur) > 0 && font.SimpleWidth(string(next)) > maxWidth {
+			out = append(out, string(cur))
+			cur = next[:1]
+		} else {
+			cur = next
+		}
+	}
+	if len(cur) > 0 {
+		out = append(out, string(cur))
+	}
+	return out
 }
 
 // truncateWithEllipsis shortens a line to fit maxWidth with a trailing "…" — the single

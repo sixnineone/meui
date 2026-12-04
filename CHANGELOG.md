@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.23] — 2026-12-04
+
+### Added
+- Shaped-width word wrapping with rune-level breaks for overlong tokens; covers
+  scripts without spaces and long URLs.
+
 ## [0.5.22] — 2026-12-04
 
 ### Added
