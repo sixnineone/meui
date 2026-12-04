@@ -19,13 +19,14 @@ is declared, every behaviour — a click, a selection, a scroll, a validation �
 from Go, so the logic is typed, testable and debuggable.
 
 Rendering is GPU-first: geometry is batched and submitted through OpenGL
-([mobilegles](https://github.com/sixnineone/mobilegles)), data views are virtualised, and a
-window with nothing to redraw is not redrawn. The software device exists for headless,
+([meui-render-gl](https://github.com/sixnineone/meui-render-gl)) or through SDL3 GPU
+([meui-render-sdlgpu](https://github.com/sixnineone/meui-render-sdlgpu)) for Vulkan, Metal and
+Direct3D 12. Data views are virtualised, and a window with nothing to redraw is not redrawn. The software device exists for headless,
 deterministic screenshots and pixel tests — not as the production path.
 
 ## Why MeUI
 
-- **Fast by construction.** Batched OpenGL draws, dirty-driven repaints and virtualised
+- **Fast by construction.** Batched GL and SDL3 GPU draws, dirty-driven repaints and virtualised
   lists: the 240-message inbox keeps about a dozen widgets alive.
 - **QML that can't lie.** The QML is data, not code. Ids are resolved when the scene is
   built, so a typo is an error at startup, not a handler that silently never runs. There
@@ -33,9 +34,9 @@ deterministic screenshots and pixel tests — not as the production path.
 - **Web pages *and* consoles.** Sticky headers, breakpoints, virtual lists and frosted
   glass on one side; menubars, typed tables, trees, inspectors and a navigation rail on the
   other. One widget set, two idioms.
-- **One drawing seam.** Soft and GL devices draw the same primitives. The render-parity
-  harness renders a scene through both and diffs the frames, so the two backends cannot
-  drift apart unnoticed.
+- **One drawing seam.** Soft, GL and SDL3 GPU devices draw the same primitives. The
+  render-parity harness renders a scene through the software and GL devices and diffs the
+  frames, so the backends cannot drift apart unnoticed.
 - **Deterministic screenshots.** Every example runs headless with `-shot out.png`; the
   behaviour harness asserts layout, hit-testing and painting without a display, and the
   visual harness asserts real pixels in a real window.
@@ -48,8 +49,9 @@ deterministic screenshots and pixel tests — not as the production path.
 ## Built for speed
 
 - **One batched GPU path.** Shapes, text and images are batched by primitive class in
-  [`mobilegles`](https://github.com/sixnineone/mobilegles); a frame is a handful of draw
-  calls, not one per widget.
+  [`meui-render-gl`](https://github.com/sixnineone/meui-render-gl) or
+  [`meui-render-sdlgpu`](https://github.com/sixnineone/meui-render-sdlgpu); a frame is a
+  handful of draw calls, not one per widget.
 - **Virtualised data.** `VirtualList` instantiates only the rows on screen — the mail
   example renders 240 messages with about twelve live widgets.
 - **Dirty-driven.** Widgets request layout and repaint when they change; an unchanged
@@ -58,6 +60,35 @@ deterministic screenshots and pixel tests — not as the production path.
   is no cgo boundary to cross per call.
 - **The software device is the test path.** It renders the same scene headlessly and
   deterministically for screenshots and pixel tests; apps ship the GPU path.
+
+## Renderer parity with Flutter
+
+MeUI targets **design parity with Flutter Impeller** for 2D UI rendering, and
+feature parity with the older Flutter rendering engine (Skia) for the primitive
+set a toolkit actually needs. It does **not** yet claim measured FPS parity:
+there is no recorded head-to-head benchmark against a Flutter build.
+
+| Capability | Flutter Impeller | Legacy Flutter (Skia) | MeUI today |
+|---|---|---|---|
+| Shader strategy | precompiled backend variants | Skia pipeline/SkSL, historically runtime compilation | WGSL generated at build; GLSL/pipelines set up once, not per frame |
+| Geometry | batched, tessellated | batched through Skia | batched per primitive class (rect, tri, text, SDF/image) |
+| Text | glyph atlas | glyph atlas | glyph atlas + generated text shader |
+| Shapes | tessellation/SDF paths | Skia paths | analytic AA, SDF rect/shape/image |
+| Backends | Metal/Vulkan, GLES fallback | GL/Metal/Vulkan through Skia | GL 2.1+/GLES 2.0 and SDL3 GPU Vulkan/Metal/D3D12 |
+| Frame model | retained scene | retained scene | dirty-driven repaint, retained widget tree |
+| Status | production | legacy | implemented; measured comparison pending |
+
+What is already parity-oriented in the implementation:
+
+- embedded generated shader artifacts; shader/pipeline setup happens once, not per frame;
+- one batched draw path per primitive class instead of one draw call per widget;
+- virtualised lists and dirty-driven repaint;
+- the same `graphics.Device` seam for GL, SDL3 GPU and the software test device.
+
+Known gaps against Impeller: no tessellation pipeline, no impeller-style
+glyph/shape caching beyond the atlas/SDF batches, and no recorded frame-time
+comparison on identical scenes. The benchmark plan and milestone live in
+[`docs/performance.md`](docs/performance.md) and [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Quick start
 
@@ -81,7 +112,9 @@ CGO_ENABLED=0 go run github.com/sixnineone/meui-examples/examples/docs -shot doc
 
 ```sh
 go get github.com/sixnineone/meui@latest
-go get github.com/sixnineone/meui-gl@latest   # the SDL3 window and input
+go get github.com/sixnineone/meui-gl@latest   # SDL3 window/input + OpenGL
+# or, for Vulkan/Metal/D3D12:
+go get github.com/sixnineone/meui-render-sdlgpu@latest
 ```
 
 API documentation follows the module: [pkg.go.dev/github.com/sixnineone/meui](https://pkg.go.dev/github.com/sixnineone/meui).
@@ -97,7 +130,8 @@ is no compiler or `-dev` package to install.
 **To open a window** (anything without `-shot`) the machine needs Linux with:
 
 - **SDL3** runtime (`libSDL3.so.0`) — windows, input, clipboard, dialogs and the tray
-- **OpenGL 2.1+** (Mesa or the vendor driver) — the `mobilegles` renderer
+- **OpenGL 2.1+** (Mesa or the vendor driver) — the `meui-render-gl` backend
+  (GL 3.3+ uses generated shaders; older contexts use the legacy fallback)
 - an **X11 display**; on Wayland the toolkit requests X11, and `SDL_VIDEODRIVER=wayland`
   asks for the native backend instead
 
@@ -121,6 +155,10 @@ source and installed. Verify the runtime with:
 ```sh
 ldconfig -p | grep libSDL3
 ```
+
+**For SDL3 GPU** (Vulkan, Metal or Direct3D 12) no OpenGL driver is required, but
+the SDL3 build must include the corresponding backend. The Canvas renderer lives in
+`meui-render-sdlgpu`.
 
 **Headless** rendering (`-shot`, `qmlshot`, the test suites) needs none of that: no SDL3,
 no display, no GPU — it draws with the software device.
@@ -410,7 +448,8 @@ the complementary step.
 
 **Rendering and testing**
 - Software device for headless, deterministic rendering
-- Batched OpenGL renderer (`mobilegles`) with the same primitive set
+- Batched OpenGL renderer (`meui-render-gl`) with the same primitive set
+- SDL3 GPU Canvas renderer for Vulkan, Metal and Direct3D 12
 - Reusable `mobile` shell: platform header, bottom bar or rail, FAB, snackbar, safe area,
   keyboard/IME avoidance, pages, overlays and the hardware back gesture
 - Headless behaviour suite, windowed visual suite, render-parity harness, `imgdiff`
@@ -625,13 +664,18 @@ documents them all.
 
 | module | what it is |
 |---|---|
-| `meui` (this repo) | toolkit: widgets, layouts, QML parser/builder, `view` behaviour layer, theming, examples, harness |
-| [`meui-gl`](https://github.com/sixnineone/meui-gl) | SDL3 window/input/platform adapter; hosts a window and runs the frame loop |
-| [`mobilegles`](https://github.com/sixnineone/mobilegles) | OpenGL batch renderer for shapes, text and images |
+| `meui` (this repo) | toolkit: widgets, layouts, QML parser/builder, `view` behaviour layer, theming, neutral graphics, software device |
+| [`meui-gl`](https://github.com/sixnineone/meui-gl) | SDL3 window/input/platform adapter; hosts a window, runs the frame loop and wires the GL renderer |
+| [`meui-sdl`](https://github.com/sixnineone/meui-sdl) | SDL3 window, input, IME, clipboard and lifecycle; no drawing |
+| [`meui-render`](https://github.com/sixnineone/meui-render) | renderer-neutral `graphics.Device` adapter and factory |
+| [`meui-render-gl`](https://github.com/sixnineone/meui-render-gl) | OpenGL/GLES canvas, text, SDF and shader backend |
+| [`meui-render-sdlgpu`](https://github.com/sixnineone/meui-render-sdlgpu) | SDL3 GPU Canvas backend for Vulkan, Metal and D3D12 |
+| [`meui-shaders`](https://github.com/sixnineone/meui-shaders) | canonical WGSL and generated GLSL/MSL/HLSL/SPIR-V/DXIL |
 
-The soft device lives in `meui/graphics`; `mobilegles` is the GL side of the same seam.
-`Graphics` primitives, `platform` interfaces and `theme` presets are the contracts between
-the three modules.
+The soft device lives in `meui/graphics`; `meui-render-gl` and
+`meui-render-sdlgpu` implement the GPU side of the same seam. `Graphics`
+primitives, `platform` interfaces and `theme` presets are the contracts between
+the modules. `mobilegles` remains a frozen compatibility module.
 
 ## Testing
 
@@ -649,6 +693,9 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 ## Documentation
 
 - [`examples/README.md`](https://github.com/sixnineone/meui-examples/tree/main/examples/README.md) — running, flags, what each example demonstrates
+- [`docs/roadmap.md`](docs/roadmap.md) — done, in progress and next milestones
+- [`docs/performance.md`](docs/performance.md) — renderer parity with Flutter Impeller and the legacy Flutter engine
+- [`docs/rendering-platforms.md`](docs/rendering-platforms.md) — GL vs SDL3 GPU architecture and host status
 - [`WEB.md`](WEB.md) — the design record: vocabulary, measured references, renderer notes
 - [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) — bundled fonts, themes and dependency licences
 - [`SECURITY.md`](SECURITY.md) — the scene trust model and private vulnerability reporting
@@ -656,9 +703,10 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 ## Status
 
-**v0.3.0** — pre-1.0, so the API can still move. Linux desktop is the development target;
-the SDL3 adapter and the GL renderer are portable, and the adapter carries the Android JNI
-surface. Issues and examples of what you are building are welcome.
+**v0.5.6** — pre-1.0, so the API can still move. Linux desktop is the primary
+development target; Windows and macOS cross-build, and the iOS host builds in CI.
+GL and SDL3 GPU (Vulkan/Metal/D3D12) backends share the same widget/Canvas API.
+See [`docs/roadmap.md`](docs/roadmap.md) for what is done and what remains. Issues and examples of what you are building are welcome.
 
 ## Licence
 
