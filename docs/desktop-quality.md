@@ -106,8 +106,8 @@ Tests: `TestFilterPreservesTheSelectedMember`,
    ~~StatusBar/ProgressBar/SpinBox semantics~~ (v0.5.49).
    ~~ToolBar keyboard, virtual buttons and debug-print removal~~ (v0.5.51).
 3. DataTable density follows the theme metric (v0.5.50); Ctrl+C row copy
-   landed in v0.5.52; stable `DataRow.Key` selection landed in v0.5.53.
-   Multi-select remains.
+   landed in v0.5.52; stable `DataRow.Key` selection landed in v0.5.53;
+   multi-select (Ctrl/Shift, Ctrl+A, multi-row copy) landed in v0.5.54.
 4. Finish or remove the imported enterprise kitchen sink as a client-facing
    demo: property panel, tab overflow, text-area clipping, icon assets.
 5. ~~Focus-visible policy (keyboard-only rings)~~ (v0.5.53); tooltips on focus remain.

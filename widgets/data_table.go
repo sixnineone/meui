@@ -3,6 +3,7 @@ package widgets
 import (
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 
 	"github.com/sixnineone/meui"
@@ -104,6 +105,10 @@ type DataTable struct {
 	EmptyText string
 
 	SelectedRow int
+	// SelectedRows is the multi-selection set. SelectedRow remains the
+	// keyboard/primary row; this map is additive when MultiSelect is on.
+	SelectedRows map[int]bool
+	MultiSelect  bool
 	// SelectedKey is the DataRow.Key of the selected row, when the caller
 	// supplies keys. SetRows uses it to preserve selection across a rebuild.
 	SelectedKey string
@@ -158,6 +163,9 @@ type DataTable struct {
 	dragImageW float32
 	dragImageH float32
 
+	// Multi-select range anchor.
+	selectionAnchor int
+
 	// Cell widget tracking
 	activeCellWidget meui.Widget
 	activeCellRow    int
@@ -192,6 +200,8 @@ func NewDataTable() *DataTable {
 		ShowGrid:        true,
 		AlternatingRows: true,
 		SelectedRow:     -1,
+		SelectedRows:    map[int]bool{},
+		selectionAnchor: -1,
 		HoveredRow:      -1,
 		RowNumberStart:  1,
 		RowNumberWidth:  40,
@@ -273,6 +283,8 @@ func (dt *DataTable) SetRows(rows []DataRow) {
 	}
 	dt.Rows = rows
 	dt.SelectedRow = -1
+	dt.SelectedRows = map[int]bool{}
+	dt.selectionAnchor = -1
 	dt.SelectedKey = ""
 	dt.HoveredRow = -1
 	dt.ScrollOffset = 0
@@ -370,6 +382,8 @@ func (dt *DataTable) UpdateCells(updates []CellUpdate) {
 func (dt *DataTable) Clear() {
 	dt.Rows = nil
 	dt.SelectedRow = -1
+	dt.SelectedRows = map[int]bool{}
+	dt.selectionAnchor = -1
 	dt.SelectedKey = ""
 	dt.HoveredRow = -1
 	dt.ScrollOffset = 0
@@ -387,6 +401,19 @@ func (dt *DataTable) RemoveRow(idx int) {
 		dt.SelectedKey = ""
 	} else if dt.SelectedRow > idx {
 		dt.SelectedRow--
+	}
+	if dt.SelectedRows != nil {
+		next := make(map[int]bool, len(dt.SelectedRows))
+		for row, on := range dt.SelectedRows {
+			switch {
+			case row == idx:
+			case row > idx:
+				next[row-1] = on
+			default:
+				next[row] = on
+			}
+		}
+		dt.SelectedRows = next
 	}
 	dt.MarkForRedraw()
 }
@@ -835,7 +862,7 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		rowRect := graphics.NewRect(rect.X, rowY, rowW, dt.RowHeight)
 
 		// Alternating / selected / hovered background
-		isSelected := dt.SelectedRow == ri
+		isSelected := dt.SelectedRow == ri || dt.SelectedRows[ri]
 		isHovered := dt.HoveredRow == ri
 
 		if !disabled && isSelected {
@@ -1016,6 +1043,13 @@ func (dt *DataTable) routeToCellWidget(w meui.Widget, localX, localY float32, bu
 	return false
 }
 
+func (dt *DataTable) modifiers() platform.Modifiers {
+	if w := dt.Window(); w != nil {
+		return w.Modifiers()
+	}
+	return 0
+}
+
 func (dt *DataTable) OnMouseDown(x, y float32, button int) bool {
 	if !dt.Enabled() {
 		return false
@@ -1034,6 +1068,8 @@ func (dt *DataTable) OnMouseDown(x, y float32, button int) bool {
 			rowIdx := int(adjustedY / dt.RowHeight)
 			if rowIdx >= 0 && rowIdx < len(dt.Rows) {
 				dt.SelectedRow = rowIdx
+				dt.SelectedKey = dt.Rows[rowIdx].Key
+				dt.selectionAnchor = rowIdx
 				dt.MarkForRedraw()
 				if dt.OnCellRightClicked != nil {
 					colWidths := dt.getColWidths(dt.FrameRect().Width)
@@ -1049,7 +1085,25 @@ func (dt *DataTable) OnMouseDown(x, y float32, button int) bool {
 		adjustedY := y - dt.headerHeight() + dt.ScrollOffset
 		rowIdx := int(adjustedY / dt.RowHeight)
 		if rowIdx >= 0 && rowIdx < len(dt.Rows) {
-			dt.SelectedRow = rowIdx
+			mods := dt.modifiers()
+			switch {
+			case dt.MultiSelect && mods.ControlDown():
+				dt.ToggleRowSelection(rowIdx)
+			case dt.MultiSelect && mods.ShiftDown():
+				anchor := dt.selectionAnchor
+				if anchor < 0 {
+					anchor = dt.SelectedRow
+				}
+				if anchor < 0 {
+					anchor = rowIdx
+				}
+				dt.SelectRowRange(anchor, rowIdx)
+			default:
+				dt.SelectedRows = map[int]bool{}
+				dt.SelectedRow = rowIdx
+				dt.SelectedKey = dt.Rows[rowIdx].Key
+				dt.selectionAnchor = rowIdx
+			}
 			colWidths := dt.getColWidths(frame.Width)
 			colIdx := dt.columnAtX(x, colWidths)
 
@@ -1342,23 +1396,58 @@ func (dt *DataTable) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers)
 	if keyCode == platform.KeyC && mod.ControlDown() {
 		return dt.CopySelectedRow()
 	}
+	if keyCode == platform.KeyA && mod.ControlDown() && dt.MultiSelect {
+		dt.SelectedRows = make(map[int]bool, len(dt.Rows))
+		for i := range dt.Rows {
+			dt.SelectedRows[i] = true
+		}
+		dt.SelectedRow = 0
+		dt.selectionAnchor = 0
+		dt.SelectedKey = dt.Rows[0].Key
+		dt.MarkForRedraw()
+		return true
+	}
 	switch keyCode {
 	case platform.KeyUp:
 		if dt.SelectedRow > 0 {
-			dt.SelectedRow--
-			dt.scrollOffsetToRow(dt.SelectedRow)
+			next := dt.SelectedRow - 1
+			if dt.MultiSelect && mod.ShiftDown() {
+				anchor := dt.selectionAnchor
+				if anchor < 0 {
+					anchor = dt.SelectedRow
+				}
+				dt.SelectRowRange(anchor, next)
+			} else {
+				dt.SelectedRows = map[int]bool{}
+				dt.SelectedRow = next
+				dt.selectionAnchor = next
+				dt.SelectedKey = dt.Rows[next].Key
+			}
+			dt.scrollOffsetToRow(next)
 			if dt.OnCellSelected != nil {
-				dt.OnCellSelected(dt.SelectedRow, -1)
+				dt.OnCellSelected(next, -1)
 			}
 			dt.MarkForRedraw()
 		}
 		return true
 	case platform.KeyDown:
 		if dt.SelectedRow < len(dt.Rows)-1 {
-			dt.SelectedRow++
-			dt.scrollOffsetToRow(dt.SelectedRow)
+			next := dt.SelectedRow + 1
+			if dt.MultiSelect && mod.ShiftDown() {
+				anchor := dt.selectionAnchor
+				if anchor < 0 {
+					anchor = dt.SelectedRow
+				}
+				dt.SelectRowRange(anchor, next)
+			} else {
+				dt.SelectedRows = map[int]bool{}
+				dt.SelectedRow = next
+				dt.selectionAnchor = next
+				dt.SelectedKey = dt.Rows[next].Key
+			}
+			dt.scrollOffsetToRow(next)
 			if dt.OnCellSelected != nil {
-				dt.OnCellSelected(dt.SelectedRow, -1)
+				dt.OnCellSelected(next, -1)
 			}
 			dt.MarkForRedraw()
 		}
@@ -1430,18 +1519,111 @@ func (dt *DataTable) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers)
 }
 
 // CopySelectedRow puts the selected row on the clipboard as tab-separated
-// cells, the common spreadsheet/paste format for enterprise tables.
+// cells, the common spreadsheet/paste format for enterprise tables. With a
+// multi-selection it copies every selected row, one line per row.
 func (dt *DataTable) CopySelectedRow() bool {
-	if dt == nil || dt.SelectedRow < 0 || dt.SelectedRow >= len(dt.Rows) {
+	if dt == nil {
 		return false
 	}
-	cells := dt.Rows[dt.SelectedRow].Cells
-	parts := make([]string, 0, len(cells))
-	for _, c := range cells {
-		parts = append(parts, c.Text)
+	rows := dt.SelectedRowIndices()
+	if len(rows) == 0 {
+		return false
 	}
-	platform.GlobalClipboard.SetText(strings.Join(parts, "\t"))
+	lines := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if row < 0 || row >= len(dt.Rows) {
+			continue
+		}
+		parts := make([]string, 0, len(dt.Rows[row].Cells))
+		for _, c := range dt.Rows[row].Cells {
+			parts = append(parts, c.Text)
+		}
+		lines = append(lines, strings.Join(parts, "\t"))
+	}
+	if len(lines) == 0 {
+		return false
+	}
+	platform.GlobalClipboard.SetText(strings.Join(lines, "\n"))
 	return true
+}
+
+// SelectedRowIndices returns the primary row and any multi-selected rows in
+// ascending order, without duplicates.
+func (dt *DataTable) SelectedRowIndices() []int {
+	if dt == nil {
+		return nil
+	}
+	set := map[int]bool{}
+	if dt.SelectedRow >= 0 && dt.SelectedRow < len(dt.Rows) {
+		set[dt.SelectedRow] = true
+	}
+	for row, on := range dt.SelectedRows {
+		if on && row >= 0 && row < len(dt.Rows) {
+			set[row] = true
+		}
+	}
+	out := make([]int, 0, len(set))
+	for row := range set {
+		out = append(out, row)
+	}
+	sort.Ints(out)
+	return out
+}
+
+// ToggleRowSelection adds/removes one row in the multi-selection.
+func (dt *DataTable) ToggleRowSelection(row int) {
+	if dt == nil || row < 0 || row >= len(dt.Rows) || !dt.MultiSelect {
+		return
+	}
+	if dt.SelectedRows == nil {
+		dt.SelectedRows = map[int]bool{}
+	}
+	dt.SelectedRows[row] = !dt.SelectedRows[row]
+	if !dt.SelectedRows[row] {
+		delete(dt.SelectedRows, row)
+	}
+	dt.SelectedRow = row
+	dt.selectionAnchor = row
+	dt.MarkForRedraw()
+}
+
+// SelectRowRange selects every row between anchor and row inclusive.
+func (dt *DataTable) SelectRowRange(anchor, row int) {
+	if dt == nil || !dt.MultiSelect || len(dt.Rows) == 0 {
+		return
+	}
+	if anchor < 0 {
+		anchor = 0
+	}
+	if anchor >= len(dt.Rows) {
+		anchor = len(dt.Rows) - 1
+	}
+	if row < 0 {
+		row = 0
+	}
+	if row >= len(dt.Rows) {
+		row = len(dt.Rows) - 1
+	}
+	lo, hi := anchor, row
+	if lo > hi {
+		lo, hi = hi, lo
+	}
+	if dt.SelectedRows == nil {
+		dt.SelectedRows = map[int]bool{}
+	}
+	for i := lo; i <= hi; i++ {
+		dt.SelectedRows[i] = true
+	}
+	dt.SelectedRow = row
+	dt.MarkForRedraw()
+}
+
+// IsRowSelected reports whether a row is in the current selection.
+func (dt *DataTable) IsRowSelected(row int) bool {
+	if dt == nil {
+		return false
+	}
+	return dt.SelectedRow == row || dt.SelectedRows[row]
 }
 
 func (dt *DataTable) Focusable() bool {

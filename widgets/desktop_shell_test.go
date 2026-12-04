@@ -276,3 +276,44 @@ func TestDataTableCopiesSelectedRow(t *testing.T) {
 		t.Fatalf("clipboard = %q", got)
 	}
 }
+
+func TestDataTableMultiSelect(t *testing.T) {
+	old := platform.GlobalClipboard
+	platform.GlobalClipboard = &platform.Clipboard{}
+	defer func() { platform.GlobalClipboard = old }()
+	dt := NewDataTable()
+	dt.MultiSelect = true
+	dt.SetColumns([]DataColumn{{Label: "A"}})
+	dt.SetRows([]DataRow{
+		{Cells: []DataCell{{Text: "zero"}}},
+		{Cells: []DataCell{{Text: "one"}}},
+		{Cells: []DataCell{{Text: "two"}}},
+	})
+	dt.ToggleRowSelection(0)
+	dt.ToggleRowSelection(2)
+	if !dt.IsRowSelected(0) || !dt.IsRowSelected(2) || dt.IsRowSelected(1) {
+		t.Fatalf("selection map = %#v", dt.SelectedRows)
+	}
+	if got := dt.SelectedRowIndices(); len(got) != 2 || got[0] != 0 || got[1] != 2 {
+		t.Fatalf("rows = %v", got)
+	}
+	if !dt.OnKeyDown(platform.KeyC, platform.ModCtrl) {
+		t.Fatal("copy rejected")
+	}
+	if got := platform.GlobalClipboard.GetText(); got != "zero\ntwo" {
+		t.Fatalf("clipboard = %q", got)
+	}
+
+	dt.SelectedRow = 1
+	dt.selectionAnchor = 1
+	dt.SelectedRows = map[int]bool{}
+	dt.OnKeyDown(platform.KeyDown, platform.ModShift)
+	if !dt.IsRowSelected(1) || !dt.IsRowSelected(2) {
+		t.Fatalf("shift range missing: %#v", dt.SelectedRows)
+	}
+
+	dt.OnKeyDown(platform.KeyA, platform.ModCtrl)
+	if len(dt.SelectedRows) != 3 {
+		t.Fatalf("Ctrl+A selected %d rows", len(dt.SelectedRows))
+	}
+}

@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.54] — 2026-12-04
+
+### Added
+- DataTable multi-select: `SelectedRows`, Ctrl/Shift mouse selection,
+  Shift+Up/Down ranges, Ctrl+A, and multi-row Ctrl+C copying.
+
 ## [0.5.53] — 2026-12-04
 
 ### Added
