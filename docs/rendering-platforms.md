@@ -17,7 +17,7 @@ Current stack:
 | `meui-android` | v0.1.12 | Android host and platform services |
 | `meui-ios` | v0.1.3 | iOS bridge and Xcode/SDL3 host |
 | `meui-cli` | v0.1.16 | project manager, bundling, APK |
-| `meui-examples` | v0.1.13 | examples, harnesses, tools |
+| `meui-examples` | v0.1.14 | examples, harnesses, tools |
 
 `mobilegles` is a frozen compatibility module and is not in this stack.
 
