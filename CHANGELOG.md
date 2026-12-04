@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.44] — 2026-12-04
+
+### Added
+- MenuBar, NavigationRail, TabPanel and TabStrip are keyboard-focusable;
+  MenuBar opens with Enter/Down/Space, NavigationRail moves with arrows/Home/End,
+  and focus rings are drawn for menu, rail and tab selections.
+- MenuBar and NavigationRail publish virtual accessibility nodes/actions.
+- DataTable and Tree support PageUp/PageDown; Tree supports Home/End.
+
 ## [0.5.43] — 2026-12-04
 
 ### Added

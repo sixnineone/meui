@@ -4,6 +4,7 @@ import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/pathop"
+	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
 
@@ -34,13 +35,15 @@ type NavigationRail struct {
 
 // NewNavigationRail builds an empty rail selected on the first destination.
 func NewNavigationRail() *NavigationRail {
-	return &NavigationRail{
+	r := &NavigationRail{
 		BaseWidget: *meui.NewBaseWidget(),
 		TabTheme:   theme.DefaultTabTheme.Copy(),
 		selected:   0,
 		hovered:    -1,
 		pressed:    -1,
 	}
+	r.SetTabIndex(0)
+	return r
 }
 
 // ── items ───────────────────────────────────────────────────────────
@@ -218,6 +221,58 @@ func (r *NavigationRail) OnMouseMove(x, y float32) {
 	}
 }
 
+// OnKeyDown moves the destination selection. It is the keyboard half of the
+// rail: the same disabled-item skip and OnSelectionChanged path as a click.
+func (r *NavigationRail) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bool {
+	if !r.Enabled() || len(r.items) == 0 {
+		return false
+	}
+	move := func(from, delta int) (int, bool) {
+		for i := from + delta; i >= 0 && i < len(r.items); i += delta {
+			if !r.items[i].Disabled {
+				return i, true
+			}
+		}
+		return -1, false
+	}
+	switch keyCode {
+	case platform.KeyUp:
+		if i, ok := move(r.selected, -1); ok {
+			r.SetSelected(i)
+		}
+		return true
+	case platform.KeyDown:
+		if i, ok := move(r.selected, 1); ok {
+			r.SetSelected(i)
+		}
+		return true
+	case platform.KeyHome:
+		for i := range r.items {
+			if !r.items[i].Disabled {
+				r.SetSelected(i)
+				break
+			}
+		}
+		return true
+	case platform.KeyEnd:
+		for i := len(r.items) - 1; i >= 0; i-- {
+			if !r.items[i].Disabled {
+				r.SetSelected(i)
+				break
+			}
+		}
+		return true
+	}
+	return false
+}
+
+func (r *NavigationRail) OnKeyRepeat(keyCode platform.KeyCode, mod platform.Modifiers) bool {
+	return r.OnKeyDown(keyCode, mod)
+}
+
+func (r *NavigationRail) OnFocus() { r.MarkForRedraw() }
+func (r *NavigationRail) OnBlur()  { r.MarkForRedraw() }
+
 // HoverAt implements HoverTarget.
 func (r *NavigationRail) HoverAt(x, y float32) { r.OnMouseMove(x, y) }
 
@@ -253,6 +308,11 @@ func (r *NavigationRail) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		}
 		ir.Width = w
 		r.paintItem(canvas, i, item, font, ir)
+	}
+	if r.Focused() && r.selected >= 0 && r.selected < len(r.items) {
+		if ir, ok := r.ItemRect(r.selected); ok {
+			drawFocusIndicator(canvas, ir, 6)
+		}
 	}
 
 	canvas.Restore()

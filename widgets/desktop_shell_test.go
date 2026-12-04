@@ -1,0 +1,141 @@
+package widgets
+
+import (
+	"testing"
+
+	"github.com/sixnineone/meui"
+	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
+)
+
+func TestDesktopShellWidgetsAreKeyboardReachable(t *testing.T) {
+	menu := NewMenuBar()
+	if !menu.Focusable() || menu.TabIndex() < 0 {
+		t.Fatal("menu bar is not in the tab order")
+	}
+	if !NewNavigationRail().Focusable() {
+		t.Fatal("navigation rail is not focusable")
+	}
+	if !NewTabStrip().Focusable() {
+		t.Fatal("tab strip is not focusable")
+	}
+	if !NewTabPanel().Focusable() {
+		t.Fatal("tab panel is not focusable")
+	}
+}
+
+func TestMenuBarKeyboardOpensAndCloses(t *testing.T) {
+	m := NewMenuBar()
+	m.AddMenu("File", []MenuItem{{Label: "Quit", Enabled: true}})
+	if !m.OnKeyDown(platform.KeyDown, 0) || m.activeMenu != 0 {
+		t.Fatalf("Down did not open the first menu (active=%d)", m.activeMenu)
+	}
+	if !m.OnKeyDown(platform.KeyEscape, 0) || m.activeMenu != -1 {
+		t.Fatalf("Escape did not close the menu (active=%d)", m.activeMenu)
+	}
+}
+
+func TestNavigationRailKeyboardSkipsDisabled(t *testing.T) {
+	r := NewNavigationRail()
+	r.SetItems([]NavigationBarItem{
+		{Label: "Home"},
+		{Label: "Team", Disabled: true},
+		{Label: "Billing"},
+	})
+	r.SetSelected(0)
+	r.OnKeyDown(platform.KeyDown, 0)
+	if r.Selected() != 2 {
+		t.Fatalf("Down selected %d, want the enabled Billing item", r.Selected())
+	}
+	r.OnKeyDown(platform.KeyUp, 0)
+	if r.Selected() != 0 {
+		t.Fatalf("Up selected %d, want Home", r.Selected())
+	}
+	r.OnKeyDown(platform.KeyEnd, 0)
+	if r.Selected() != 2 {
+		t.Fatalf("End selected %d, want Billing", r.Selected())
+	}
+}
+
+func TestMenuBarAndRailAccessibilityActions(t *testing.T) {
+	root := meui.NewWindow()
+	menu := NewMenuBar()
+	menu.SetFrameRect(graphics.NewRect(0, 0, 300, 28))
+	menu.AddMenu("File", []MenuItem{{Label: "Quit", Enabled: true}})
+	root.AddChild(menu)
+
+	nodes, _ := meui.AccessibilityTreeWithIndex(root)
+	var menuID string
+	for _, n := range nodes {
+		if n.Role == "menu" {
+			menuID = n.ID
+		}
+	}
+	if menuID == "" {
+		t.Fatalf("menu bar item missing: %#v", nodes)
+	}
+	if !meui.PerformAccessibilityAction(root, menuID, platform.AccessibilityActivate) {
+		t.Fatal("menu activation failed")
+	}
+	if menu.activeMenu != 0 {
+		t.Fatalf("active menu = %d", menu.activeMenu)
+	}
+
+	rail := NewNavigationRail()
+	rail.SetFrameRect(graphics.NewRect(0, 0, 80, 300))
+	rail.SetItems([]NavigationBarItem{{Label: "Home"}, {Label: "Team"}})
+	root.AddChild(rail)
+	nodes, _ = meui.AccessibilityTreeWithIndex(root)
+	var railID string
+	for _, n := range nodes {
+		if n.Role == "tab" && n.Label == "Team" {
+			railID = n.ID
+		}
+	}
+	if railID == "" {
+		t.Fatalf("rail item missing: %#v", nodes)
+	}
+	if !meui.PerformAccessibilityAction(root, railID, platform.AccessibilityActivate) {
+		t.Fatal("rail activation failed")
+	}
+	if rail.Selected() != 1 {
+		t.Fatalf("rail selected = %d", rail.Selected())
+	}
+}
+
+func TestDataTableAndTreePageKeys(t *testing.T) {
+	dt := NewDataTable()
+	dt.SetFrameRect(graphics.NewRect(0, 0, 300, 140))
+	dt.SetColumns([]DataColumn{{Label: "A"}})
+	rows := make([]DataRow, 30)
+	for i := range rows {
+		rows[i] = DataRow{Cells: []DataCell{{Text: "x"}}}
+	}
+	dt.SetRows(rows)
+	dt.SelectedRow = 0
+	dt.OnKeyDown(platform.KeyPageDown, 0)
+	if dt.SelectedRow <= 0 {
+		t.Fatalf("PageDown selected %d", dt.SelectedRow)
+	}
+	dt.OnKeyDown(platform.KeyEnd, 0)
+	if dt.SelectedRow != 29 {
+		t.Fatalf("End selected %d", dt.SelectedRow)
+	}
+
+	tree := NewTree()
+	tree.SetFrameRect(graphics.NewRect(0, 0, 200, 160))
+	root := &TreeNode{Label: "root", Expanded: true}
+	for i := 0; i < 5; i++ {
+		root.Children = append(root.Children, &TreeNode{Label: "node"})
+	}
+	tree.SetRoot(root)
+	tree.SelectedIndex = 0
+	tree.OnKeyDown(platform.KeyEnd, 0)
+	if tree.SelectedIndex != 5 {
+		t.Fatalf("tree End selected %d, want 5", tree.SelectedIndex)
+	}
+	tree.OnKeyDown(platform.KeyHome, 0)
+	if tree.SelectedIndex != 0 {
+		t.Fatalf("tree Home selected %d, want 0", tree.SelectedIndex)
+	}
+}

@@ -1295,6 +1295,34 @@ func (dt *DataTable) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers)
 			dt.MarkForRedraw()
 		}
 		return true
+	case platform.KeyPageUp, platform.KeyPageDown:
+		page := int((dt.Height()-dt.headerHeight())/dt.RowHeight) - 1
+		if page < 1 {
+			page = 1
+		}
+		next := 0
+		if keyCode == platform.KeyPageUp {
+			next = dt.SelectedRow - page
+			if next < 0 {
+				next = 0
+			}
+		} else {
+			if dt.SelectedRow < 0 {
+				next = page
+			} else {
+				next = dt.SelectedRow + page
+			}
+			if next >= len(dt.Rows) {
+				next = len(dt.Rows) - 1
+			}
+		}
+		dt.SelectedRow = next
+		dt.scrollOffsetToRow(next)
+		if dt.OnCellSelected != nil {
+			dt.OnCellSelected(next, -1)
+		}
+		dt.MarkForRedraw()
+		return true
 	case platform.KeyReturn, platform.KeyNumPadEnter:
 		if dt.SelectedRow >= 0 && dt.SelectedRow < len(dt.Rows) {
 			if mod.ShiftDown() && dt.OnDuplicate != nil {

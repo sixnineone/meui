@@ -18,6 +18,7 @@ type MenuBar struct {
 	activeMenu     int
 	hoveredMenu    int
 	ctxMenu        *ContextMenu
+	focusRect      graphics.Rect
 	OnMenuSelected func(int, *Menu)
 }
 
@@ -29,12 +30,14 @@ type Menu struct {
 }
 
 func NewMenuBar() *MenuBar {
-	return &MenuBar{
+	m := &MenuBar{
 		BaseWidget:   *meui.NewBaseWidget(),
 		MenuBarTheme: theme.DefaultMenuBarTheme,
 		hoveredMenu:  -1,
 		activeMenu:   -1,
 	}
+	m.SetTabIndex(0)
+	return m
 }
 
 func (m *MenuBar) buildMenuTitleText(menu *Menu) {
@@ -143,6 +146,9 @@ func (m *MenuBar) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		}
 
 		textY := rect.Y + (menuHeight-float32(font.LineHeight()))/2 + font.Baseline()
+		if i == m.hoveredMenu || i == m.activeMenu {
+			m.focusRect = graphics.NewRect(x-2, rect.Y+2, w+4, menuHeight-4)
+		}
 		ver := theme.ThemeVersion()
 		if menu.titleText == nil || menu.titleTextVer != ver {
 			menu.titleText = graphics.NewText(menu.Title, &graphics.TextDecoration{Font: font, OnBackgroundInk: m.MenuBarTheme.TextInk})
@@ -153,6 +159,10 @@ func (m *MenuBar) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		}
 
 		x += w + 2
+	}
+
+	if m.Focused() && m.focusRect.Width > 0 {
+		drawFocusIndicator(canvas, m.focusRect, 4)
 	}
 
 	// Draw dropdown menu if active
@@ -223,6 +233,7 @@ func (m *MenuBar) OnMouseDown(x, y float32, button int) bool {
 		}
 	}
 
+	m.focusRect = graphics.Rect{}
 	curX := float32(8)
 	for i, menu := range m.menus {
 		w := font.SimpleWidth(menu.Title) + float32(16)
@@ -324,6 +335,14 @@ func (m *MenuBar) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bo
 		m.hoveredMenu = m.activeMenu
 		m.MarkForRedraw()
 		return true
+	case platform.KeyDown, platform.KeyReturn, platform.KeyNumPadEnter, platform.KeySpace:
+		if m.activeMenu < 0 {
+			m.activeMenu = 0
+			m.hoveredMenu = 0
+			m.MarkForRedraw()
+			return true
+		}
+		return false
 	case platform.KeyEscape:
 		if m.activeMenu >= 0 {
 			m.CloseMenu()
@@ -332,6 +351,56 @@ func (m *MenuBar) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bo
 		return false
 	}
 	return false
+}
+
+func (m *MenuBar) OnFocus() { m.MarkForRedraw() }
+func (m *MenuBar) OnBlur()  { m.MarkForRedraw() }
+
+func (m *MenuBar) AccessibilityNode() platform.AccessibilityNode {
+	n := m.BaseWidget.AccessibilityNode()
+	if n.Role == "" {
+		n.Role = "menubar"
+	}
+	return n
+}
+
+func (m *MenuBar) AccessibilityVirtualChildren() []meui.AccessibilityVirtualChild {
+	if m == nil || len(m.menus) == 0 {
+		return nil
+	}
+	font := m.MenuBarTheme.Font
+	if font == nil {
+		font = theme.DefaultTheme.BaseFont
+		if font == nil {
+			font = graphics.SystemFont
+		}
+	}
+	frame := m.FrameRect()
+	x := frame.X + 8
+	out := make([]meui.AccessibilityVirtualChild, 0, len(m.menus))
+	for i, menu := range m.menus {
+		index := i
+		w := font.SimpleWidth(menu.Title) + 16
+		node := platform.AccessibilityNode{
+			Label: menu.Title, Role: "menu", Bounds: graphics.NewRect(x, frame.Y, w, 28),
+			Clickable: true, Selected: m.activeMenu == i,
+			Actions: []platform.AccessibilityAction{platform.AccessibilityActivate},
+		}
+		out = append(out, meui.AccessibilityVirtualChild{Node: node, Perform: func(action platform.AccessibilityAction) bool {
+			if action != platform.AccessibilityActivate {
+				return false
+			}
+			m.activeMenu = index
+			m.hoveredMenu = index
+			m.MarkForRedraw()
+			if m.OnMenuSelected != nil {
+				m.OnMenuSelected(index, &m.menus[index])
+			}
+			return true
+		}})
+		x += w + 2
+	}
+	return out
 }
 
 func (m *MenuBar) CloseMenu() {

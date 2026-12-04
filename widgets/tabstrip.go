@@ -70,13 +70,15 @@ type TabStripItem struct {
 // NewTabStrip builds an empty strip pointing at the shared default tab theme, so it
 // restyles with TabPanel and with a theme switch.
 func NewTabStrip() *TabStrip {
-	return &TabStrip{
+	s := &TabStrip{
 		BaseWidget: *meui.NewBaseWidget(),
 		TabTheme:   theme.DefaultTabTheme,
 		selected:   -1,
 		hovered:    -1,
 		padding:    8,
 	}
+	s.SetTabIndex(0)
+	return s
 }
 
 // SetItems replaces the items. The selection is kept when the index still exists and
@@ -358,6 +360,9 @@ func (s *TabStrip) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	canvas.ClipRect(graphics.NewRect(clipX, 0, clipW, tabH), pathop.Intersect, false)
 	for i := range s.items {
 		paintTab(canvas, s.itemRect(font, i), s.barItem(i), font, s.TabTheme, s.padding)
+	}
+	if s.Focused() && s.selected >= 0 && s.selected < len(s.items) {
+		drawFocusIndicator(canvas, s.itemRect(font, s.selected), 4)
 	}
 	canvas.Restore()
 	canvas.Restore()

@@ -549,6 +549,43 @@ func (t *Tree) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bool 
 			t.MarkForRedraw()
 		}
 		return true
+	case platform.KeyPageUp, platform.KeyPageDown, platform.KeyHome, platform.KeyEnd:
+		next := t.SelectedIndex
+		switch keyCode {
+		case platform.KeyHome:
+			next = 0
+		case platform.KeyEnd:
+			next = len(t.flatNodes) - 1
+		default:
+			page := int((t.Height()-4)/t.ItemHeight) - 1
+			if page < 1 {
+				page = 1
+			}
+			if keyCode == platform.KeyPageUp {
+				next -= page
+				if next < 0 {
+					next = 0
+				}
+			} else {
+				if next < 0 {
+					next = page
+				} else {
+					next += page
+				}
+				if next >= len(t.flatNodes) {
+					next = len(t.flatNodes) - 1
+				}
+			}
+		}
+		if next != t.SelectedIndex && next >= 0 && next < len(t.flatNodes) {
+			t.SelectedIndex = next
+			t.cache.Invalidate()
+			if t.OnItemSelected != nil {
+				t.OnItemSelected(next, t.flatNodes[next])
+			}
+			t.MarkForRedraw()
+		}
+		return true
 	case platform.KeyRight:
 		if t.SelectedIndex >= 0 && t.SelectedIndex < len(t.flatNodes) {
 			node := t.flatNodes[t.SelectedIndex]

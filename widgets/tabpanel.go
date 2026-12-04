@@ -85,7 +85,7 @@ type TabPanel struct {
 }
 
 func NewTabPanel() *TabPanel {
-	return &TabPanel{
+	t := &TabPanel{
 		BaseContainer: meui.BaseContainer{BaseWidget: *meui.NewBaseWidget()},
 		TabTheme:      theme.DefaultTabTheme,
 		tabPadding:    8,
@@ -97,6 +97,8 @@ func NewTabPanel() *TabPanel {
 		// a zero-valued field would otherwise have hidden every existing tab bar.
 		tabsVisible: true,
 	}
+	t.SetTabIndex(0)
+	return t
 }
 
 func (t *TabPanel) AddTab(title string, content meui.Widget) {
@@ -421,9 +423,14 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 	canvas.ClipRect(graphics.NewRect(clipX, 0, clipW, tabH), pathop.Intersect, false)
 
 	x := t.tabPadding - t.scrollOffset
+	activeRect := graphics.Rect{}
+	haveActiveRect := false
 	for i, tab := range t.tabs {
 		tabW := t.computeTabWidth(font, tab)
 		tabRect := graphics.NewRect(x, 2, tabW, tabH-2)
+		if i == t.activeTab {
+			activeRect, haveActiveRect = tabRect, true
+		}
 		if os.Getenv("MEUI_TAB_RECT_DEBUG") != "" {
 			fmt.Printf("[tabrect] panel i=%d rect=%v w=%v font=%v size=%v\n", i, tabRect, tabW, font != nil, func() float32 {
 				if font == nil {
@@ -434,6 +441,9 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 		}
 		t.drawTab(canvas, i, tabRect, tab, font, disabled)
 		x += tabW + 2
+	}
+	if t.Focused() && haveActiveRect {
+		drawFocusIndicator(canvas, activeRect, 4)
 	}
 
 	canvas.Restore()
@@ -1278,6 +1288,9 @@ func (t *TabPanel) PanelAt(x, y float32) meui.Widget {
 }
 
 func (t *TabPanel) Focusable() bool { return t.Enabled() }
+
+func (t *TabPanel) OnFocus() { t.MarkForRedraw() }
+func (t *TabPanel) OnBlur()  { t.MarkForRedraw() }
 
 func abs(x float32) float32 {
 	if x < 0 {
