@@ -1,8 +1,6 @@
 package widgets
 
 import (
-	"os"
-
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
@@ -1868,7 +1866,7 @@ func (t *TextField) Focusable() bool {
 // off unless the shaped draw path is enabled, so rune-based layout remains the
 // default for fonts without shaping data.
 func shapedCaretX(font graphics.Font, text string, byteOffset int) (float32, bool) {
-	if os.Getenv("MEUI_SHAPED_TEXT") != "1" {
+	if !graphics.ShouldShapeText(text) {
 		return 0, false
 	}
 	if font == nil {
@@ -1878,7 +1876,7 @@ func shapedCaretX(font graphics.Font, text string, byteOffset int) (float32, boo
 }
 
 func shapedIndexAtX(font graphics.Font, text string, x float32) (int, bool) {
-	if os.Getenv("MEUI_SHAPED_TEXT") != "1" {
+	if !graphics.ShouldShapeText(text) {
 		return 0, false
 	}
 	if font == nil {

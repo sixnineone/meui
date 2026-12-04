@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.20] — 2026-12-04
+
+### Changed
+- TextField shaped caret/hit testing follows the complex-script default, not
+  only `MEUI_SHAPED_TEXT=1`.
+
 ## [0.5.19] — 2026-12-04
 
 ### Added
