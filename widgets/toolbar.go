@@ -1,10 +1,10 @@
 package widgets
 
 import (
-	"fmt"
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
+	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
 
@@ -40,6 +40,7 @@ type ToolBar struct {
 	clickHandlers map[meui.Widget]func()
 
 	dragging   bool
+	focusIdx   int
 	dragSetIdx int
 	dragStartX float32
 	dragOffX   float32
@@ -54,7 +55,7 @@ const (
 )
 
 func NewToolBar() *ToolBar {
-	return &ToolBar{
+	t := &ToolBar{
 		BaseWidget:    *meui.NewBaseWidget(),
 		ToolBarTheme:  theme.DefaultToolBarTheme,
 		spacing:       2,
@@ -62,7 +63,10 @@ func NewToolBar() *ToolBar {
 		toggleWidgets: make(map[meui.Widget]bool),
 		clickHandlers: make(map[meui.Widget]func()),
 		dragSetIdx:    -1,
+		focusIdx:      -1,
 	}
+	t.SetTabIndex(0)
+	return t
 }
 
 func (t *ToolBar) defaultSet() *ToolSet {
@@ -413,6 +417,93 @@ func (t *ToolBar) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	canvas.Restore()
 }
 
+func (t *ToolBar) flatWidgets() []meui.Widget {
+	var out []meui.Widget
+	for si := range t.toolsets {
+		for _, w := range t.toolsets[si].Widgets {
+			if w != nil {
+				out = append(out, w)
+			}
+		}
+	}
+	return out
+}
+
+func (t *ToolBar) activateToolbarWidget(index int) bool {
+	list := t.flatWidgets()
+	if index < 0 || index >= len(list) {
+		return false
+	}
+	btn, ok := list[index].(*Button)
+	if !ok || !btn.Enabled() {
+		return false
+	}
+	if btn.OnClicked != nil {
+		btn.OnClicked()
+		return true
+	}
+	return false
+}
+
+func (t *ToolBar) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bool {
+	if !t.Enabled() {
+		return false
+	}
+	list := t.flatWidgets()
+	if len(list) == 0 {
+		return false
+	}
+	move := func(from, dir int) int {
+		for i := from + dir; i >= 0 && i < len(list); i += dir {
+			if btn, ok := list[i].(*Button); !ok || btn.Enabled() {
+				return i
+			}
+		}
+		return from
+	}
+	switch keyCode {
+	case platform.KeyLeft, platform.KeyUp:
+		if t.focusIdx < 0 {
+			t.focusIdx = 0
+		} else {
+			t.focusIdx = move(t.focusIdx, -1)
+		}
+		t.MarkForRedraw()
+		return true
+	case platform.KeyRight, platform.KeyDown:
+		if t.focusIdx < 0 {
+			t.focusIdx = 0
+		} else {
+			t.focusIdx = move(t.focusIdx, 1)
+		}
+		t.MarkForRedraw()
+		return true
+	case platform.KeyHome:
+		t.focusIdx = 0
+		t.MarkForRedraw()
+		return true
+	case platform.KeyEnd:
+		t.focusIdx = len(list) - 1
+		t.MarkForRedraw()
+		return true
+	case platform.KeyReturn, platform.KeyNumPadEnter, platform.KeySpace:
+		return t.activateToolbarWidget(t.focusIdx)
+	}
+	return false
+}
+
+func (t *ToolBar) OnKeyRepeat(keyCode platform.KeyCode, mod platform.Modifiers) bool {
+	return t.OnKeyDown(keyCode, mod)
+}
+
+func (t *ToolBar) OnFocus() {
+	if t.focusIdx < 0 {
+		t.focusIdx = 0
+	}
+	t.MarkForRedraw()
+}
+func (t *ToolBar) OnBlur() { t.MarkForRedraw() }
+
 func (t *ToolBar) OnMouseDown(x, y float32, button int) bool {
 	if !t.Enabled() {
 		return false
@@ -429,7 +520,6 @@ func (t *ToolBar) OnMouseDown(x, y float32, button int) bool {
 	t.positionWidgets()
 
 	setIdx, wIdx := t.findWidget(x, y)
-	fmt.Printf("DBG OnMouseDown: (%.0f,%.0f) set=%d widget=%d\n", x, y, setIdx, wIdx)
 	if setIdx < 0 {
 		return false
 	}
@@ -444,7 +534,6 @@ func (t *ToolBar) OnMouseDown(x, y float32, button int) bool {
 		rootClick := t.PointToRoot(x, y)
 		t.dragOffX = rootOrigin.X - rootClick.X
 		t.dragOffY = rootOrigin.Y - rootClick.Y
-		fmt.Printf("DBG  drag handle hit, tracking set %d, dragOff=(%.0f,%.0f)\n", setIdx, t.dragOffX, t.dragOffY)
 		return true
 	}
 
@@ -464,14 +553,11 @@ func (t *ToolBar) OnMouseUp(x, y float32, button int) bool {
 		return false
 	}
 
-	fmt.Printf("DBG OnMouseUp: dragging=%v dragSetIdx=%d\n", t.dragging, t.dragSetIdx)
-
 	if t.dragging {
 		t.dragging = false
 		meui.ClearDragOverlay()
 		// Reorder: find target position at drop point
 		targetIdx := t.findSetAtX(x)
-		fmt.Printf("DBG  drag release: dragSet=%d target=%d\n", t.dragSetIdx, targetIdx)
 		if targetIdx >= 0 && targetIdx != t.dragSetIdx {
 			set := t.toolsets[t.dragSetIdx]
 			t.toolsets = append(t.toolsets[:t.dragSetIdx], t.toolsets[t.dragSetIdx+1:]...)
@@ -481,14 +567,12 @@ func (t *ToolBar) OnMouseUp(x, y float32, button int) bool {
 			t.toolsets = append(t.toolsets, ToolSet{})
 			copy(t.toolsets[targetIdx+1:], t.toolsets[targetIdx:])
 			t.toolsets[targetIdx] = set
-			fmt.Printf("DBG  reordered: set %d moved to %d\n", t.dragSetIdx, targetIdx)
 			t.MarkForRedraw()
 		}
 		t.dragSetIdx = -1
 		return true
 	}
 	if t.dragSetIdx >= 0 {
-		fmt.Printf("DBG  click on first widget, no drag\n")
 		t.dragSetIdx = -1
 	}
 
@@ -511,18 +595,14 @@ func (t *ToolBar) OnMouseUp(x, y float32, button int) bool {
 
 func (t *ToolBar) renderDragGhost() {
 	if t.dragSetIdx < 0 || t.dragSetIdx >= len(t.toolsets) {
-		fmt.Printf("DBG renderDragGhost: invalid dragSetIdx=%d\n", t.dragSetIdx)
 		return
 	}
 	b := t.toolsets[t.dragSetIdx].BoundsRect
-	fmt.Printf("DBG renderDragGhost: BoundsRect=(%.0f,%.0f,%.0f,%.0f)\n", b.X, b.Y, b.Width, b.Height)
 	if b.Width <= 0 || b.Height <= 0 {
-		fmt.Printf("DBG renderDragGhost: zero bounds\n")
 		return
 	}
 	w := int(b.Width)
 	h := int(b.Height)
-	fmt.Printf("DBG renderDragGhost: creating image %dx%d\n", w, h)
 	img, err := graphics.NewImageFromDrawing(offscreenDevice(t), w, h, 72, func(c *graphics.Canvas) {
 		ts := &t.toolsets[t.dragSetIdx]
 		font := t.getFont()
@@ -566,17 +646,13 @@ func (t *ToolBar) renderDragGhost() {
 		}
 	})
 	if err != nil {
-		fmt.Printf("DBG renderDragGhost: NewImageFromDrawing error: %v\n", err)
 		return
 	}
 	if img == nil {
-		fmt.Printf("DBG renderDragGhost: image is nil\n")
 		return
 	}
 	rp := t.PointToRoot(b.X, b.Y)
-	fmt.Printf("DBG renderDragGhost: PointToRoot -> (%.0f,%.0f)\n", rp.X, rp.Y)
 	meui.SetDragOverlay(img, rp.X, rp.Y, b.Width, b.Height)
-	fmt.Printf("DBG renderDragGhost: overlay set, GlobalOverlay=%v\n", meui.GlobalOverlay)
 }
 
 func (t *ToolBar) OnMouseMove(x, y float32) {
@@ -594,7 +670,6 @@ func (t *ToolBar) OnMouseMove(x, y float32) {
 			t.dragging = true
 			t.renderDragGhost()
 			t.MarkForRedraw()
-			fmt.Printf("DBG OnMouseMove: drag ACTIVATED for set %d (dx=%.0f)\n", t.dragSetIdx, dx)
 		}
 		return
 	}
@@ -656,7 +731,6 @@ func (t *ToolBar) findWidget(x, y float32) (int, int) {
 		// Check handle area first
 		h := ts.HandleRect
 		if x >= h.X && x < h.X+h.Width && y >= h.Y && y < h.Y+h.Height {
-			fmt.Printf("DBG findWidget: hit handle set=%d at (%.0f,%.0f,%.0f,%.0f)\n", si, h.X, h.Y, h.Width, h.Height)
 			return si, -2
 		}
 		for wi, w := range ts.Widgets {
@@ -666,12 +740,10 @@ func (t *ToolBar) findWidget(x, y float32) (int, int) {
 			wRect := w.FrameRect()
 			if x >= wRect.X && x < wRect.X+wRect.Width &&
 				y >= wRect.Y && y < wRect.Y+wRect.Height {
-				fmt.Printf("DBG findWidget: hit set=%d widget=%d at (%.0f,%.0f,%.0f,%.0f)\n", si, wi, wRect.X, wRect.Y, wRect.Width, wRect.Height)
 				return si, wi
 			}
 		}
 	}
-	fmt.Printf("DBG findWidget: no hit at (%.0f,%.0f)\n", x, y)
 	return -1, -1
 }
 
@@ -681,7 +753,6 @@ func (t *ToolBar) findSetAtX(mx float32) int {
 	best := -1
 	for si, ts := range t.toolsets {
 		wx := ts.HandleRect.X
-		fmt.Printf("DBG findSetAtX: set=%d handleX=%.0f mx=%.0f\n", si, wx, mx)
 		if best < 0 || mx >= wx {
 			best = si
 		}
@@ -689,7 +760,6 @@ func (t *ToolBar) findSetAtX(mx float32) int {
 			break
 		}
 	}
-	fmt.Printf("DBG findSetAtX: result=%d\n", best)
 	return best
 }
 

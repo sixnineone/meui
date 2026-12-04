@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.51] — 2026-12-04
+
+### Added
+- ToolBar keyboard navigation/activation and virtual accessibility buttons;
+  icon-only buttons fall back to the icon name for their accessible label.
+- Removed unconditional ToolBar debug printing from mouse/drag paths.
+
 ## [0.5.50] — 2026-12-04
 
 ### Changed

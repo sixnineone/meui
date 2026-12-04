@@ -17,6 +17,9 @@ func (b *Button) AccessibilityNode() platform.AccessibilityNode {
 	}
 	if n.Label == "" {
 		n.Label = b.Text
+		if n.Label == "" {
+			n.Label = b.Icon
+		}
 	}
 	if !n.Clickable {
 		n.Clickable = true

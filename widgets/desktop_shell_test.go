@@ -215,3 +215,48 @@ func TestStatusProgressAndSpinBoxSemantics(t *testing.T) {
 		t.Fatalf("spin value = %v, want 6", spin.Value)
 	}
 }
+
+func TestToolBarPublishesButtons(t *testing.T) {
+	root := meui.NewWindow()
+	toolbar := NewToolBar()
+	toolbar.SetFrameRect(graphics.NewRect(0, 0, 300, 40))
+	clicked := 0
+	toolbar.AddButton("Run", "")
+	btn := toolbar.toolsets[0].Widgets[0].(*Button)
+	btn.SetOnClicked(func() { clicked++ })
+	root.AddChild(toolbar)
+	nodes, _ := meui.AccessibilityTreeWithIndex(root)
+	var id string
+	for _, n := range nodes {
+		if n.Role == "button" && n.Label == "Run" {
+			id = n.ID
+		}
+	}
+	if id == "" {
+		t.Fatalf("toolbar button missing: %#v", nodes)
+	}
+	if !meui.PerformAccessibilityAction(root, id, platform.AccessibilityActivate) {
+		t.Fatal("toolbar activation failed")
+	}
+	if clicked != 1 {
+		t.Fatalf("toolbar callback fired %d times", clicked)
+	}
+}
+
+func TestToolBarKeyboardActivatesButton(t *testing.T) {
+	toolbar := NewToolBar()
+	toolbar.SetFrameRect(graphics.NewRect(0, 0, 300, 40))
+	clicked := 0
+	toolbar.AddButton("Run", "")
+	btn := toolbar.toolsets[0].Widgets[0].(*Button)
+	btn.SetOnClicked(func() { clicked++ })
+	if !toolbar.Focusable() {
+		t.Fatal("toolbar is not focusable")
+	}
+	if !toolbar.OnKeyDown(platform.KeyRight, 0) {
+		t.Fatal("Right was not accepted")
+	}
+	if !toolbar.OnKeyDown(platform.KeyReturn, 0) || clicked != 1 {
+		t.Fatalf("Enter activated %d times", clicked)
+	}
+}
