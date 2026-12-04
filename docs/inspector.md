@@ -14,4 +14,6 @@ time. It is a debug overlay, not a widget-tree inspector yet.
 `MEUI_INSPECTOR_TREE=1` overlays widget bounds, cycling red/green/blue by
 depth. It runs after all content and layers.
 
+![Inspector tree bounds](diagrams/inspector-tree.png)
+
 Planned additions: a widget tree panel, paint breakdown, and a toggle key.
