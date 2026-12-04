@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.28] — 2026-12-04
+
+### Added
+- TextArea accessibility semantics and focus/activation actions.
+
 ## [0.5.27] — 2026-12-04
 
 ### Added

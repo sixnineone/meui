@@ -245,3 +245,36 @@ func (c *ComboBox) PerformAccessibilityAction(action platform.AccessibilityActio
 	c.SetExpanded(!c.Expanded)
 	return true
 }
+
+func (t *TextArea) AccessibilityNode() platform.AccessibilityNode {
+	n := t.BaseWidget.AccessibilityNode()
+	if n.Role == "" {
+		n.Role = "textbox"
+	}
+	if n.Label == "" {
+		n.Label = t.Placeholder
+	}
+	if n.Value == "" {
+		n.Value = t.Value
+	}
+	n.Clickable = true
+	if !t.ReadOnly {
+		n.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
+	}
+	return n
+}
+
+func (t *TextArea) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if t == nil || !t.Enabled() {
+		return false
+	}
+	switch action {
+	case platform.AccessibilityActivate, platform.AccessibilityFocus:
+		if w := t.Window(); w != nil {
+			w.SetFocusedChild(t)
+		}
+		t.OnFocus()
+		return true
+	}
+	return false
+}
