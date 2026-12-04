@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.21] — 2026-12-04
+
+### Added
+- `RenderShapedText` shared texture bridge for SDL GPU complex-script text.
+
 ## [0.5.20] — 2026-12-04
 
 ### Changed
