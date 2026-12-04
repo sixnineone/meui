@@ -409,10 +409,10 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 		txt.Draw(canvas, x+(scrollBtnW-txt.Width())/2, 3+(tabH-6-font.LineHeight())/2+font.Baseline())
 	}
 	if t.showScrollL {
-		drawScroll(1, "◀")
+		drawScroll(1, "<")
 	}
 	if t.showScrollR {
-		drawScroll(rect.Width-scrollBtnW-1, "▶")
+		drawScroll(rect.Width-scrollBtnW-1, ">")
 	}
 
 	// Clip tab bar to exclude scroll arrows area

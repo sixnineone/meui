@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.57] — 2026-12-05
+
+### Fixed
+- Tab overflow arrows use ASCII chevrons, so they render even when the theme
+  font lacks the Unicode triangle glyphs.
+
 ## [0.5.56] — 2026-12-05
 
 ### Changed

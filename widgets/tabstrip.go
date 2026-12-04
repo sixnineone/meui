@@ -345,10 +345,10 @@ func (s *TabStrip) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		t.Draw(canvas, x+(scrollBtnW-t.Width())/2, 3+(tabH-6-font.LineHeight())/2+font.Baseline())
 	}
 	if s.showScrollL {
-		drawScroll(1, "◀")
+		drawScroll(1, "<")
 	}
 	if s.showScrollR {
-		drawScroll(rect.Width-scrollBtnW-1, "▶")
+		drawScroll(rect.Width-scrollBtnW-1, ">")
 	}
 
 	clipX := float32(0)
