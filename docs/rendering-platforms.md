@@ -12,7 +12,7 @@ Current stack:
 | `meui-render-gl` | v0.3.13 | OpenGL/GLES canvas, atlas, SDF and generated GLSL |
 | `meui-gl` | v0.5.15 | application-facing SDL3 + OpenGL adapter |
 | `meui-shaders` | v0.1.4 | canonical WGSL and generated backend artifacts |
-| `meui-render-sdlgpu` | v0.2.4 | SDL3 GPU Canvas backend (Vulkan/Metal/D3D12) |
+| `meui-render-sdlgpu` | v0.2.5 | SDL3 GPU Canvas backend (Vulkan/Metal/D3D12) |
 | `meui-mobile` | v0.4.4 | reusable mobile shell |
 | `meui-android` | v0.1.12 | Android host and platform services |
 | `meui-ios` | v0.1.3 | iOS bridge and Xcode/SDL3 host |
