@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.55] — 2026-12-05
+
+### Changed
+- TabPanel/TabStrip overflow arrows now have a visible button background and
+  themed ink instead of faint free-standing glyphs.
+
 ## [0.5.54] — 2026-12-04
 
 ### Added

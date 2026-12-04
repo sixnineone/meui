@@ -395,19 +395,24 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 	t.showScrollL = t.scrollOffset > 0
 	t.showScrollR = t.scrollOffset < maxScroll
 
-	// Scroll arrows
-	scrollBtnW := float32(16)
+	// Scroll arrows. These are the only affordance when a kitchen-sink tab set
+	// is wider than the panel, so they must be visible rather than faint glyphs.
+	scrollBtnW := float32(18)
+	drawScroll := func(x float32, glyph string) {
+		bg := graphics.NewPaint()
+		bg.SetColor(t.TabTheme.BackgroundHover)
+		canvas.DrawRoundedRect(graphics.NewRect(x, 3, scrollBtnW, tabH-6), 4, 4, bg)
+		ink := t.TabTheme.TextInk
+		p := graphics.NewPaint()
+		p.SetColor(ink)
+		txt := graphics.NewText(glyph, &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
+		txt.Draw(canvas, x+(scrollBtnW-txt.Width())/2, 3+(tabH-6-font.LineHeight())/2+font.Baseline())
+	}
 	if t.showScrollL {
-		ap := graphics.NewPaint()
-		ap.SetColor(graphics.Color(0xFFA0A0A0))
-		at := graphics.NewText("◀", &graphics.TextDecoration{Font: font, OnBackgroundInk: ap.Color()})
-		at.Draw(canvas, 2, 4+font.Baseline())
+		drawScroll(1, "◀")
 	}
 	if t.showScrollR {
-		ap := graphics.NewPaint()
-		ap.SetColor(graphics.Color(0xFFA0A0A0))
-		at := graphics.NewText("▶", &graphics.TextDecoration{Font: font, OnBackgroundInk: ap.Color()})
-		at.Draw(canvas, rect.Width-scrollBtnW-2, 4+font.Baseline())
+		drawScroll(rect.Width-scrollBtnW-1, "▶")
 	}
 
 	// Clip tab bar to exclude scroll arrows area

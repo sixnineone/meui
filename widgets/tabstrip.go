@@ -334,18 +334,21 @@ func (s *TabStrip) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 
 	paintTabBar(canvas, rect.Width, tabH, s.TabTheme, disabled)
 
-	const scrollBtnW = float32(16)
-	if s.showScrollL {
+	const scrollBtnW = float32(18)
+	drawScroll := func(x float32, glyph string) {
+		bg := graphics.NewPaint()
+		bg.SetColor(s.TabTheme.BackgroundHover)
+		canvas.DrawRoundedRect(graphics.NewRect(x, 3, scrollBtnW, tabH-6), 4, 4, bg)
 		p := graphics.NewPaint()
-		p.SetColor(graphics.Color(0xFFA0A0A0))
-		t := graphics.NewText("◀", &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
-		t.Draw(canvas, 2, 4+font.Baseline())
+		p.SetColor(s.TabTheme.TextInk)
+		t := graphics.NewText(glyph, &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
+		t.Draw(canvas, x+(scrollBtnW-t.Width())/2, 3+(tabH-6-font.LineHeight())/2+font.Baseline())
+	}
+	if s.showScrollL {
+		drawScroll(1, "◀")
 	}
 	if s.showScrollR {
-		p := graphics.NewPaint()
-		p.SetColor(graphics.Color(0xFFA0A0A0))
-		t := graphics.NewText("▶", &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
-		t.Draw(canvas, rect.Width-scrollBtnW-2, 4+font.Baseline())
+		drawScroll(rect.Width-scrollBtnW-1, "▶")
 	}
 
 	clipX := float32(0)

@@ -115,9 +115,9 @@ focus rings and enterprise semantics.
 3. DataTable density follows the theme metric (v0.5.50); Ctrl+C row copy
    landed in v0.5.52; stable `DataRow.Key` selection landed in v0.5.53;
    multi-select (Ctrl/Shift, Ctrl+A, multi-row copy) landed in v0.5.54.
-4. Imported enterprise kitchen sink: fullscreen works, but the 1100×750
-   default still clips its rightmost tab; property placeholder and icons are
-   fixed. A default 1920/1440 window or an overflow tab menu remains.
+4. Imported enterprise kitchen sink: fullscreen works; overflow tab arrows are
+   now visible buttons (v0.5.55). A 1100×750 default still hides the rightmost
+   tabs behind scrolling, not clipping without an affordance.
 5. ~~Focus-visible policy (keyboard-only rings)~~ (v0.5.53); tooltips on focus remain.
 6. Desktop interaction/golden tests at 1x/2x, 1024/1280/1440, and
    keyboard-only paths.
