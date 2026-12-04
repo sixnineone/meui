@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.8] — 2026-12-04
+
+### Added
+- Default accessibility semantics for buttons, checkboxes, switches, text
+  fields, labels and sliders.
+
 ## [0.5.7] — 2026-12-04
 
 ### Added
