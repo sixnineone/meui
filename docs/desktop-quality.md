@@ -43,7 +43,9 @@ fixed 1280-wide canvas:
 - admin: rail + flexible table + fixed detail pane + bottom status;
 - ops: rail/sidebar + flexible runs table + inspector + log strip + status;
 - both fit at 1024×768 and fill 1440×900;
-- the H scrollbar exposes the clipped columns at 1024.
+- the H scrollbar exposes the clipped columns at 1024;
+- filtering preserves the selected member/run when it is still present and
+  clears the detail pane when it is filtered away.
 
 The imported `examples/enterprise` kitchen sink is **not** part of this pass;
 it still has a fixed property panel and clipped tab/content edges.
@@ -66,6 +68,13 @@ it still has a fixed property panel and clipped tab/content edges.
 - NavigationRail publishes a navigation container with virtual tabs.
 - Tests: `widgets/accessibility_enterprise_test.go` and
   `widgets/desktop_shell_test.go`.
+
+### Density/selection follow-up (examples v0.1.54)
+
+Admin and ops rebuilds now preserve the selected row across a search/filter
+when the same member or run remains, and clear the inspector when it does not.
+Tests: `TestFilterPreservesTheSelectedMember`,
+`TestFilterPreservesTheSelectedRun`.
 
 ### Empty state and focus rings (v0.5.47)
 
