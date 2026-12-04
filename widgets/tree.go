@@ -386,6 +386,16 @@ func (t *Tree) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	t.host.LayoutBars(rect.Width, rect.Height)
 	_, t.ScrollOffset = t.host.Offsets()
 	t.host.PaintBars(canvas)
+	if t.Focused() && len(t.flatNodes) > 0 {
+		row := t.SelectedIndex
+		if row < 0 {
+			row = 0
+		}
+		if row < len(t.flatNodes) {
+			y := rect.Y + float32(row)*t.ItemHeight - t.ScrollOffset
+			drawFocusIndicator(canvas, graphics.NewRect(rect.X+1, y, rect.Width-2, t.ItemHeight), 0)
+		}
+	}
 
 	canvas.Restore()
 }
@@ -608,4 +618,14 @@ func (t *Tree) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bool 
 
 func (t *Tree) Focusable() bool {
 	return t.Enabled()
+}
+
+func (t *Tree) OnFocus() {
+	t.cache.Invalidate()
+	t.MarkForRedraw()
+}
+
+func (t *Tree) OnBlur() {
+	t.cache.Invalidate()
+	t.MarkForRedraw()
 }

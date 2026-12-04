@@ -95,6 +95,10 @@ type DataTable struct {
 	ShowRowNumbers  bool
 	RowNumberStart  int
 	RowNumberWidth  float32
+	// EmptyText is shown centered in the body when Rows is empty. Empty is
+	// common in enterprise tables after a filter, and a bare white rectangle
+	// reads as a rendering failure.
+	EmptyText string
 
 	SelectedRow int
 	HoveredRow  int
@@ -167,6 +171,7 @@ func NewDataTable() *DataTable {
 		HoveredRow:      -1,
 		RowNumberStart:  1,
 		RowNumberWidth:  40,
+		EmptyText:       "No rows",
 		sortCol:         -1,
 		resizingCol:     -1,
 		dragCol:         -1,
@@ -770,6 +775,15 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	contentRect := graphics.NewRect(rect.X, rect.Y+dt.headerHeight(), clipW, clipH-dt.headerHeight())
 	canvas.ClipRect(contentRect, pathop.Intersect, false)
 
+	if len(dt.Rows) == 0 && dt.EmptyText != "" {
+		p := graphics.NewPaint()
+		p.SetColor(dt.TableTheme.SecondaryTextInk)
+		msg := graphics.NewText(dt.EmptyText, &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
+		tx := rect.X + (clipW-msg.Width())/2
+		ty := rect.Y + dt.headerHeight() + (clipH-dt.headerHeight())/2 + font.Baseline()/2
+		msg.Draw(canvas, tx, ty)
+	}
+
 	// ── Rows ──
 	rowWindow := graphics.NewRect(rect.X, rect.Y, rect.Width, clipH)
 	startRow, endRow := dt.visibleRowRange(rowWindow)
@@ -892,6 +906,16 @@ func (dt *DataTable) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 			hl.SetStrokeWidth(theme.BorderStrokeWidth)
 			hl.SetColor(dt.TableTheme.GridInk)
 			canvas.DrawLine(rect.X, rowY+dt.RowHeight, rect.X+clipW, rowY+dt.RowHeight, hl)
+		}
+	}
+	if dt.Focused() && !disabled && len(dt.Rows) > 0 {
+		row := dt.SelectedRow
+		if row < 0 {
+			row = startRow
+		}
+		if row >= startRow && row < endRow {
+			y := rect.Y + dt.headerHeight() - dt.ScrollOffset + float32(row)*dt.RowHeight
+			drawFocusIndicator(canvas, graphics.NewRect(rect.X+1, y, clipW-2, dt.RowHeight), 0)
 		}
 	}
 	canvas.Restore()

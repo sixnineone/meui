@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.47] — 2026-12-04
+
+### Added
+- DataTable empty-state text and DataTable/Tree keyboard focus rings.
+- Tree invalidates its cache on focus/blur so the ring cannot be baked stale.
+
 ## [0.5.46] — 2026-12-04
 
 ### Fixed
