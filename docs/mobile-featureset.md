@@ -1,18 +1,18 @@
 # Mobile feature-set coverage
 
-Status: assessment of the published `meui` v0.3.0, `meui-gl` v0.1.5 and
-`meui-mobile` v0.1.0 trees.
+Status: **historical Android coverage assessment** (2026-12-03 baseline of the
+`meui` v0.3.0 / `meui-gl` v0.1.5 / `meui-mobile` v0.1.0 trees). It is retained
+for sequencing history; it is not the current readiness matrix.
 
-> **Implementation update (2026-12-03):** the first Android coverage pass has
-> landed. `meui` v0.4.0, `meui-gl` v0.2.0, `mobilegles` v0.1.2 and
-> `meui-mobile` v0.2.0 add lifecycle, orientation, device info,
-> content-resolver files/app data, permission state/rationale, connectivity
-> changes, file sharing, notification channels/cancel/deep-link data, secure
-> storage, screen control, sensors, haptics, a photo picker and deep links.
-> The matrix below is the pre-pass baseline; the current user-facing readiness
-> table is in the `meui-mobile` README. Remaining gaps: camera capture, audio,
-> push, accessibility, sensor rate control and the iOS host/bridge. This is a coverage and sequencing document, not a
-claim that every checked item is complete on every target.
+> **Current state (2026-12-04):** use the
+> [`meui-mobile` readiness table](https://github.com/sixnineone/meui-mobile#android-readiness),
+> [`docs/roadmap.md`](roadmap.md) and [`docs/mobile-ios.md`](mobile-ios.md).
+> The Android gaps listed below were largely implemented in `meui` v0.5.x /
+> `meui-mobile` v0.4.x: lifecycle, orientation, content-resolver files/app data,
+> permissions, connectivity, sharing, notifications, secure storage, screen
+> control, sensors, haptics, photo picker/camera, audio capture and deep links.
+> Remaining work is iOS platform services, iOS post-fix runtime verification,
+> push (app-owned), accessibility coverage and Vulkan on Android.
 
 Legend: **yes** = implemented and exercised on Android; **partial** = implemented
 with a material limitation; **no** = absent; **desktop-only** = present in the
@@ -37,18 +37,22 @@ behind it. The largest gaps for a real app are:
    `content://` URI, and the default `platform.FileIO` refuses URI refs. No
    Android content-resolver backend is installed. `AppDataDir` is likewise not
    installed from SDL's pref path.
-3. **iOS is a visual idiom, not a supported platform.** There is no iOS host,
-   build, Objective-C bridge or capability implementation; `-ui ios` runs the
-   iOS-styled shell on the desktop. P6 is still open and needs macOS.
-4. **Common mobile services are missing**: camera/photo picker, audio/mic,
-   secure storage, preferences/state, deep links, push, connectivity events,
-   orientation lock/keep-awake, device/OS info, accessibility.
-5. **Several advertised capabilities are narrower than their names**:
-   sensors are accelerometer/gyroscope only (magnetometer is defined but never
-   mapped), haptics is rumble only, share is text only, location is last-known
-   only, notifications are local and untargeted.
+3. **iOS has a build-verified host, not a verified runtime.** The public
+   `sixnineone/meui-ios` repository builds the c-archive, SDL3 xcframework and
+   Xcode app; simulator install/launch was reached, and the `UIApplication`
+   double-entry crash is fixed. Post-fix launch and device services remain
+   pending.
+4. **Android mobile services are implemented** for camera/photo picker,
+   audio, secure storage, deep links, connectivity events, orientation,
+   keep-awake and device/OS info. iOS equivalents remain partial.
+5. **Remaining mobile gaps** are push (app-owned by design), broad
+   accessibility coverage, iOS platform services, Vulkan on Android and
+   post-fix iOS runtime evidence.
 
-## Coverage matrix
+## Coverage matrix (historical baseline)
+
+> The matrix below records the 2026-12-03 baseline and is intentionally not
+> updated. The current readiness table is in the `meui-mobile` README.
 
 | Area | Android | iOS | Notes |
 |---|---|---|---|
@@ -120,21 +124,20 @@ The Android **limitations** are mostly feature depth and lifecycle:
 
 ## iOS: what exists
 
-Only the **visual idiom** exists:
-
 - `mobile.Style.IOS` and the `ios-*` presets produce a large title, grouped list,
   action sheet and search view in the shell.
 - `examples/phone -ui ios` runs that style on the desktop.
-- `meui-gl` has no `//go:build ios` implementation, no Xcode/`c-archive` host,
-  no Objective-C shim and no iOS APK-equivalent build. `Permissions`,
-  `Connectivity`, `Share`, `Notifications`, `Location`, `Biometrics`,
-  `SystemBars` and `Native` all return false from the `_other` files.
-- `MOBILE-PLAN.md` P6 is still an open macOS workstream. `meui` cannot claim
-  device-level iOS support until that changes.
+- `github.com/sixnineone/meui-ios` v0.1.3 provides the iOS Go backend, Keychain,
+  device info and sharing, plus the Objective-C bridge.
+- The public Xcode host under `host/` builds the Go c-archive, SDL3 xcframework
+  and `MeUIHost` application in GitHub Actions.
+- The simulator app installs and launches; a pre-fix `UIApplication` double-entry
+  crash is fixed in `main.m` but the post-fix launch is still pending a runner.
+- No physical-device run exists.
 
-**Decision needed:** either commit to P6 (SDL iOS + an Objective-C bridge and a
-macOS CI/host) or explicitly document iOS as an idiom only and stop implying
-device support in the public README.
+Remaining iOS platform services: permissions, connectivity, notifications,
+location, biometrics, photo picker/camera, audio capture, accessibility tree,
+deep-link polish and system bars.
 
 ## Common abstraction: strengths and weaknesses
 
@@ -297,12 +300,12 @@ or keep `Bind` and add `shell.SetServices(...)`, so existing apps compile.
 - A round-trip test for pick → read → write on a real Android document URI.
 - Lifecycle test: background/foreground pauses sensor delivery and resumes.
 - Orientation test: rotate and assert layout/insets/orientation.
-- iOS: no test story until a macOS host exists; do not claim it in release notes.
+- iOS: build is verified in CI; post-fix simulator/device launch still needs a recorded run. Do not claim device support yet.
 - Keep the desktop path honest: capabilities return false rather than pretending.
 
 ## Decisions requested
 
-1. Is iOS a supported v1 target or a visual idiom only?
+1. iOS is committed as a target and builds in CI; device support remains blocked on a recorded post-fix launch.
 2. Which P1 services are in the product's first release: camera, files,
    notifications, secure storage, deep links?
 3. Do we allow background location/audio/sync, and if so what is the policy?

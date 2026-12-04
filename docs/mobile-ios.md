@@ -1,47 +1,64 @@
 # iOS status and bridge plan
 
-iOS is **in scope**. An iOS platform bridge module, `github.com/sixnineone/meui-ios`, now provides Go
-build-tagged Keychain, device-info and share services plus the Objective-C
-bridge in the Xcode host. A host scaffold lives in the private
-`flipmode.dev/meui-ios` checkout (`MeUIHost`, `project.yml`, the Go c-archive
-entry point and an SDL3 `SDL_RunApp` boot path). It is **not buildable yet** on
-this Linux host and has not been compiled or run: no macOS/Xcode is available.
+Status: build-verified, runtime unverified, 2026-12-04.
 
-iOS is **not a supported device target yet**. The `ios` preset and
-`mobile.Style.IOS` are a visual idiom: they run on the desktop and in the
-Android host, but there is no iOS application host, no `c-archive`/Xcode
-project and no Objective-C bridge.
+## What exists
 
-## What is missing
+- Public repository `github.com/sixnineone/meui-ios` (tag `v0.1.3`) with:
+  - Go build-tagged iOS backend (`ios.NewApp`);
+  - device/bundle info, Keychain secure storage and text/URL sharing;
+  - Objective-C bridge (`MeUIBridge.m`).
+- Public Xcode/SDL3 host in the same repository under `host/`:
+  - Go `c-archive` entry point (`meui_main`);
+  - `SDL_RunApp` boot path;
+  - XcodeGen project and `scripts/build-go.sh` for device and simulator;
+  - minimal mobile scene.
+- GitHub Actions builds:
+  - Go c-archive for `ios/arm64`;
+  - SDL3 iOS xcframework from SDL 3.4.2;
+  - `MeUIHost` for device and arm64 simulator;
+  - arm64-only Release simulator app.
 
-- An Xcode host that links the Go code as a static library and SDL3 as a
-  framework.
-- An Objective-C bridge for the services that Android gets through JNI:
-  permissions, connectivity, sharing, notifications, location, biometrics,
-  secure storage, screen control, media picker/camera, audio and accessibility.
-- A UIKit view/controller shell around SDL's window, including safe-area,
-  keyboard and lifecycle forwarding.
-- A macOS CI runner. This checkout is Linux and has no Xcode, so iOS code
-  cannot be compiled or tested here.
-- An iOS GL context path in `mobilegles`; its current non-Android renderer uses
-  EGL, while iOS exposes its context through SDL/EAGL.
-- An SDL loading strategy that does not `dlopen("libSDL3.so")` on iOS.
+## Runtime status
 
-## What can be reused
+- The simulator app installs and launches.
+- A pre-fix launch crashed with
+  `There can only be one UIApplication instance`.
+- Fix applied: `main.m` defines `SDL_MAIN_HANDLED` before `SDL_main.h`;
+  `ENABLE_DEBUG_DYLIB` and `ENABLE_PREVIEWS` are disabled; simulator builds are
+  Release arm64.
+- The post-fix launch has **not** been recorded. GitHub macOS simulator jobs
+  were repeatedly queued and cancelled before receiving a runner.
+- No physical-device run has been recorded.
 
-The neutral seam and the shell are already platform-independent. The bridge
-should implement the same `platform.App` capabilities and feed
-`mobile.Services`; no widget or QML code should change.
+Do not advertise device-level iOS support until a post-fix simulator or device
+run is recorded.
 
-## Recommended order
+## Implemented bridge surface
 
-1. Build a minimal Xcode host that links `meui-gl` + `mobilegles` and shows a
-   plain MeUI scene.
-2. Forward UIApplication lifecycle, safe-area insets and orientation.
-3. Implement permissions, files/document picker, secure storage (Keychain) and
-   connectivity.
-4. Add photo picker/camera, audio, notifications and deep links.
-5. Add accessibility labels through UIAccessibility; the GL semantic tree
-   remains the same open problem as Android.
+- device model / system version / bundle identifier;
+- Keychain secure storage;
+- `UIActivityViewController` text/URL share.
 
-Until step 1 exists, release notes and the README must say **iOS idiom only**.
+## Still stubbed
+
+- permissions, connectivity, notifications, location, biometrics;
+- photo picker/camera, audio capture, accessibility tree;
+- deep links beyond SDL delivery;
+- UIKit lifecycle and safe-area forwarding beyond what SDL provides;
+- system bars, screen control and app-data directories.
+
+## Next steps
+
+1. Get one post-fix simulator job scheduled, capture `simctl` output and a
+   screenshot, and confirm the app stays alive.
+2. Run on a signed physical device.
+3. Implement the `platform.App` services above, using Android as the behavior
+   reference.
+4. Add iOS to the performance/runtime matrix once launch is stable.
+
+## Build
+
+See [`host/README.md`](https://github.com/sixnineone/meui-ios/blob/main/host/README.md).
+The CI workflow is `.github/workflows/simulator.yml` and
+`.github/workflows/ios.yml` in `meui-ios`.

@@ -1,0 +1,112 @@
+# MeUI roadmap
+
+Status: 2026-12-04. Current core release: **v0.5.6**.
+
+This is the authoritative done/next list. Historical release notes remain in
+[`PUBLISH.md`](https://github.com/sixnineone/meui/blob/main/publish/PUBLISH.md)
+and module changelogs.
+
+## Done
+
+### Rendering architecture
+
+- [x] Split SDL3 window/input/clipboard/lifecycle into `meui-sdl`.
+- [x] Split the GL canvas, atlas, SDF and shader cache into
+  `meui-render-gl` (`glrender`).
+- [x] Move the renderer-neutral device adapter/factory into `meui-render`.
+- [x] Remove `meui-gl`/`mobilegles` imports from the core module.
+- [x] Freeze `mobilegles` as a compatibility module.
+- [x] Keep `meui-gl` as the application-facing SDL3 + OpenGL adapter.
+
+### Shaders
+
+- [x] Canonical WGSL pipelines in `meui-shaders`.
+- [x] Build-time generation of GLSL 330, GLES 300, SPIR-V, MSL, HLSL and DXIL.
+- [x] Generated GLSL production paths for rect, triangles, glyph text and SDF8.
+- [x] GL < 3.3 legacy GLSL fallback.
+- [x] Eight-sampler SDF8 variant preserving the existing GL atlas layout.
+- [x] SDL GPU pipelines for tri, rect, simplified SDF and text.
+
+### SDL3 GPU backend
+
+- [x] `meui-render-sdlgpu` device, pipelines, texture uploads and Canvas
+  renderer (`graphics.Device`).
+- [x] Vulkan, Metal and Direct3D 12 native driver selection.
+- [x] Native GPU runtime smoke tests on Linux/Vulkan, macOS/Metal and
+  Windows/D3D12 (offscreen render pass).
+- [x] `cmd/canvas-demo` and `cmd/sdlgpu-demo`.
+
+### Hosts and mobile
+
+- [x] Windows/macOS cross-builds of the GL stack.
+- [x] iOS bridge module, Go c-archive and public Xcode host in
+  `sixnineone/meui-ios`.
+- [x] iOS device and arm64 simulator builds in CI.
+- [x] iOS simulator install and launch reached; `UIApplication` double-entry
+  crash fixed with `SDL_MAIN_HANDLED` and Release/debug-dylib settings.
+- [x] Android platform module, APK path, mobile shell and services.
+- [x] macOS dylib SDL loading and iOS main-handle SDL loading.
+
+### Tooling
+
+- [x] `meui-cli` project manager, asset bundling and APK build.
+- [x] `meui-examples` split and render-parity harness.
+- [x] Published module versions across `meui`, `meui-sdl`, `meui-render`,
+  `meui-render-gl`, `meui-gl`, `meui-shaders`, `meui-render-sdlgpu`,
+  `meui-mobile`, `meui-android`, `meui-ios`, `meui-cli`, `meui-examples`.
+
+## In progress / blocked by environment
+
+- [ ] **iOS post-fix launch:** build/install/launch runs exist, but GitHub
+  macOS simulator jobs are repeatedly queued and cancelled before a runner is
+  assigned. Need a fresh `ci-sim.txt`/screenshot after the `SDL_MAIN_HANDLED`
+  fix. No device run yet.
+- [ ] **macOS OpenGL runtime:** hosted runner reaches
+  `GL functions not loaded: no current GL context` even with the SDL window
+  created. Needs a runner with a WindowServer/GL context.
+- [ ] **Windows OpenGL runtime:** hosted runner has no usable GL 3.3 context,
+  including with Mesa 26.3.1 llvmpipe. Needs a GPU runner or a working WGL
+  software setup.
+- [ ] **Full Canvas/window presentation on macOS and Windows:** native GPU
+  evidence is offscreen render passes; the interactive swapchain path still
+  needs a windowed host smoke test.
+- [ ] **iOS platform services:** permissions, connectivity, notifications,
+  location, camera/photo picker, audio, accessibility and deep-link polish.
+
+## Next milestones
+
+### P0 — runtime evidence
+
+1. Record a clean iOS simulator launch and screenshot after the fix, then a
+   signed device run.
+2. Run generated-GL integration tests on a macOS/Windows machine with a current
+   GL context.
+3. Add a windowed SDL GPU Canvas smoke test on macOS/Windows CI with a GPU
+   runner.
+
+### P1 — performance parity
+
+1. Implement the scene benchmark described in
+   [`performance.md`](performance.md): MeUI GL, MeUI SDL GPU, Flutter Impeller
+   and legacy Flutter/Skia on the same hardware.
+2. Publish raw results and only then claim measured parity where the numbers
+   support it.
+3. Add frame-time instrumentation to the SDL GPU and GL present paths.
+
+### P2 — rendering coverage
+
+1. Evaluate the full SDF texture-array pipeline on SDL GPU (currently the
+   simplified variant is used to avoid an SDL Vulkan pipeline-compiler crash).
+2. Rotation-aware presentation paths.
+3. Path/arc tessellation and offscreen rendering parity.
+4. Production DXIL path via DXC/SDL_shadercross; keep naga DXIL experimental.
+5. Vulkan backend on Android.
+
+## Compatibility policy
+
+- Pre-1.0: APIs can move; published modules are versioned together in
+  `PUBLISH.md`.
+- `mobilegles` is frozen; new code uses `meui-sdl`, `meui-render-gl`,
+  `meui-render` and `meui-gl`.
+- iOS is build-verified but **not runtime-verified**; do not advertise device
+  support until the post-fix launch is recorded.
