@@ -62,3 +62,10 @@ measurement/selection today; renderers still draw runes until TEXT-3.
 
 Until step 3 lands, the public docs must not claim full complex-script text
 support; the shaping engine exists, but the renderer still draws by rune.
+
+## RTL selection
+
+Shaped Arabic selection paints through the shaped caret positions. The
+`TestShapedRTFSelectionPaints` widget test renders an Arabic run with an opaque
+selection ink and requires the band to appear; `TestShapedArabicWordWrap` covers
+line breaking.
