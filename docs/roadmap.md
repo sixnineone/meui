@@ -90,6 +90,8 @@ and module changelogs.
 | 2026-12-04 | Native Vulkan/Metal/D3D12 runtime smoke passes; iOS host builds; docs/performance/roadmap refreshed |
 
 See the [Flutter parity task board](parity-tasks.md) for the active work items.
+Desktop widget quality work has its own record in
+[`desktop-quality.md`](desktop-quality.md).
 
 ## Paused / blocked by environment
 

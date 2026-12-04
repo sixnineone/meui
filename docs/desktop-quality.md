@@ -1,0 +1,86 @@
+# Desktop widget quality pass
+
+Started 2026-12-04 from the enterprise console audit. This is an internal
+quality record, not a product-status claim in the README.
+
+## Method
+
+- Read keyboard/focus/accessibility handlers for the widget surface.
+- Ran `go test ./widgets` (40.5% statement coverage at the start) and the
+  admin/ops example tests.
+- Rendered the **wired** consoles with `-shot` at 1024×768 and 1440×900.
+- Reproduced theme scaling through `Window.SetDisplayScale`.
+
+The widget suite passes; coverage is uneven. At the start, MenuBar, Toolbar,
+Tooltip, GroupBox, DockPanel, MDI and ProgressBar had 0% statement coverage.
+
+## Landed
+
+### DPI/type scale (v0.5.42)
+
+- `theme.ScaleFonts` is idempotent.
+- Scale 1 is a no-op; previously the first desktop frame shrank the default
+  type scale.
+- Base font size is scaled from its design size instead of set to 8px.
+- Tests: `theme/scale_test.go`, `scale_test.go`.
+
+Still open: whether a backend's canvas scale and theme font scale should both
+apply; add a real 2x display regression before claiming HiDPI is finished.
+
+### DataTable horizontal scrolling (v0.5.43, v0.5.46)
+
+- Fixed-width columns larger than the viewport now get an H scrollbar.
+- Header, rows, hit testing, cell widgets, drag/reorder and resize honor the
+  horizontal offset.
+- Offsets clamp immediately after a viewport change.
+- Test: `TestDataTableHorizontalScrollsFixedColumns`.
+
+### Responsive enterprise consoles (examples v0.1.50–v0.1.52)
+
+`admin.qml` and `ops.qml` now use parent anchors and nested panes instead of a
+fixed 1280-wide canvas:
+
+- admin: rail + flexible table + fixed detail pane + bottom status;
+- ops: rail/sidebar + flexible runs table + inspector + log strip + status;
+- both fit at 1024×768 and fill 1440×900;
+- the H scrollbar exposes the clipped columns at 1024.
+
+The imported `examples/enterprise` kitchen sink is **not** part of this pass;
+it still has a fixed property panel and clipped tab/content edges.
+
+### Shell keyboard/focus (v0.5.44)
+
+- MenuBar is a tab stop; Enter/Down/Space opens the first menu; Escape closes.
+- NavigationRail moves with Up/Down/Home/End, skips disabled items, and has a
+  focus ring.
+- TabPanel/TabStrip are tab stops with focus rings.
+- DataTable and Tree support PageUp/PageDown; Tree adds Home/End.
+- Tests: `widgets/desktop_shell_test.go`.
+
+### Enterprise accessibility (v0.5.45)
+
+- DataTable publishes columnheaders, gridcells, selection and activation.
+- Tree publishes visible treeitems, selection, expansion/checked state and
+  activation.
+- MenuBar publishes a `menubar` with virtual menus.
+- NavigationRail publishes a navigation container with virtual tabs.
+- Tests: `widgets/accessibility_enterprise_test.go`,
+  `widgets/accessibility_enterprise_test.go`.
+
+### Empty state and focus rings (v0.5.47)
+
+- DataTable has `EmptyText` (default `No rows`) instead of a bare rectangle.
+- DataTable and Tree draw a focus ring for the keyboard-focused row.
+- Tree invalidates its cache on focus/blur so the ring is not baked stale.
+
+## Remaining, in priority order
+
+1. Decide/fix the 2x canvas-vs-theme double-scale path; add per-monitor tests.
+2. SplitView keyboard resizing and accessibility; Toolbar/StatusBar semantics.
+3. DataTable density tokens, multi-select/copy, and stable selection across a
+   filter rebuild (`SetRows` currently clears selection/scroll).
+4. Finish or remove the imported enterprise kitchen sink as a client-facing
+   demo: property panel, tab overflow, text-area clipping, icon assets.
+5. Focus-visible policy (keyboard-only rings) and tooltips on focus.
+6. Desktop interaction/golden tests at 1x/2x, 1024/1280/1440, and
+   keyboard-only paths.
