@@ -29,7 +29,7 @@ Legend:
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | **default for complex scripts** | NOW + renderers | shaped GL/software/SDL GPU, Vulkan capture; Latin stays rune |
-| TEXT-4 | i18n/RTL line breaking, locale formatting | **partial**: RTL wrap/caret/selection tests; locale formatting open | NOW | RTL layout and selection tests |
+| TEXT-4 | i18n/RTL line breaking, locale formatting | **partial**: UAX #14 wrapping + RTL tests; locale formatting open | NOW | RTL layout and selection tests |
 | A11Y-1 | Richer semantics model and tests | **done (model, common widgets, QML)** | NOW | roles, states, values, actions; focus order remains |
 | A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
 | IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |

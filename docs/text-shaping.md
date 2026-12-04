@@ -69,3 +69,7 @@ Shaped Arabic selection paints through the shaped caret positions. The
 `TestShapedRTFSelectionPaints` widget test renders an Arabic run with an opaque
 selection ink and requires the band to appear; `TestShapedArabicWordWrap` covers
 line breaking.
+
+Overlong tokens use UAX #14 break opportunities (`textshape.LineBreakOffsets`).
+`TestSplitToWidthRespectsUnicodeLineBreaks` requires CJK lines not to start with
+closing punctuation.

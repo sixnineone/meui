@@ -465,3 +465,20 @@ func TestLabelWrappingLivesInTheCore(t *testing.T) {
 		t.Fatalf("ellipsis produced invalid UTF-8: %q", fr[0])
 	}
 }
+
+func TestSplitToWidthRespectsUnicodeLineBreaks(t *testing.T) {
+	font := testFont()
+	const text = "你好，世界。再见"
+	lines := splitToWidth(font, text, 40)
+	if len(lines) < 2 {
+		t.Fatalf("expected multiple lines, got %q", lines)
+	}
+	for _, line := range lines {
+		if strings.HasPrefix(line, "，") || strings.HasPrefix(line, "。") {
+			t.Fatalf("line starts with closing punctuation: %q", lines)
+		}
+		if font.SimpleWidth(line) > 40 {
+			t.Fatalf("line over width: %q (%v)", line, font.SimpleWidth(line))
+		}
+	}
+}

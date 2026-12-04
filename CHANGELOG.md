@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.41] — 2026-12-04
+
+### Changed
+- Overlong-token wrapping now uses UAX #14 line-break opportunities, with a
+  rune fallback for scripts the segmenter does not break.
+
 ## [0.5.40] — 2026-12-04
 
 ### Added

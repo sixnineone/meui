@@ -2,6 +2,7 @@ package widgets
 
 import (
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/graphics/textshape"
 	"sort"
 	"strings"
 	"unicode"
@@ -761,26 +762,34 @@ func wrapLabelText(font graphics.Font, text string, maxWidth float32, mode strin
 	return clampTextLines(font, lines, maxWidth, maxLines)
 }
 
-// splitToWidth breaks an overlong word at rune boundaries. Languages without
-// spaces (and long URLs) otherwise overflow the label: strings.Fields returns
-// them as one word, and the ordinary word loop has no boundary to use.
+// splitToWidth breaks an overlong word. It prefers UAX #14 break opportunities
+// (CJK, punctuation, URLs) and only falls back to rune boundaries when the
+// segmenter offers none within the width.
 func splitToWidth(font graphics.Font, line string, maxWidth float32) []string {
 	if font.SimpleWidth(line) <= maxWidth || maxWidth <= 0 {
 		return []string{line}
 	}
+	breaks := textshape.LineBreakOffsets(line)
 	var out []string
-	var cur []rune
-	for _, r := range line {
-		next := append(cur, r)
-		if len(cur) > 0 && font.SimpleWidth(string(next)) > maxWidth {
-			out = append(out, string(cur))
-			cur = next[:1]
-		} else {
-			cur = next
+	start := 0
+	for start < len(line) {
+		best := -1
+		for _, off := range breaks {
+			if off <= start || off > len(line) {
+				continue
+			}
+			if font.SimpleWidth(line[start:off]) <= maxWidth {
+				best = off
+				continue
+			}
+			break
 		}
-	}
-	if len(cur) > 0 {
-		out = append(out, string(cur))
+		if best < 0 {
+			_, size := utf8.DecodeRuneInString(line[start:])
+			best = start + size
+		}
+		out = append(out, line[start:best])
+		start = best
 	}
 	return out
 }
