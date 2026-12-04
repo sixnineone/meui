@@ -121,6 +121,9 @@ Completed through `meui` v0.5.57 and `meui-examples` v0.1.61:
   stable row-key selection.
 - Desktop layout contracts at 1024/1280/1440 and theme/input tests at 1x/2x.
 
+Typography and crispness evidence is in
+[`text-crispness.md`](text-crispness.md).
+
 One hardware-only item remains explicitly **unverified**: a real 2x display
 run. The policy and 1x/2x logic are in [`dpi-policy.md`](dpi-policy.md); it is
 not claimed as hardware-validated.
