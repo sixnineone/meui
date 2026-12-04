@@ -682,20 +682,24 @@ func (t *TextField) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 				Height: innerRect.Height,
 			}, selPaint)
 
+			selTextPaint := graphics.NewPaint()
+			selTextPaint.SetColor(t.TextFieldTheme.SelectedTextInk)
 			if shapedSelection {
-				// The shaped path cannot draw a substring without re-shaping it,
-				// so paint the full line over the selection band. SelectionInk
-				// provides the visual distinction; text colour stays uniform.
+				// The shaped path cannot draw a substring without re-shaping it.
+				// Draw the line normally, then repaint the selected band clipped
+				// so selected glyphs keep their distinct colour.
 				ver := theme.ThemeVersion()
 				if t.textCache == nil || t.textCacheVer != ver {
 					t.textCache = graphics.NewText(displayText, &graphics.TextDecoration{Font: font, OnBackgroundInk: textPaint.Color()})
 					t.textCacheVer = ver
 				}
 				t.textCache.Draw(canvas, x, baseline)
+				canvas.Save()
+				canvas.ClipRect(graphics.Rect{X: startX, Y: innerRect.Y, Width: endX - startX, Height: innerRect.Height}, pathop.Intersect, false)
+				selected := graphics.NewText(displayText, &graphics.TextDecoration{Font: font, OnBackgroundInk: selTextPaint.Color()})
+				selected.Draw(canvas, x, baseline)
+				canvas.Restore()
 			} else {
-				selTextPaint := graphics.NewPaint()
-				selTextPaint.SetColor(t.TextFieldTheme.SelectedTextInk)
-
 				if dispStart > 0 {
 					t1 := graphics.NewText(displayText[:dispStart], &graphics.TextDecoration{Font: font, OnBackgroundInk: textPaint.Color()})
 					t1.Draw(canvas, x, baseline)

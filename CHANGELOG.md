@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.26] — 2026-12-04
+
+### Changed
+- Fallback fonts are cached per face/size/style.
+- Shaped TextField selection repaints the selected band with
+  `SelectedTextInk` instead of leaving selected glyphs in the normal colour.
+
 ## [0.5.25] — 2026-12-04
 
 ### Fixed

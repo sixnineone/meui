@@ -350,11 +350,27 @@ func (f *FontImpl) ForText(text string) Font {
 	if fallback == nil {
 		return f
 	}
-	return (&FontDescriptor{
+	key := fallbackFontKey{face: fallback, size: f.size, weight: f.weight, spacing: f.spacing, slant: f.slant}
+	if v, ok := fallbackFontCache.Load(key); ok {
+		return v.(Font)
+	}
+	fb := (&FontDescriptor{
 		Family: "system", Size: f.size, Weight: f.weight, Spacing: f.spacing,
 		Slant: f.slant, Face: fallback,
 	}).Font()
+	fallbackFontCache.Store(key, fb)
+	return fb
 }
+
+type fallbackFontKey struct {
+	face    *truetype.Font
+	size    float32
+	weight  weight.Enum
+	spacing spacing.Enum
+	slant   slant.Enum
+}
+
+var fallbackFontCache sync.Map
 
 var fallbackFaces sync.Map // path -> *truetype.Font
 
