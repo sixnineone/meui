@@ -26,7 +26,7 @@ Legend:
 | FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
-| TEXT-3 | Glyph-ID renderer path | **partial**: font source + ShapedText API | NOW + renderers | Device draws shaped glyphs, not runes; renderers still rune-based |
+| TEXT-3 | Glyph-ID renderer path | **partial**: opt-in shaped draw | NOW + renderers | `MEUI_SHAPED_TEXT=1`; layout still rune-based |
 | TEXT-4 | i18n/RTL line breaking, locale formatting | pending | NOW | RTL layout and selection tests |
 | A11Y-1 | Richer semantics model and tests | **done (model, common widgets, QML)** | NOW | roles, states, values, actions; focus order remains |
 | A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
@@ -75,9 +75,10 @@ Legend:
 - `FRAME-4` adds an idle-frame gate. `meui.Window.NeedsPaint` includes running
   animations; `MarkPainted` clears the tree after a presented frame.
 - `TEXT-1/TEXT-2` landed as `graphics/textshape`, with Arabic/Devanagari/bidi
-  tests and Noto test fixtures. `graphics.FontImpl.ShapedText` now bridges a
-  loaded font to the shaper; renderers still draw runes, so `TEXT-3` remains
-  partial until the glyph-ID draw path lands.
+  tests and Noto test fixtures. `graphics.FontImpl.ShapedText` bridges a loaded
+  font to the shaper, and `MEUI_SHAPED_TEXT=1` enables the glyph-ID draw path
+  in the GL renderer. Measurement/selection are still rune-based, so TEXT-3 is
+  partial until layout consumes the shaped runs.
 - `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`,
   defaults for button/checkbox/switch/textfield/label/slider, and QML
   `accessibility*` properties. Backend publication and action dispatch are
