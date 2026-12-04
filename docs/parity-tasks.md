@@ -32,7 +32,7 @@ Legend:
 | IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
 | DESKTOP-1 | macOS/Windows windowed runtime | pending | MAC/WIN | real window/swapchain smoke |
-| PKG-1 | One-command IPA/app/MSI/deb | pending | MAC/WIN for signing | signed artifacts from CLI |
+| PKG-1 | One-command IPA/app/MSI/Linux package | **partial**: Linux tarball | MAC/WIN for signed IPA/app/MSI | signed artifacts from CLI |
 
 ## P1 — competitive
 
@@ -63,6 +63,9 @@ Legend:
 | DOC-1 | Performance and parity claims backed by data | pending | PERF-2 | no unmeasured FPS claims |
 
 ## Notes
+
+- `PKG-1` now has `meui package`: a portable Linux tarball with the binary,
+  assets and a `.desktop` file. DEB/RPM/AppImage, signing, IPA and MSI remain.
 
 - `PERF-1` is the new `meui-examples/cmd/tools/bench` tool; software-only for
   now, JSON contract ready for GL/SDL GPU and Flutter comparisons.
