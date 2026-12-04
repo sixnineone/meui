@@ -35,7 +35,7 @@ Legend:
 | IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
 | DESKTOP-1 | macOS/Windows windowed runtime | pending | MAC/WIN | real window/swapchain smoke |
-| PKG-1 | One-command IPA/app/MSI/Linux package | **partial**: Linux tar/deb/rpm/AppDir (+AppImage tool) | MAC/WIN for signed IPA/app/MSI | signed artifacts from CLI |
+| PKG-1 | One-command IPA/app/MSI/Linux package | **partial**: Linux tar/deb/rpm/AppDir/AppImage | MAC/WIN for signed IPA/app/MSI | signed artifacts from CLI |
 
 ## P1 — competitive
 
@@ -68,9 +68,9 @@ Legend:
 ## Notes
 
 - `PKG-1` now has `meui package`: a portable Linux tarball, Debian `.deb` or
-  RPM with the binary, assets and a `.desktop` file, plus AppDir output. AppImage
-  requires an external `appimagetool` and is not runtime-verified here; signing,
-  IPA and MSI remain.
+  RPM with the binary, assets and a `.desktop` file, plus AppDir and AppImage
+  output. AppImage requires an external `appimagetool`; it was verified locally
+  with a pinned runtime file. Signing, IPA and MSI remain.
 
 - `PERF-1` is the new `meui-examples/cmd/tools/bench` tool. Software and GL
   paint modes exist; SDL GPU and Flutter comparisons remain.

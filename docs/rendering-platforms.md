@@ -16,7 +16,7 @@ Current stack:
 | `meui-mobile` | v0.4.4 | reusable mobile shell |
 | `meui-android` | v0.1.12 | Android host and platform services |
 | `meui-ios` | v0.1.3 | iOS bridge and Xcode/SDL3 host |
-| `meui-cli` | v0.1.20 | project manager, bundling, APK |
+| `meui-cli` | v0.1.21 | project manager, bundling, APK |
 | `meui-examples` | v0.1.37 | examples, harnesses, tools |
 
 `mobilegles` is a frozen compatibility module and is not in this stack.
