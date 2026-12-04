@@ -1,6 +1,7 @@
 package widgets
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/sixnineone/meui"
@@ -35,7 +36,7 @@ type SplitView struct {
 }
 
 func NewSplitView() *SplitView {
-	return &SplitView{
+	s := &SplitView{
 		BaseContainer:   meui.BaseContainer{BaseWidget: *meui.NewBaseWidget()},
 		StackPanelTheme: theme.DefaultStackPanelTheme,
 		HandleSize:      6,
@@ -43,6 +44,8 @@ func NewSplitView() *SplitView {
 		MinSize1:        50,
 		MinSize2:        50,
 	}
+	s.SetTabIndex(0)
+	return s
 }
 
 func (s *SplitView) SetFrameRect(rect graphics.Rect) {
@@ -141,8 +144,12 @@ func (s *SplitView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 
 	// The painted band IS the band the pointer grabs, the cursor reports and
 	// PanelAt hits, so the line always sits under the resize cursor.
-	paintSplitter(canvas, s.handleBand(rect), s.Orientation == 0,
+	band := s.handleBand(rect)
+	paintSplitter(canvas, band, s.Orientation == 0,
 		s.hovering || s.dragging, s.splitterTheme())
+	if s.Focused() {
+		drawFocusIndicator(canvas, band, 0)
+	}
 
 	canvas.Restore()
 }
@@ -231,6 +238,121 @@ func (s *SplitView) CursorAt(x, y float32) *platform.Cursor {
 		return platform.ResizeHorizontalCursor()
 	}
 	return platform.ResizeVerticalCursor()
+}
+
+func (s *SplitView) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bool {
+	if !s.Enabled() {
+		return false
+	}
+	step := float32(0.05)
+	if mod.ShiftDown() {
+		step = 0.01
+	}
+	switch keyCode {
+	case platform.KeyLeft:
+		if s.Orientation != 0 {
+			return false
+		}
+		s.setSplitPercent(s.SplitPosition - step)
+		return true
+	case platform.KeyRight:
+		if s.Orientation != 0 {
+			return false
+		}
+		s.setSplitPercent(s.SplitPosition + step)
+		return true
+	case platform.KeyUp:
+		if s.Orientation != 1 {
+			return false
+		}
+		s.setSplitPercent(s.SplitPosition - step)
+		return true
+	case platform.KeyDown:
+		if s.Orientation != 1 {
+			return false
+		}
+		s.setSplitPercent(s.SplitPosition + step)
+		return true
+	case platform.KeyHome:
+		s.setSplitPercent(0)
+		return true
+	case platform.KeyEnd:
+		s.setSplitPercent(1)
+		return true
+	}
+	return false
+}
+
+func (s *SplitView) OnKeyRepeat(keyCode platform.KeyCode, mod platform.Modifiers) bool {
+	return s.OnKeyDown(keyCode, mod)
+}
+
+func (s *SplitView) setSplitPercent(pos float32) {
+	extent := s.FrameRect().Width
+	if s.Orientation == 1 {
+		extent = s.FrameRect().Height
+	}
+	if extent > 0 {
+		lo := s.MinSize1 / extent
+		hi := 1 - s.MinSize2/extent
+		if lo < 0 {
+			lo = 0
+		}
+		if hi > 1 {
+			hi = 1
+		}
+		if lo <= hi {
+			if pos < lo {
+				pos = lo
+			}
+			if pos > hi {
+				pos = hi
+			}
+		}
+	}
+	if pos < 0 {
+		pos = 0
+	}
+	if pos > 1 {
+		pos = 1
+	}
+	if pos == s.SplitPosition {
+		return
+	}
+	s.SetSplitPosition(pos)
+	if s.OnSplitMoved != nil {
+		s.OnSplitMoved(pos)
+	}
+}
+
+func (s *SplitView) OnFocus() { s.MarkForRedraw() }
+func (s *SplitView) OnBlur()  { s.MarkForRedraw() }
+
+func (s *SplitView) AccessibilityNode() platform.AccessibilityNode {
+	n := s.BaseWidget.AccessibilityNode()
+	if n.Role == "" {
+		n.Role = "splitter"
+	}
+	n.Value = fmt.Sprintf("%.0f%%", s.SplitPosition*100)
+	n.Hint = "Drag or use arrow keys to resize"
+	n.Focusable = true
+	n.Actions = []platform.AccessibilityAction{platform.AccessibilityIncrement, platform.AccessibilityDecrement}
+	return n
+}
+
+func (s *SplitView) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if !s.Enabled() {
+		return false
+	}
+	switch action {
+	case platform.AccessibilityIncrement:
+		s.setSplitPercent(s.SplitPosition + 0.05)
+		return true
+	case platform.AccessibilityDecrement:
+		s.setSplitPercent(s.SplitPosition - 0.05)
+		return true
+	}
+	return false
 }
 
 func (s *SplitView) OnMouseDown(x, y float32, button int) bool {

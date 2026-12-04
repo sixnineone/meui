@@ -139,3 +139,42 @@ func TestDataTableAndTreePageKeys(t *testing.T) {
 		t.Fatalf("tree Home selected %d, want 0", tree.SelectedIndex)
 	}
 }
+
+func TestSplitViewKeyboardAndAccessibility(t *testing.T) {
+	split := NewSplitView()
+	split.SetFrameRect(graphics.NewRect(0, 0, 400, 200))
+	if !split.Focusable() {
+		t.Fatal("split view is not focusable")
+	}
+	moved := float32(0)
+	split.SetOnSplitMoved(func(pos float32) { moved = pos })
+	split.OnKeyDown(platform.KeyRight, 0)
+	if split.SplitPosition <= 0.5 || moved <= 0.5 {
+		t.Fatalf("Right split=%v callback=%v", split.SplitPosition, moved)
+	}
+	before := split.SplitPosition
+	split.OnKeyDown(platform.KeyRight, platform.ModShift)
+	if split.SplitPosition-before >= 0.05 {
+		t.Fatalf("Shift+Right step = %v", split.SplitPosition-before)
+	}
+
+	root := meui.NewWindow()
+	root.AddChild(split)
+	nodes, _ := meui.AccessibilityTreeWithIndex(root)
+	var id string
+	for _, n := range nodes {
+		if n.Role == "splitter" {
+			id = n.ID
+		}
+	}
+	if id == "" {
+		t.Fatalf("splitter node missing: %#v", nodes)
+	}
+	before = split.SplitPosition
+	if !meui.PerformAccessibilityAction(root, id, platform.AccessibilityDecrement) {
+		t.Fatal("splitter decrement failed")
+	}
+	if split.SplitPosition >= before {
+		t.Fatalf("decrement did not move split: %v -> %v", before, split.SplitPosition)
+	}
+}

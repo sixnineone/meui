@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.48] — 2026-12-04
+
+### Added
+- SplitView keyboard resizing (arrows/Home/End, Shift for fine steps),
+  min-size clamping and splitter accessibility increment/decrement.
+
 ## [0.5.47] — 2026-12-04
 
 ### Added
