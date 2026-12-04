@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.37] — 2026-12-04
+
+### Added
+- Accessibility scroll actions for ListView and Table.
+
 ## [0.5.36] — 2026-12-04
 
 ### Added

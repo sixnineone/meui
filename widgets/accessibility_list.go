@@ -11,6 +11,7 @@ func (l *ListView) AccessibilityNode() platform.AccessibilityNode {
 	if n.Role == "" {
 		n.Role = "list"
 	}
+	n.Actions = append(n.Actions, platform.AccessibilityScroll)
 	return n
 }
 
@@ -65,4 +66,23 @@ func (l *ListView) AccessibilityVirtualChildren() []meui.AccessibilityVirtualChi
 		})
 	}
 	return out
+}
+
+func (l *ListView) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if l == nil || !l.Enabled() || action != platform.AccessibilityScroll {
+		return false
+	}
+	step := l.ItemHeight
+	if step <= 0 {
+		step = listRowHeight()
+	}
+	l.ScrollOffset += step
+	if max := l.maxScrollOffset(); l.ScrollOffset > max {
+		l.ScrollOffset = max
+	}
+	if l.ScrollOffset < 0 {
+		l.ScrollOffset = 0
+	}
+	l.MarkForRedraw()
+	return true
 }

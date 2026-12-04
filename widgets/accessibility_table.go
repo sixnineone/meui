@@ -11,6 +11,7 @@ func (t *Table) AccessibilityNode() platform.AccessibilityNode {
 	if n.Role == "" {
 		n.Role = "table"
 	}
+	n.Actions = append(n.Actions, platform.AccessibilityScroll)
 	return n
 }
 
@@ -89,4 +90,23 @@ func (t *Table) AccessibilityVirtualChildren() []meui.AccessibilityVirtualChild 
 		}
 	}
 	return out
+}
+
+func (t *Table) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if t == nil || !t.Enabled() || action != platform.AccessibilityScroll {
+		return false
+	}
+	t.ScrollOffset += t.RowHeight * 5
+	max := float32(len(t.Rows))*t.RowHeight - (t.FrameRect().Height - t.HeaderHeight)
+	if max < 0 {
+		max = 0
+	}
+	if t.ScrollOffset > max {
+		t.ScrollOffset = max
+	}
+	if t.ScrollOffset < 0 {
+		t.ScrollOffset = 0
+	}
+	t.MarkForRedraw()
+	return true
 }
