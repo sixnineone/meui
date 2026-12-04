@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.45] — 2026-12-04
+
+### Added
+- DataTable and Tree publish virtual accessibility headers/rows and
+  activate/scroll actions. They are the tables and trees the enterprise demos
+  actually use, closing the gap left by the older Table/ListView nodes.
+
 ## [0.5.44] — 2026-12-04
 
 ### Added
