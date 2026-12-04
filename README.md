@@ -677,6 +677,11 @@ The soft device lives in `meui/graphics`; `meui-render-gl` and
 primitives, `platform` interfaces and `theme` presets are the contracts between
 the modules. `mobilegles` remains a frozen compatibility module.
 
+<img src="docs/diagrams/stack.png" alt="MeUI high-level stack: application, core, renderer adapters, platform and GPU" width="100%">
+
+*High-level stack. See the [architecture guide](docs/architecture.md) for the
+runtime-path diagram, contracts and backend selection.*
+
 ## Testing
 
 ```sh
@@ -693,6 +698,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 ## Documentation
 
 - [`examples/README.md`](https://github.com/sixnineone/meui-examples/tree/main/examples/README.md) — running, flags, what each example demonstrates
+- [`docs/architecture.md`](docs/architecture.md) — high-level stack and runtime-path diagrams
 - [`docs/roadmap.md`](docs/roadmap.md) — done, in progress and next milestones
 - [`docs/performance.md`](docs/performance.md) — renderer parity with Flutter Impeller and the legacy Flutter engine
 - [`docs/rendering-platforms.md`](docs/rendering-platforms.md) — GL vs SDL3 GPU architecture and host status

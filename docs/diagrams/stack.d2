@@ -1,0 +1,215 @@
+direction: down
+
+header: "" {
+  direction: down
+  grid-columns: 1
+  grid-gap: 2
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+
+  title: "MeUI stack" {
+    shape: text
+    style: {
+      font-size: 34
+      bold: true
+      font-color: "#0F172A"
+    }
+  }
+  subtitle: "one toolkit · two GPU paths · shared contracts" {
+    shape: text
+    style: {
+      font-size: 16
+      font-color: "#64748B"
+    }
+  }
+}
+
+app: "Application" {
+  style: {
+    fill: "#F8FAFC"
+    stroke: "#CBD5E1"
+    stroke-width: 2
+    border-radius: 16
+  }
+  grid-columns: 3
+  grid-gap: 18
+
+  qml: "QML scene" {
+    shape: rectangle
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#94A3B8"
+      border-radius: 10
+      font-size: 18
+      bold: true
+    }
+    note: "declares the surface" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#64748B"
+    }
+  }
+  go: "Go behaviour" {
+    shape: rectangle
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#94A3B8"
+      border-radius: 10
+      font-size: 18
+      bold: true
+    }
+    note: "state · events · data" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#64748B"
+    }
+  }
+  shell: "meui-mobile" {
+    shape: rectangle
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#94A3B8"
+      border-radius: 10
+      font-size: 18
+      bold: true
+    }
+    note: "reusable mobile shell" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#64748B"
+    }
+  }
+}
+
+core: "meui core" {
+  style: {
+    fill: "#EFF6FF"
+    stroke: "#3B82F6"
+    stroke-width: 2
+    border-radius: 16
+  }
+  grid-columns: 4
+  grid-gap: 18
+
+  widgets: "Widgets + layout" {
+    style: {fill: "#FFFFFF"; stroke: "#93C5FD"; border-radius: 10; font-size: 17; bold: true}
+  }
+  view: "QML → view" {
+    style: {fill: "#FFFFFF"; stroke: "#93C5FD"; border-radius: 10; font-size: 17; bold: true}
+  }
+  theme: "Theme presets" {
+    style: {fill: "#FFFFFF"; stroke: "#93C5FD"; border-radius: 10; font-size: 17; bold: true}
+  }
+  device: "graphics.Device" {
+    style: {fill: "#DBEAFE"; stroke: "#2563EB"; border-radius: 10; font-size: 17; bold: true}
+    note: "the drawing seam" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#1D4ED8"
+    }
+  }
+}
+
+adapters: "Renderer adapters" {
+  style: {
+    fill: "#F5F3FF"
+    stroke: "#8B5CF6"
+    stroke-width: 2
+    border-radius: 16
+  }
+  grid-columns: 3
+  grid-gap: 18
+
+  factory: "meui-render" {
+    style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 10; font-size: 17; bold: true}
+    note: "device factory" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#6D28D9"
+    }
+  }
+  gl: "meui-render-gl" {
+    style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 10; font-size: 17; bold: true}
+    note: "OpenGL / GLES canvas" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#6D28D9"
+    }
+  }
+  sdlgpu: "meui-render-sdlgpu" {
+    style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 10; font-size: 17; bold: true}
+    note: "SDL3 GPU canvas" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#6D28D9"
+    }
+  }
+}
+
+platform: "Platform + GPU" {
+  style: {
+    fill: "#F0FDFA"
+    stroke: "#14B8A6"
+    stroke-width: 2
+    border-radius: 16
+  }
+  grid-columns: 4
+  grid-gap: 18
+
+  glapp: "meui-gl" {
+    style: {fill: "#FFFFFF"; stroke: "#5EEAD4"; border-radius: 10; font-size: 17; bold: true}
+    note: "SDL3 + GL app adapter" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#0F766E"
+    }
+  }
+  sdl: "meui-sdl" {
+    style: {fill: "#FFFFFF"; stroke: "#5EEAD4"; border-radius: 10; font-size: 17; bold: true}
+    note: "window · input · IME" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#0F766E"
+    }
+  }
+  native: "Native APIs" {
+    style: {fill: "#FFFFFF"; stroke: "#5EEAD4"; border-radius: 10; font-size: 17; bold: true}
+    note: "OpenGL · Vulkan · Metal · D3D12" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#0F766E"
+    }
+  }
+  hosts: "Hosts" {
+    style: {fill: "#FFFFFF"; stroke: "#5EEAD4"; border-radius: 10; font-size: 17; bold: true}
+    note: "Linux · Windows · macOS · Android · iOS" {
+      shape: text
+      style.font-size: 13
+      style.font-color: "#0F766E"
+    }
+  }
+}
+
+shaders: "meui-shaders" {
+  style: {
+    fill: "#FDF2F8"
+    stroke: "#EC4899"
+    stroke-width: 2
+    border-radius: 12
+    font-size: 17
+    bold: true
+  }
+  note: "WGSL → GLSL · MSL · HLSL · SPIR-V · DXIL" {
+    shape: text
+    style.font-size: 13
+    style.font-color: "#BE185D"
+  }
+}
+
+header -> app {style.opacity: 0; style.stroke-width: 0}
+app -> core: "bind + draw" {style.stroke: "#64748B"; style.stroke-width: 2}
+core -> adapters: "graphics.Device" {style.stroke: "#64748B"; style.stroke-width: 2}
+adapters -> platform: "submit" {style.stroke: "#64748B"; style.stroke-width: 2}
+shaders -> adapters: "generated artifacts" {style.stroke: "#EC4899"; style.stroke-width: 2; style.font-color: "#BE185D"}

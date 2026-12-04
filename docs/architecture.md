@@ -1,0 +1,71 @@
+# Architecture
+
+Status: current, 2026-12-04.
+
+MeUI is one widget toolkit with a renderer-neutral drawing seam and two
+first-class GPU paths. Applications declare a scene in QML or Go; the toolkit
+lays it out and paints through `graphics.Device`; a backend translates those
+Canvas commands to OpenGL, SDL3 GPU (Vulkan/Metal/Direct3D 12) or the software
+test device.
+
+## High-level stack
+
+[![MeUI stack: application, core, renderer adapters and platform/GPU](diagrams/stack.png)](diagrams/stack.svg)
+
+The stack has four layers:
+
+1. **Application** — QML declares the surface, Go owns behaviour, and
+   `meui-mobile` supplies the reusable mobile shell.
+2. **`meui` core** — widgets, layout, QML/view binding, theming, the neutral
+   `graphics.Device` seam and the software device.
+3. **Renderer adapters** — `meui-render` selects a device;
+   `meui-render-gl` implements OpenGL/GLES; `meui-render-sdlgpu` implements the
+   SDL3 GPU Canvas. `meui-shaders` supplies generated shader artifacts.
+4. **Platform + GPU** — `meui-gl`/`meui-sdl` host SDL3 windows and input;
+   native APIs and OS hosts sit underneath. Android and iOS add their platform
+   bridges.
+
+## Runtime paths
+
+[![Three renderer paths from Canvas commands to OpenGL, Vulkan/Metal/D3D12 or PNG](diagrams/renderers.png)](diagrams/renderers.svg)
+
+The same Canvas commands drive three interchangeable devices:
+
+- **`meui-render-gl`** — generated GLSL on GL 3.3+, legacy GLSL fallback below
+  3.3; draws through OpenGL/GLES.
+- **`meui-render-sdlgpu`** — records a Canvas frame and submits through SDL3
+  GPU to Vulkan, Metal or Direct3D 12.
+- **software device** — deterministic headless rendering used by screenshots,
+  parity checks and pixel tests.
+
+Input and lifecycle events enter through `meui-sdl`; a frame is produced only
+when state is dirty. Shaders are generated at build time, not authored at run
+time.
+
+## Contracts
+
+| Contract | Owner | Rule |
+|---|---|---|
+| `graphics.Device` | `meui/graphics` | the only drawing interface widgets see |
+| `platform.App` / `platform.Window` | `meui/platform` | implemented by SDL/Android/iOS adapters |
+| generated shader artifacts | `meui-shaders` | released with the consuming renderer |
+| window/input/lifecycle | `meui-sdl` | no drawing, no shaders |
+| renderer selection | `meui-render` | core never imports a renderer |
+
+See [`rendering-platforms.md`](rendering-platforms.md) for the shader/backend
+details, [`roadmap.md`](roadmap.md) for runtime status and
+[`performance.md`](performance.md) for Flutter parity scope.
+
+## Source
+
+The diagrams are D2 sources in [`diagrams/`](diagrams/). Regenerate them with:
+
+```sh
+d2 --theme 0 --layout elk --pad 30 docs/diagrams/stack.d2 docs/diagrams/stack.svg
+d2 --theme 0 --layout elk --pad 30 docs/diagrams/stack.d2 docs/diagrams/stack.png
+d2 --theme 0 --layout tala --pad 30 docs/diagrams/renderers.d2 docs/diagrams/renderers.svg
+d2 --theme 0 --layout tala --pad 30 docs/diagrams/renderers.d2 docs/diagrams/renderers.png
+```
+
+The PNGs are embedded in the README and this page; the SVGs are the scalable
+versions.

@@ -1,0 +1,124 @@
+direction: down
+
+header: "" {
+  direction: down
+  grid-columns: 1
+  grid-gap: 2
+  style: {fill: transparent; stroke-width: 0}
+  title: "Renderer paths" {
+    shape: text
+    style: {font-size: 32; bold: true; font-color: "#0F172A"}
+  }
+  subtitle: "same Canvas commands, three interchangeable devices" {
+    shape: text
+    style: {font-size: 15; font-color: "#64748B"}
+  }
+}
+
+scene: "Scene + behaviour" {
+  style: {fill: "#EFF6FF"; stroke: "#3B82F6"; border-radius: 12; font-size: 19; bold: true}
+  note: "QML layout + Go handlers" {
+    shape: text
+    style: {font-size: 13; font-color: "#1D4ED8"}
+  }
+}
+input: "Input + lifecycle" {
+  style: {fill: "#F8FAFC"; stroke: "#94A3B8"; border-radius: 12; font-size: 19; bold: true}
+  note: "meui-sdl: pointer · wheel · IME" {
+    shape: text
+    style: {font-size: 13; font-color: "#475569"}
+  }
+}
+device: "graphics.Device" {
+  style: {fill: "#DBEAFE"; stroke: "#2563EB"; stroke-width: 2; border-radius: 12; font-size: 20; bold: true}
+  note: "Canvas commands: rect · tri · text · SDF" {
+    shape: text
+    style: {font-size: 13; font-color: "#1D4ED8"}
+  }
+}
+
+paths: "Renderer backends" {
+  style: {fill: "#F5F3FF"; stroke: "#8B5CF6"; stroke-width: 2; border-radius: 16}
+  grid-columns: 3
+  grid-gap: 22
+
+  glcol: "" {
+    direction: down
+    style: {fill: transparent; stroke-width: 0}
+    gl: "meui-render-gl" {
+      style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 12; font-size: 18; bold: true}
+      note: "GL 3.3+ generated GLSL\nlegacy fallback < 3.3" {
+        shape: text
+        style: {font-size: 13; font-color: "#6D28D9"}
+      }
+    }
+    glapi: "OpenGL / GLES" {
+      style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 10; font-size: 16; bold: true}
+      note: "Linux · Windows · macOS\nAndroid · iOS" {
+        shape: text
+        style: {font-size: 12; font-color: "#6D28D9"}
+      }
+    }
+    gl -> glapi: "draw" {style.stroke: "#8B5CF6"; style.stroke-width: 2}
+  }
+
+  gpucol: "" {
+    direction: down
+    style: {fill: transparent; stroke-width: 0}
+    gpu: "meui-render-sdlgpu" {
+      style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 12; font-size: 18; bold: true}
+      note: "SDL3 GPU Canvas recorder" {
+        shape: text
+        style: {font-size: 13; font-color: "#6D28D9"}
+      }
+    }
+    native: "Vulkan · Metal · D3D12" {
+      style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 10; font-size: 16; bold: true}
+      note: "Linux · Windows · macOS\nMetal on Apple platforms" {
+        shape: text
+        style: {font-size: 12; font-color: "#6D28D9"}
+      }
+    }
+    gpu -> native: "submit" {style.stroke: "#8B5CF6"; style.stroke-width: 2}
+  }
+
+  softcol: "" {
+    direction: down
+    style: {fill: transparent; stroke-width: 0}
+    soft: "software device" {
+      style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 12; font-size: 18; bold: true}
+      note: "headless · deterministic" {
+        shape: text
+        style: {font-size: 13; font-color: "#6D28D9"}
+      }
+    }
+    png: "PNG / pixel tests" {
+      style: {fill: "#FFFFFF"; stroke: "#C4B5FD"; border-radius: 10; font-size: 16; bold: true}
+      note: "headless CI\nscreenshots and diffs" {
+        shape: text
+        style: {font-size: 12; font-color: "#6D28D9"}
+      }
+    }
+    soft -> png: "readback" {style.stroke: "#8B5CF6"; style.stroke-width: 2}
+  }
+}
+
+legend: "solid = runtime path   ·   dashed = build-time artifacts" {
+  shape: text
+  style: {font-size: 12; font-color: "#64748B"}
+}
+
+shaders: "meui-shaders" {
+  style: {fill: "#FDF2F8"; stroke: "#EC4899"; stroke-width: 2; border-radius: 12; font-size: 17; bold: true}
+  note: "WGSL → GLSL · MSL · HLSL · SPIR-V · DXIL" {
+    shape: text
+    style: {font-size: 13; font-color: "#BE185D"}
+  }
+}
+
+header -> input {style.opacity: 0; style.stroke-width: 0}
+input -> scene: "events" {style.stroke: "#64748B"; style.stroke-width: 2}
+scene -> device: "paint" {style.stroke: "#64748B"; style.stroke-width: 2}
+device -> paths: "Canvas commands" {style.stroke: "#64748B"; style.stroke-width: 2}
+legend.near: paths
+shaders -> paths: "generated artifacts" {style.stroke: "#EC4899"; style.stroke-width: 2; style.stroke-dash: 5; style.font-color: "#BE185D"}
