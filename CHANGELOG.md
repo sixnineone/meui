@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.15] — 2026-12-04
+
+### Added
+- TextField activation action: requests window focus for screen-reader input.
+
 ## [0.5.14] — 2026-12-04
 
 ### Added

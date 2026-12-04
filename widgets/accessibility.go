@@ -152,6 +152,18 @@ func (s *Switch) PerformAccessibilityAction(action platform.AccessibilityAction)
 	return true
 }
 
+func (f *TextField) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if f == nil || !f.Enabled() || action != platform.AccessibilityActivate {
+		return false
+	}
+	if w := f.Window(); w != nil {
+		w.SetFocusedChild(f)
+	}
+	f.SetFocused(true)
+	f.MarkForRedraw()
+	return true
+}
+
 func (s *Slider) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
 	if s == nil || !s.Enabled() {
 		return false

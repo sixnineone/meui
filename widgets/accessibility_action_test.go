@@ -14,10 +14,14 @@ func TestPerformAccessibilityAction(t *testing.T) {
 	button.SetFrameRect(graphics.NewRect(0, 0, 80, 30))
 	check := NewCheckBox().SetText("Remember")
 	check.SetFrameRect(graphics.NewRect(0, 40, 120, 30))
+	field := NewTextField()
+	field.Placeholder = "Search"
+	field.SetFrameRect(graphics.NewRect(0, 120, 160, 30))
 	slider := NewSlider()
 	slider.SetFrameRect(graphics.NewRect(0, 80, 120, 30))
 	root.AddChild(button)
 	root.AddChild(check)
+	root.AddChild(field)
 	root.AddChild(slider)
 
 	clicked := 0
@@ -40,6 +44,12 @@ func TestPerformAccessibilityAction(t *testing.T) {
 	}
 	if clicked != 1 {
 		t.Fatalf("OnClicked fired %d times", clicked)
+	}
+	if !meui.PerformAccessibilityAction(root, find("Search"), platform.AccessibilityActivate) {
+		t.Fatal("text field focus action not performed")
+	}
+	if !field.Focused {
+		t.Fatal("text field did not receive focus")
 	}
 	if !meui.PerformAccessibilityAction(root, find("Remember"), platform.AccessibilityActivate) {
 		t.Fatal("checkbox action not performed")
