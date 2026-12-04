@@ -1,5 +1,7 @@
 # Flutter parity task board
 
+Linux/CI status audit: [`parity-status.md`](parity-status.md).
+
 Status: active, 2026-12-04.
 
 The goal is not to clone Flutter feature-for-feature. It is to reach parity on

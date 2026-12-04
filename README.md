@@ -701,7 +701,8 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 - [`examples/README.md`](https://github.com/sixnineone/meui-examples/tree/main/examples/README.md) — running, flags, what each example demonstrates
 - [`docs/architecture.md`](docs/architecture.md) — high-level stack and runtime-path diagrams
-- [`docs/parity-tasks.md`](docs/parity-tasks.md) — Flutter parity task board
+- [`docs/parity-tasks.md`](docs/parity-tasks.md) and the
+[Linux/CI parity status](docs/parity-status.md) — Flutter parity task board
 - [`docs/text-shaping.md`](docs/text-shaping.md) — shaping foundation and glyph-path plan
 - [`docs/accessibility.md`](docs/accessibility.md) — semantics model and bridge plan
 - [`docs/roadmap.md`](docs/roadmap.md) — done, in progress and next milestones
