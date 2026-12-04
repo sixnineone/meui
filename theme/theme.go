@@ -2,6 +2,7 @@ package theme
 
 import (
 	"log"
+	"math"
 	"os"
 	"runtime"
 	"strings"
@@ -482,6 +483,17 @@ func themeAudit(what string) {
 	log.Printf("[theme] MUTATION %s\n%s", what, buf[:n])
 }
 
+// roundFontSize keeps scaled faces on whole-pixel sizes. At 125%/150% desktop
+// scaling a fractional 17.5px face is anti-aliased noticeably softer than the
+// integer sizes the unscaled UI used; rounding restores the crisper hinting
+// without changing the scale policy.
+func roundFontSize(size float32) float32 {
+	if size <= 0 {
+		return size
+	}
+	return float32(math.Round(float64(size)))
+}
+
 func ScaleFonts(t *Theme, scale float32) {
 	if t == nil {
 		return
@@ -496,15 +508,15 @@ func ScaleFonts(t *Theme, scale float32) {
 	// Current values are design*baseScale. Divide first, then apply the new
 	// scale, so 1 after 2 returns to the design values and repeated calls at
 	// the same scale do not compound.
-	t.FontSizeSmall = (t.FontSizeSmall / baseScale) * scale
-	t.FontSizeMedium = (t.FontSizeMedium / baseScale) * scale
-	t.FontSizeLarge = (t.FontSizeLarge / baseScale) * scale
-	t.FontSizeTitle = (t.FontSizeTitle / baseScale) * scale
+	t.FontSizeSmall = roundFontSize((t.FontSizeSmall / baseScale) * scale)
+	t.FontSizeMedium = roundFontSize((t.FontSizeMedium / baseScale) * scale)
+	t.FontSizeLarge = roundFontSize((t.FontSizeLarge / baseScale) * scale)
+	t.FontSizeTitle = roundFontSize((t.FontSizeTitle / baseScale) * scale)
 	if t.BaseFont != nil {
 		if face := t.BaseFont.Face(); face != nil {
 			baseSize := t.BaseFont.Size() / baseScale
 			if baseSize > 0 {
-				t.BaseFont = face.Font(baseSize * scale)
+				t.BaseFont = face.Font(roundFontSize(baseSize * scale))
 			}
 		}
 	}

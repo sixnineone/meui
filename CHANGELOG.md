@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.58] — 2026-12-05
+
+### Fixed
+- Display-scaled font sizes round to whole pixels. At 125%/150% scaling the
+  face no longer lands on a fractional size and loses hinting crispness.
+- Added a 1.25× regression test for rounded sizes.
+
 ## [0.5.57] — 2026-12-05
 
 ### Fixed

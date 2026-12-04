@@ -12,6 +12,10 @@ Android follows the first rule: `contentScaleFn` is 1 because the SDL adapter
 already applies the physical density to the canvas. If both applied, text would
 be scaled twice.
 
+Scaled font sizes are rounded to whole pixels before the face is created.
+At 1.25×/1.5× a fractional 17.5px face loses hinting sharpness; 18px matches the
+crispness of an integer-sized unscaled UI.
+
 The theme scaler is idempotent: `ScaleFonts(t, 1)` is a no-op, and changing
 2 → 1 restores the design sizes. Base fonts are scaled from their design size,
 not replaced with a fixed 8px font.

@@ -43,3 +43,29 @@ func TestScaleFontsIsIdempotent(t *testing.T) {
 		t.Fatalf("scale 1 did not restore base font: %v, want %v", th.BaseFont.Size(), base)
 	}
 }
+
+func TestScaleFontsRoundsFractionalSizes(t *testing.T) {
+	ff, err := graphics.LoadFontFace("../graphics/textshape/testdata/fonts/NotoSansArabic-Regular.ttf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	th := &Theme{
+		FontSizeSmall:  8,
+		FontSizeMedium: 10,
+		FontSizeLarge:  12,
+		FontSizeTitle:  14,
+		BaseFont:       ff.Font(11),
+	}
+	base := th.BaseFont.Size()
+	ScaleFonts(th, 1.25)
+	if th.FontSizeSmall != 10 || th.FontSizeMedium != 13 || th.FontSizeLarge != 15 || th.FontSizeTitle != 18 {
+		t.Fatalf("1.25 sizes = %v/%v/%v/%v", th.FontSizeSmall, th.FontSizeMedium, th.FontSizeLarge, th.FontSizeTitle)
+	}
+	if th.BaseFont.Size() != 14 {
+		t.Fatalf("1.25 base = %v, want 14", th.BaseFont.Size())
+	}
+	ScaleFonts(th, 1)
+	if th.BaseFont.Size() != base {
+		t.Fatalf("1.25 reset base = %v, want %v", th.BaseFont.Size(), base)
+	}
+}
