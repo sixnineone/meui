@@ -5,6 +5,16 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.7] — 2026-12-04
+
+### Added
+- `graphics/textshape`: pure-Go bidi, script segmentation and HarfBuzz shaping
+  with glyph IDs/clusters/advances and Arabic/Devanagari fixtures.
+- Neutral accessibility semantics: richer `platform.AccessibilityNode`,
+  `meui.AccessibilityTree`, and per-widget accessibility metadata.
+- `docs/parity-tasks.md`, `docs/text-shaping.md`, `docs/accessibility.md`.
+- `docs/architecture.md` and D2 architecture diagrams.
+
 ## [0.3.0] — 2026-12-03
 
 ### Added
