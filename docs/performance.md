@@ -79,6 +79,23 @@ This is the deterministic software rasterizer, not the GPU path and not a
 Flutter comparison. It is recorded to make regressions visible and to give the
 GL/SDL GPU modes a reference point.
 
+Local GL paint baseline (Linux X11, Mesa GL context, not CI):
+
+```sh
+go run ./cmd/tools/bench -backend gl -scene examples/parity/parity.qml -frames 20 -w 1280 -h 900
+```
+
+| metric | value |
+|---|---|
+| paint p50 | 19.0 ms |
+| paint p95 | 32.5 ms |
+| paint p99 | 32.5 ms |
+| allocations | not measured in GL mode yet |
+
+GL mode measures the toolkit paint section inside the real SDL/GL frame; clear,
+flush and swap are excluded. It still needs a Flutter comparison and a
+swapchain-inclusive measurement.
+
 ## What has been measured
 
 Recorded runtime smoke results, not performance:

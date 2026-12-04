@@ -18,7 +18,7 @@ Legend:
 
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
-| PERF-1 | Scene benchmark harness with JSON output | **done (software)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
+| PERF-1 | Scene benchmark harness with JSON output | **done (software + local GL)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
 | PERF-2 | Flutter Impeller/Skia baseline on identical scenes | pending | Flutter SDK + GPU | raw CSV/JSON, pinned SDK, same hardware |
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-2 | Vsync + swapchain latency policy | pending | NOW (X11/GL) | swap interval configurable; no double-throttle |
@@ -67,8 +67,8 @@ Legend:
 - `PKG-1` now has `meui package`: a portable Linux tarball with the binary,
   assets and a `.desktop` file. DEB/RPM/AppImage, signing, IPA and MSI remain.
 
-- `PERF-1` is the new `meui-examples/cmd/tools/bench` tool; software-only for
-  now, JSON contract ready for GL/SDL GPU and Flutter comparisons.
+- `PERF-1` is the new `meui-examples/cmd/tools/bench` tool. Software and GL
+  paint modes exist; SDL GPU and Flutter comparisons remain.
 - `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop. It is a
   floor, not a vsync replacement; `FRAME-2` covers swap interval and latency.
 - `TEXT-1/TEXT-2` landed as `graphics/textshape`, with Arabic/Devanagari/bidi
