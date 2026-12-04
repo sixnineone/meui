@@ -66,17 +66,21 @@ type Theme struct {
 	// item, a list row, a day cell). It is separate from Selected, which is an opaque
 	// fill role used for selected text and checked states — washing a row with that
 	// paints solid accent over its own label. Zero means "derive from Selected".
-	SelectedWash      graphics.Color
-	Disabled          graphics.Color
-	DisabledText      graphics.Color
-	DisabledBg        graphics.Color
-	DisabledBorder    graphics.Color
-	BorderRadius      float32
-	BaseFont          graphics.Font
-	FontSizeSmall     float32
-	FontSizeMedium    float32
-	FontSizeLarge     float32
-	FontSizeTitle     float32
+	SelectedWash   graphics.Color
+	Disabled       graphics.Color
+	DisabledText   graphics.Color
+	DisabledBg     graphics.Color
+	DisabledBorder graphics.Color
+	BorderRadius   float32
+	BaseFont       graphics.Font
+	FontSizeSmall  float32
+	FontSizeMedium float32
+	FontSizeLarge  float32
+	FontSizeTitle  float32
+	// fontScale is the scale last applied by ScaleFonts. Zero means the
+	// sizes/font above are design values; ScaleFonts uses it to make repeated
+	// scaling idempotent instead of compounding.
+	fontScale         float32
 	FontWeightNormal  int
 	FontWeightBold    int
 	LineHeight        float32
@@ -257,6 +261,7 @@ func UseSystemFont() {
 	} else {
 		DefaultTheme.BaseFont = graphics.SystemFont
 	}
+	DefaultTheme.fontScale = 0
 	SetDefaultTheme(DefaultTheme)
 }
 
@@ -435,26 +440,31 @@ func (t *Theme) SetBorderRadius(radius float32) *Theme {
 
 func (t *Theme) SetBaseFont(font graphics.Font) *Theme {
 	t.BaseFont = font
+	t.fontScale = 0
 	return t
 }
 
 func (t *Theme) SetFontSizeSmall(size float32) *Theme {
 	t.FontSizeSmall = size
+	t.fontScale = 0
 	return t
 }
 
 func (t *Theme) SetFontSizeMedium(size float32) *Theme {
 	t.FontSizeMedium = size
+	t.fontScale = 0
 	return t
 }
 
 func (t *Theme) SetFontSizeLarge(size float32) *Theme {
 	t.FontSizeLarge = size
+	t.fontScale = 0
 	return t
 }
 
 func (t *Theme) SetFontSizeTitle(size float32) *Theme {
 	t.FontSizeTitle = size
+	t.fontScale = 0
 	return t
 }
 
@@ -473,18 +483,33 @@ func themeAudit(what string) {
 }
 
 func ScaleFonts(t *Theme, scale float32) {
-	themeAudit("ScaleFonts")
-	t.FontSizeSmall = 6 * scale
-	t.FontSizeMedium = 8 * scale
-	t.FontSizeLarge = 10 * scale
-	t.FontSizeTitle = 12 * scale
-
+	if t == nil {
+		return
+	}
+	if scale <= 0 {
+		scale = 1
+	}
+	baseScale := t.fontScale
+	if baseScale <= 0 {
+		baseScale = 1
+	}
+	// Current values are design*baseScale. Divide first, then apply the new
+	// scale, so 1 after 2 returns to the design values and repeated calls at
+	// the same scale do not compound.
+	t.FontSizeSmall = (t.FontSizeSmall / baseScale) * scale
+	t.FontSizeMedium = (t.FontSizeMedium / baseScale) * scale
+	t.FontSizeLarge = (t.FontSizeLarge / baseScale) * scale
+	t.FontSizeTitle = (t.FontSizeTitle / baseScale) * scale
 	if t.BaseFont != nil {
-		face := t.BaseFont.Face()
-		if face != nil {
-			t.BaseFont = face.Font(8 * scale)
+		if face := t.BaseFont.Face(); face != nil {
+			baseSize := t.BaseFont.Size() / baseScale
+			if baseSize > 0 {
+				t.BaseFont = face.Font(baseSize * scale)
+			}
 		}
 	}
+	t.fontScale = scale
+	themeAudit("ScaleFonts")
 	themeVersion++ // invalidate text and image caches
 }
 

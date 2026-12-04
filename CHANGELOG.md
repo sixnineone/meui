@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.42] — 2026-12-04
+
+### Fixed
+- Theme font scaling is now idempotent and a scale of 1 is a no-op. Previously
+  the first desktop frame shrank the default type scale and 2x compounded on
+  the next scale change.
+- Base font size is scaled from its design size instead of being replaced with
+  a fixed 8px size.
+
 ## [0.5.41] — 2026-12-04
 
 ### Changed
