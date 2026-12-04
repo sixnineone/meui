@@ -49,7 +49,8 @@ Go code hot swap. It should be documented as such; no native-Go claim is made.
 
 `meui.Stateful` now exists, with TextField, TextArea, ComboBox, ListView and
 TabPanel snapshots. `qmlpreview` restores those values across a scene reload by
-stable widget-tree path. Go behavior closures are still rebuilt from scratch.
+stable widget-tree path; tests restore a TextField across two built trees.
+Go behavior closures are still rebuilt from scratch.
 
 ## Status
 

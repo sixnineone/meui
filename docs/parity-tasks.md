@@ -41,7 +41,7 @@ Legend:
 
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
-| DEV-1 | QML/asset hot reload | **partial**: QML preview + CLI live reload | NOW | edit scene, see change; Go state not preserved |
+| DEV-1 | QML/asset hot reload | **partial**: QML preview + widget-state restore + CLI live reload | NOW | edit scene, see change; Go closures not preserved |
 | DEV-2 | Go hot reload with state preservation | **blocked**: native Go has no safe code swap | needs interpreter/plugin or process restart + state store | documented in `hot-reload.md`; no false hot-reload claim |
 | DEV-3 | Widget/layout inspector and frame overlay | pending | NOW | tree, bounds, paint times |
 | RENDER-1 | Impeller-class tessellation/path rendering | pending | NOW | arbitrary paths without CPU triangulation cliffs |
@@ -92,8 +92,8 @@ Legend:
   `accessibility*` properties. `A11Y-2` is partial: App publishes the tree
   through the backend `Accessibility` service and dispatches
   activate/increment/decrement actions back to widgets.
-- `DEV-1` has a QML/asset preview reloader (`qmlpreview`) and `meui run --watch`
-  for process-restart live reload. `DEV-2` is blocked for native Go code:
+- `DEV-1` has a QML/asset preview reloader (`qmlpreview`) that restores common
+  widget state, plus `meui run --watch` for process-restart live reload. `DEV-2` is blocked for native Go code:
   [`hot-reload.md`](hot-reload.md) records the options and the state-store design.
 
 ## Work that can start now

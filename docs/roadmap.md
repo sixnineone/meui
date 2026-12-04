@@ -57,8 +57,8 @@ and module changelogs.
 
 ### Developer loop
 
-- [x] QML/asset preview reload (`qmlpreview`), debounced polling of the scene
-  and `resources/`.
+- [x] QML/asset preview reload (`qmlpreview`) with widget-state restore for
+  text, selection, scroll and selected tabs.
 - [x] `meui run --watch` process-restart live reload for Go/QML/resource edits.
 - [x] Idle-frame gate: skip clear/draw/swap while nothing is dirty; animations
   and captures force a frame.
