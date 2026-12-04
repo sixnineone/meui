@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.40] — 2026-12-04
+
+### Added
+- `platform.EncodeAccessibilityNodes` wire format with value, hint, states and
+  actions for richer platform nodes.
+
 ## [0.5.39] — 2026-12-04
 
 ### Added
