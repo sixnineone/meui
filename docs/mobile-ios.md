@@ -21,8 +21,7 @@ Status: build-verified, runtime unverified, 2026-12-04.
 
 ## Runtime status
 
-- The simulator app installs and launches.
-- A pre-fix launch crashed with
+- The simulator app installs; a pre-fix launch started and then crashed with
   `There can only be one UIApplication instance`.
 - Fix applied: `main.m` defines `SDL_MAIN_HANDLED` before `SDL_main.h`;
   `ENABLE_DEBUG_DYLIB` and `ENABLE_PREVIEWS` are disabled; simulator builds are
