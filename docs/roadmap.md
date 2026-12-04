@@ -55,6 +55,14 @@ and module changelogs.
   `meui-render-gl`, `meui-gl`, `meui-shaders`, `meui-render-sdlgpu`,
   `meui-mobile`, `meui-android`, `meui-ios`, `meui-cli`, `meui-examples`.
 
+## Timeline
+
+| Date | Milestone |
+|---|---|
+| 2026-12-02 | Core renderer extraction, `meui-render`, `meui-sdl` split begins |
+| 2026-12-03 | `meui-render-gl`, generated GLSL paths, SDL GPU Canvas, Android/mobile releases |
+| 2026-12-04 | Native Vulkan/Metal/D3D12 runtime smoke passes; iOS host builds; docs/performance/roadmap refreshed |
+
 ## In progress / blocked by environment
 
 - [ ] **iOS post-fix launch:** build/install/launch runs exist, but GitHub
