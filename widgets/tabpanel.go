@@ -400,9 +400,9 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 	scrollBtnW := float32(18)
 	drawScroll := func(x float32, glyph string) {
 		bg := graphics.NewPaint()
-		bg.SetColor(t.TabTheme.BackgroundHover)
+		bg.SetColor(theme.DefaultTheme.SurfaceVariant)
 		canvas.DrawRoundedRect(graphics.NewRect(x, 3, scrollBtnW, tabH-6), 4, 4, bg)
-		ink := t.TabTheme.TextInk
+		ink := theme.DefaultTheme.TextPrimary
 		p := graphics.NewPaint()
 		p.SetColor(ink)
 		txt := graphics.NewText(glyph, &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
@@ -781,7 +781,7 @@ func (t *TabPanel) drawActionButtons(canvas *graphics.Canvas, rect graphics.Rect
 
 		// Background — slightly lighter than tab bar
 		bg := graphics.NewPaint()
-		bg.SetColor(t.TabTheme.BackgroundHover)
+		bg.SetColor(theme.DefaultTheme.SurfaceVariant)
 		canvas.DrawRect(btnRect, bg)
 
 		// Draw icon as SVG shape

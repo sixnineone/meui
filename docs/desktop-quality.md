@@ -116,8 +116,8 @@ focus rings and enterprise semantics.
    landed in v0.5.52; stable `DataRow.Key` selection landed in v0.5.53;
    multi-select (Ctrl/Shift, Ctrl+A, multi-row copy) landed in v0.5.54.
 4. Imported enterprise kitchen sink: fullscreen works; overflow tab arrows are
-   now visible buttons (v0.5.55). A 1100×750 default still hides the rightmost
-   tabs behind scrolling, not clipping without an affordance.
+   themed buttons and tested to scroll (v0.5.56). The 1100×750 default exposes
+   the extra tabs through that scrolling affordance.
 5. ~~Focus-visible policy (keyboard-only rings)~~ (v0.5.53); tooltips on focus remain.
 6. Desktop interaction/golden tests at 1x/2x, 1024/1280/1440, and
    keyboard-only paths.

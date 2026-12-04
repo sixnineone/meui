@@ -317,3 +317,23 @@ func TestDataTableMultiSelect(t *testing.T) {
 		t.Fatalf("Ctrl+A selected %d rows", len(dt.SelectedRows))
 	}
 }
+
+func TestTabPanelOverflowArrowsScroll(t *testing.T) {
+	tp := NewTabPanel()
+	for i := 0; i < 12; i++ {
+		tp.AddTab("A long tab title", NewLabel().SetText("x"))
+	}
+	tp.SetFrameRect(graphics.NewRect(0, 0, 360, 240))
+	dev := graphics.NewSoftDevice(360, 240)
+	tp.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 360, 240))
+	if !tp.showScrollR {
+		t.Fatal("wide tab set did not expose the right overflow arrow")
+	}
+	before := tp.scrollOffset
+	if !tp.OnMouseDown(350, 10, 0) {
+		t.Fatal("right overflow arrow did not accept the press")
+	}
+	if tp.scrollOffset <= before {
+		t.Fatalf("scroll offset did not advance: %v -> %v", before, tp.scrollOffset)
+	}
+}

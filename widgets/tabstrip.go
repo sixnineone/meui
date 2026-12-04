@@ -337,10 +337,10 @@ func (s *TabStrip) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	const scrollBtnW = float32(18)
 	drawScroll := func(x float32, glyph string) {
 		bg := graphics.NewPaint()
-		bg.SetColor(s.TabTheme.BackgroundHover)
+		bg.SetColor(theme.DefaultTheme.SurfaceVariant)
 		canvas.DrawRoundedRect(graphics.NewRect(x, 3, scrollBtnW, tabH-6), 4, 4, bg)
 		p := graphics.NewPaint()
-		p.SetColor(s.TabTheme.TextInk)
+		p.SetColor(theme.DefaultTheme.TextPrimary)
 		t := graphics.NewText(glyph, &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
 		t.Draw(canvas, x+(scrollBtnW-t.Width())/2, 3+(tabH-6-font.LineHeight())/2+font.Baseline())
 	}

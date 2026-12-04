@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.56] — 2026-12-05
+
+### Changed
+- Tab overflow arrows use the active theme's surface/text tokens and are
+  covered by a test that clicks the right arrow.
+
 ## [0.5.55] — 2026-12-05
 
 ### Changed
