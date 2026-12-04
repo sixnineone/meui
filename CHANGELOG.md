@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.31] — 2026-12-04
+
+### Added
+- Table virtual accessibility rows with joined cell labels and row selection.
+
 ## [0.5.30] — 2026-12-04
 
 ### Added
