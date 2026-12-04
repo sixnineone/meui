@@ -22,13 +22,40 @@ func AccessibilityTree(root Widget) []platform.AccessibilityNode {
 // AccessibilityTreeWithIndex also returns the widget that produced each node,
 // so a backend action (activate, increment) can be routed back to it.
 func AccessibilityTreeWithIndex(root Widget) ([]platform.AccessibilityNode, map[string]Widget) {
+	nodes, targets := accessibilityTreeTargets(root)
+	index := make(map[string]Widget, len(targets))
+	for id, t := range targets {
+		index[id] = t.widget
+	}
+	return nodes, index
+}
+
+type accessibilityTarget struct {
+	widget  Widget
+	perform func(platform.AccessibilityAction) bool
+}
+
+// AccessibilityVirtualChild is a semantic node backed by data rather than a
+// widget (a tab, a list row, a menu item). The walker assigns a stable ID when
+// Node.ID is empty.
+type AccessibilityVirtualChild struct {
+	Node    platform.AccessibilityNode
+	Perform func(platform.AccessibilityAction) bool
+}
+
+// AccessibilityVirtualizer lets a widget publish virtual semantic children.
+type AccessibilityVirtualizer interface {
+	AccessibilityVirtualChildren() []AccessibilityVirtualChild
+}
+
+func accessibilityTreeTargets(root Widget) ([]platform.AccessibilityNode, map[string]accessibilityTarget) {
 	if root == nil {
 		return nil, nil
 	}
 	var out []platform.AccessibilityNode
-	index := make(map[string]Widget)
-	walkAccessibility(root, "0", &out, index)
-	return out, index
+	targets := make(map[string]accessibilityTarget)
+	walkAccessibility(root, "0", &out, targets)
+	return out, targets
 }
 
 // AccessibilityActionPerformer is the optional widget side of action dispatch.
@@ -41,8 +68,15 @@ type AccessibilityActionPerformer interface {
 // PerformAccessibilityAction finds the node's widget and asks it to perform
 // action. It is the backend-neutral half of screen-reader input.
 func PerformAccessibilityAction(root Widget, id string, action platform.AccessibilityAction) bool {
-	_, index := AccessibilityTreeWithIndex(root)
-	w := index[id]
+	_, targets := accessibilityTreeTargets(root)
+	t, ok := targets[id]
+	if !ok {
+		return false
+	}
+	if t.perform != nil {
+		return t.perform(action)
+	}
+	w := t.widget
 	if w == nil {
 		return false
 	}
@@ -65,7 +99,7 @@ func PerformAccessibilityAction(root Widget, id string, action platform.Accessib
 	return ok && p.PerformAccessibilityAction(action)
 }
 
-func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode, index map[string]Widget) {
+func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode, targets map[string]accessibilityTarget) {
 	if w == nil {
 		return
 	}
@@ -114,7 +148,23 @@ func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode,
 			node.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
 		}
 		*out = append(*out, node)
-		index[node.ID] = w
+		targets[node.ID] = accessibilityTarget{widget: w}
+		if v, ok := w.(AccessibilityVirtualizer); ok {
+			for i, child := range v.AccessibilityVirtualChildren() {
+				vn := child.Node
+				if vn.ID == "" {
+					vn.ID = node.ID + "-v" + strconv.Itoa(i)
+				}
+				if vn.Bounds.Width == 0 && vn.Bounds.Height == 0 {
+					vn.Bounds = node.Bounds
+				}
+				if vn.Clickable && len(vn.Actions) == 0 {
+					vn.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
+				}
+				*out = append(*out, vn)
+				targets[vn.ID] = accessibilityTarget{widget: w, perform: child.Perform}
+			}
+		}
 	}
 
 	children := []Widget(nil)
@@ -122,6 +172,6 @@ func walkAccessibility(w Widget, path string, out *[]platform.AccessibilityNode,
 		children = c.Children()
 	}
 	for i, child := range children {
-		walkAccessibility(child, path+"."+strconv.Itoa(i), out, index)
+		walkAccessibility(child, path+"."+strconv.Itoa(i), out, targets)
 	}
 }

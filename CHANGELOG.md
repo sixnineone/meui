@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.29] — 2026-12-04
+
+### Added
+- Virtual accessibility children and TabPanel tab semantics/actions.
+
 ## [0.5.28] — 2026-12-04
 
 ### Added
