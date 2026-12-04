@@ -55,6 +55,12 @@ and module changelogs.
 - [x] Neutral accessibility model and tree builder; backend publication and
   action dispatch remain (`A11Y-2`).
 
+### Developer loop
+
+- [x] QML/asset preview reload (`qmlpreview`), debounced polling of the scene
+  and `resources/`.
+- [ ] Go-state-preserving hot reload (`DEV-2`) and an in-window inspector.
+
 ### Tooling
 
 - [x] `meui-cli` project manager, asset bundling and APK build.

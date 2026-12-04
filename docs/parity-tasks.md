@@ -38,7 +38,7 @@ Legend:
 
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
-| DEV-1 | QML/asset hot reload | pending | NOW | edit scene, see change in <1s |
+| DEV-1 | QML/asset hot reload | **partial**: QML preview | NOW | edit scene, see change in <1s; Go state not preserved |
 | DEV-2 | Go hot reload with state preservation | pending | NOW design | code change preserves widget state |
 | DEV-3 | Widget/layout inspector and frame overlay | pending | NOW | tree, bounds, paint times |
 | RENDER-1 | Impeller-class tessellation/path rendering | pending | NOW | arbitrary paths without CPU triangulation cliffs |
@@ -77,6 +77,8 @@ Legend:
 - `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`, and
   defaults for button/checkbox/switch/textfield/label/slider. Backend
   publication and action dispatch are still pending.
+- `DEV-1` has a QML/asset preview reloader (`qmlpreview`); Go-state-preserving
+  hot reload is `DEV-2`.
 
 ## Work that can start now
 
