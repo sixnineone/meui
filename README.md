@@ -699,6 +699,8 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 ## Documentation
 
+- [Parity evidence ledger](docs/parity-evidence.md) — measured vs verified vs blocked.
+
 - [`examples/README.md`](https://github.com/sixnineone/meui-examples/tree/main/examples/README.md) — running, flags, what each example demonstrates
 - [`docs/architecture.md`](docs/architecture.md) — high-level stack and runtime-path diagrams
 - [`docs/parity-tasks.md`](docs/parity-tasks.md) and the
