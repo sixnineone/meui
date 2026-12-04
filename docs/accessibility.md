@@ -34,6 +34,18 @@ save.SetAccessibilityClickable(true)
 nodes := meui.AccessibilityTree(root)
 ```
 
+QML exposes the same metadata as common properties:
+
+```qml
+Button {
+    text: "×"
+    accessibilityLabel: "Close dialog"
+    accessibilityRole: "button"
+    accessibilityHint: "Closes without saving"
+    accessibilityClickable: true
+}
+```
+
 ## What is not done
 
 - **No backend publishes the tree yet.** Android/iOS/desktop bridges still

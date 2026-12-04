@@ -28,7 +28,7 @@ Legend:
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | **partial**: font source + ShapedText API | NOW + renderers | Device draws shaped glyphs, not runes; renderers still rune-based |
 | TEXT-4 | i18n/RTL line breaking, locale formatting | pending | NOW | RTL layout and selection tests |
-| A11Y-1 | Richer semantics model and tests | **done (model + common widgets)** | NOW | roles, states, values, actions; focus order remains |
+| A11Y-1 | Richer semantics model and tests | **done (model, common widgets, QML)** | NOW | roles, states, values, actions; focus order remains |
 | A11Y-2 | Android/iOS/desktop semantics bridges | pending | MAC/WIN + Android device | screen-reader smoke tests |
 | IOS-1 | Post-fix simulator launch evidence | pending | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
@@ -78,9 +78,10 @@ Legend:
   tests and Noto test fixtures. `graphics.FontImpl.ShapedText` now bridges a
   loaded font to the shaper; renderers still draw runes, so `TEXT-3` remains
   partial until the glyph-ID draw path lands.
-- `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`, and
-  defaults for button/checkbox/switch/textfield/label/slider. Backend
-  publication and action dispatch are still pending.
+- `A11Y-1` landed as the neutral node model, `meui.AccessibilityTree`,
+  defaults for button/checkbox/switch/textfield/label/slider, and QML
+  `accessibility*` properties. Backend publication and action dispatch are
+  still pending.
 - `DEV-1` has a QML/asset preview reloader (`qmlpreview`); Go-state-preserving
   hot reload is `DEV-2`.
 

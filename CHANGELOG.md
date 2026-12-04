@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.11] — 2026-12-04
+
+### Added
+- Common QML accessibility properties: `accessibilityLabel`,
+  `accessibilityRole`, `accessibilityHint`, `accessibilityValue` and
+  `accessibilityClickable`.
+
 ## [0.5.10] — 2026-12-04
 
 ### Added

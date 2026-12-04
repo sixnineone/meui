@@ -594,6 +594,36 @@ func applyCommonProperties(obj *Object, widget meui.Widget) {
 					v.SetEnabled(b)
 				}
 			}
+		case "accessibilityLabel":
+			if v, ok := prop.Value.(string); ok {
+				if a, ok := widget.(interface{ SetAccessibilityLabel(string) *meui.BaseWidget }); ok {
+					a.SetAccessibilityLabel(v)
+				}
+			}
+		case "accessibilityRole":
+			if v, ok := prop.Value.(string); ok {
+				if a, ok := widget.(interface{ SetAccessibilityRole(string) *meui.BaseWidget }); ok {
+					a.SetAccessibilityRole(v)
+				}
+			}
+		case "accessibilityHint":
+			if v, ok := prop.Value.(string); ok {
+				if a, ok := widget.(interface{ SetAccessibilityHint(string) *meui.BaseWidget }); ok {
+					a.SetAccessibilityHint(v)
+				}
+			}
+		case "accessibilityValue":
+			if v, ok := prop.Value.(string); ok {
+				if a, ok := widget.(interface{ SetAccessibilityValue(string) *meui.BaseWidget }); ok {
+					a.SetAccessibilityValue(v)
+				}
+			}
+		case "accessibilityClickable":
+			if v, ok := prop.Value.(bool); ok {
+				if a, ok := widget.(interface{ SetAccessibilityClickable(bool) *meui.BaseWidget }); ok {
+					a.SetAccessibilityClickable(v)
+				}
+			}
 		}
 	}
 }
