@@ -177,6 +177,15 @@ func (f *FontImpl) LineHeight() float32 {
 	return f.size * 1.2
 }
 
+// Source returns the raw TTF this face was parsed from, when the loader
+// retained it. It is for shaping bridges; callers must not modify it.
+func (f *FontImpl) Source() []byte {
+	if f == nil {
+		return nil
+	}
+	return fontBytesFor(f.face)
+}
+
 // ShapedText shapes text with the canonical textshape engine at this font's
 // em size. The result is for measurement/selection and the future glyph-ID
 // draw path; renderers still draw runes until TEXT-3 is wired.

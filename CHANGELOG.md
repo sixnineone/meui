@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.13] — 2026-12-04
+
+### Added
+- `FontImpl.Source` exposes retained TTF bytes for shaping/measurement bridges.
+
 ## [0.5.12] — 2026-12-04
 
 ### Added
