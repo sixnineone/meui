@@ -9,9 +9,14 @@ type foldRange struct {
 }
 
 // refreshFolds finds brace-delimited multi-line regions.
+// foldLineLimit keeps folding responsive on very large files. Above this
+// threshold the gutter stays plain and the full-document brace scan is skipped;
+// folding remains available for normal source files.
+const foldLineLimit = 8000
+
 func (e *CodeEditor) refreshFolds() {
 	e.foldRanges = e.foldRanges[:0]
-	if len(e.lines) == 0 {
+	if len(e.lines) == 0 || len(e.lines) > foldLineLimit {
 		return
 	}
 	type open struct {
