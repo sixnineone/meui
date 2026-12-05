@@ -1,6 +1,6 @@
 # MeUI roadmap
 
-Status: 2026-12-04. Current core release: **v0.5.79**.
+Status: 2026-12-04. Current core release: **v0.5.80**.
 Broad parity goal is paused/blocked on external resources; see
 [`parity-status.md`](parity-status.md).
 

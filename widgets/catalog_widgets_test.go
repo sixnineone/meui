@@ -233,3 +233,18 @@ func TestCatalogLocalGeometry(t *testing.T) {
 		t.Fatalf("palette panel escaped local frame: %+v", r)
 	}
 }
+
+func TestCommandPaletteHiddenWhenClosed(t *testing.T) {
+	c := NewCommandPalette()
+	if c.Visible() {
+		t.Fatal("closed palette must not cover or swallow pointer input")
+	}
+	c.Open()
+	if !c.Visible() {
+		t.Fatal("open palette must be visible")
+	}
+	c.Close()
+	if c.Visible() {
+		t.Fatal("closed palette stayed visible")
+	}
+}

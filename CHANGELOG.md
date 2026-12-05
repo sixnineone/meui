@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.80] — 2026-12-05
+
+### Fixed
+- CommandPalette was a full-window widget that stayed visible while closed, so
+  it swallowed every pointer press in a host that overlaid it (the widget
+  gallery looked frozen). Closed palettes are now hidden and cannot hit-test.
+
 ## [0.5.79] — 2026-12-05
 
 ### Added

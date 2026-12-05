@@ -31,6 +31,7 @@ type CommandPalette struct {
 func NewCommandPalette() *CommandPalette {
 	c := &CommandPalette{BaseWidget: *meui.NewBaseWidget(), selected: -1}
 	c.SetTabIndex(0)
+	c.SetVisible(false)
 	return c
 }
 
@@ -43,6 +44,7 @@ func (c *CommandPalette) SetItems(items []CommandPaletteItem) *CommandPalette {
 
 func (c *CommandPalette) Open() *CommandPalette {
 	c.open = true
+	c.SetVisible(true)
 	c.query = ""
 	c.selected = 0
 	c.refilter()
@@ -56,6 +58,7 @@ func (c *CommandPalette) Close() *CommandPalette {
 		return c
 	}
 	c.open = false
+	c.SetVisible(false)
 	c.SetFocused(false)
 	c.MarkForRedraw()
 	if c.OnClose != nil {
