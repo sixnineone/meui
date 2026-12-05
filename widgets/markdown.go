@@ -9,6 +9,7 @@ import (
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/graphics/enums/pathop"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
@@ -51,6 +52,7 @@ func NewMarkdownView() *MarkdownView {
 	}
 	v.host = NewScrollbarHost()
 	v.host.SetOwner(v)
+	v.host.SetOnChange(func() { v.MarkForRedraw() })
 	return v
 }
 
@@ -356,6 +358,16 @@ func (v *MarkdownView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	_, offY = v.host.Offsets()
 	v.links = v.links[:0]
 	v.linkRects = v.linkRects[:0]
+	barW := float32(0)
+	if v.host.VisibleV() {
+		barW = v.host.BarSize
+	}
+	contentW := rect.Width - barW
+	if contentW < 1 {
+		contentW = rect.Width
+	}
+	canvas.Save()
+	canvas.ClipRect(graphics.NewRect(rect.X, rect.Y, contentW, rect.Height), pathop.Intersect, false)
 	for _, l := range v.lines {
 		y := rect.Y + l.y - offY
 		if y+l.h < rect.Y || y > rect.Y+rect.Height {
@@ -366,6 +378,7 @@ func (v *MarkdownView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		t := graphics.NewText(l.text, &graphics.TextDecoration{Font: l.font, OnBackgroundInk: p.Color()})
 		t.Draw(canvas, rect.X+l.x, y+l.font.Baseline())
 	}
+	canvas.Restore()
 	// Record link rectangles from bracketed links.
 	for i, raw := range strings.Split(v.text, "\n") {
 		if !strings.Contains(raw, "](") {

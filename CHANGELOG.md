@@ -5,6 +5,16 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.64] — 2026-12-05
+
+### Fixed
+- CodeEditor and MarkdownView now use the standard `ScrollbarHost` instead of
+  custom indicators. Their vertical bars use the same geometry, theme,
+  reveal, drag and wheel behaviour as the other scrollable widgets.
+- The editor's pixel offset can reach the true content bottom, so the last
+  lines of a large file are visible; Markdown content is clipped to the
+  scrollable viewport.
+
 ## [0.5.63] — 2026-12-05
 
 ### Fixed

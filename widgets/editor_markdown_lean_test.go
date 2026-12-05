@@ -1,6 +1,7 @@
 package widgets
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -99,5 +100,49 @@ func TestMarkdownEditorUsesDesktopWidth(t *testing.T) {
 	wide := ed.Source().FrameRect().Width + ed.Preview().FrameRect().Width
 	if narrow <= 0 || wide <= narrow {
 		t.Fatalf("editor panes did not grow: 1024=%v 1440=%v", narrow, wide)
+	}
+}
+
+func TestCodeEditorScrollsToTheLastLine(t *testing.T) {
+	e := NewCodeEditor()
+	lines := make([]string, 200)
+	for i := range lines {
+		lines[i] = "line"
+	}
+	e.SetText(strings.Join(lines, "\n"))
+	e.SetFrameRect(graphics.NewRect(0, 0, 500, 160))
+	dev := graphics.NewSoftDevice(500, 160)
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 500, 160))
+	if !e.host.VisibleV() {
+		t.Fatal("long editor has no vertical scrollbar")
+	}
+	for i := 0; i < 300; i++ {
+		e.OnMouseWheel(10, 10, 0, -1)
+	}
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 500, 160))
+	_, maxY := e.host.Offsets()
+	total := float32(len(lines)) * e.lineH
+	if maxY <= 0 || maxY < total-160-2 {
+		t.Fatalf("editor did not reach bottom: offset=%v total=%v", maxY, total)
+	}
+}
+
+func TestMarkdownScrollsToTheBottom(t *testing.T) {
+	v := NewMarkdownView()
+	body := strings.Repeat("paragraph line\n\n", 100)
+	v.SetText("# start\n\n" + body)
+	v.SetFrameRect(graphics.NewRect(0, 0, 500, 200))
+	dev := graphics.NewSoftDevice(500, 200)
+	v.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 500, 200))
+	if !v.host.VisibleV() {
+		t.Fatal("long markdown has no vertical scrollbar")
+	}
+	for i := 0; i < 500; i++ {
+		v.OnMouseWheel(10, 10, 0, -1)
+	}
+	v.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 500, 200))
+	_, y := v.host.Offsets()
+	if y <= 0 {
+		t.Fatalf("markdown did not scroll: offset=%v", y)
 	}
 }

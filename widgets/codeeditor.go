@@ -12,6 +12,7 @@ import (
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/graphics/enums/pathop"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
@@ -64,10 +65,10 @@ type CodeEditor struct {
 	lines      []string
 	cursorLine int
 	cursorCol  int
-	scrollLine int
 	font       graphics.Font
 	lineH      float32
 	gutterW    float32
+	host       *ScrollbarHost
 }
 
 func NewCodeEditor() *CodeEditor {
@@ -81,7 +82,20 @@ func NewCodeEditor() *CodeEditor {
 		lines:           []string{""},
 	}
 	e.SetTabIndex(0)
+	e.host = NewScrollbarHost()
+	e.host.ShowH = false
+	e.host.SetOwner(e)
+	e.host.SetOnChange(func() { e.MarkForRedraw() })
 	return e
+}
+
+// ScrollOffset exposes the vertical scrollbar position for tests and hosts.
+func (e *CodeEditor) ScrollOffset() float32 {
+	if e.host == nil {
+		return 0
+	}
+	_, y := e.host.Offsets()
+	return y
 }
 
 func (e *CodeEditor) SetText(text string) *CodeEditor {
@@ -91,7 +105,10 @@ func (e *CodeEditor) SetText(text string) *CodeEditor {
 	if len(e.lines) == 0 {
 		e.lines = []string{""}
 	}
-	e.cursorLine, e.cursorCol, e.scrollLine = 0, 0, 0
+	e.cursorLine, e.cursorCol = 0, 0
+	if e.host != nil {
+		e.host.SetOffsets(0, 0)
+	}
 	e.MarkForRedraw()
 	e.emitText()
 	e.emitCursor()
@@ -231,10 +248,31 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if ed == nil {
 		ed = DefaultEditorTheme()
 	}
+	if e.host == nil {
+		e.host = NewScrollbarHost()
+		e.host.ShowH = false
+		e.host.SetOwner(e)
+	}
+	e.host.ScrollAmount = lh * 3
+	total := float32(len(e.lines)) * lh
+	e.host.SetExtents(rect.Width, total, rect.Width, rect.Height)
+	e.host.LayoutBars(rect.Width, rect.Height)
+	_, sy := e.host.Offsets()
+	barW := float32(0)
+	if e.host.VisibleV() {
+		barW = e.host.BarSize
+	}
+	contentW := rect.Width - barW
+	if contentW < 1 {
+		contentW = rect.Width
+	}
 
 	bg := graphics.NewPaint()
 	bg.SetColor(ed.Background)
 	canvas.DrawRect(rect, bg)
+	canvas.Save()
+	canvas.ClipRect(graphics.NewRect(rect.X, rect.Y, contentW, rect.Height), pathop.Intersect, false)
+
 	if gutter > 0 {
 		gp := graphics.NewPaint()
 		gp.SetColor(ed.GutterBackground)
@@ -244,21 +282,22 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		canvas.DrawLine(rect.X+gutter-1, rect.Y, rect.X+gutter-1, rect.Y+rect.Height, border)
 	}
 
-	visible := int(rect.Height/lh) + 2
-	start := e.scrollLine
+	start := int(sy / lh)
 	if start < 0 {
 		start = 0
 	}
 	if start > len(e.lines)-1 {
-		start = max(0, len(e.lines)-1)
+		start = len(e.lines) - 1
 	}
+	offset := sy - float32(start)*lh
+	visible := int(rect.Height/lh) + 2
 	textX := rect.X + gutter + 8
 	for i := start; i < len(e.lines) && i < start+visible; i++ {
-		y := rect.Y + float32(i-start)*lh
+		y := rect.Y + float32(i-start)*lh - offset
 		if i == e.cursorLine && e.Focused() {
 			cp := graphics.NewPaint()
 			cp.SetColor(ed.CurrentLine)
-			canvas.DrawRect(graphics.NewRect(rect.X+gutter, y, rect.Width-gutter, lh), cp)
+			canvas.DrawRect(graphics.NewRect(rect.X+gutter, y, contentW-gutter, lh), cp)
 		}
 		if gutter > 0 {
 			num := fmt.Sprintf("%d", i+1)
@@ -274,32 +313,15 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		e.paintRuns(canvas, e.lines[i], textX, y+(lh-f.LineHeight())/2+f.Baseline(), f, ed)
 	}
 
-	if e.Focused() {
+	if e.Focused() && e.cursorLine >= start && e.cursorLine < start+visible {
 		x := textX + f.SimpleWidth(e.linePrefix(e.cursorLine, e.cursorCol))
-		y := rect.Y + float32(e.cursorLine-start)*lh
+		y := rect.Y + float32(e.cursorLine)*lh - sy
 		cur := graphics.NewPaint()
 		cur.SetColor(ed.Cursor)
 		canvas.DrawRect(graphics.NewRect(x, y+2, 1.5, lh-4), cur)
 	}
-
-	// Thin scroll indicator; no scrollbar object or timer is needed.
-	total := float32(len(e.lines)) * lh
-	if total > rect.Height && total > 0 {
-		track := graphics.NewPaint()
-		track.SetColor(ed.GutterBorder)
-		canvas.DrawRect(graphics.NewRect(rect.X+rect.Width-3, rect.Y, 3, rect.Height), track)
-		frac := float32(e.scrollLine) * lh / total
-		thumbH := rect.Height * rect.Height / total
-		if thumbH < 18 {
-			thumbH = 18
-		}
-		if thumbH > rect.Height {
-			thumbH = rect.Height
-		}
-		thumb := graphics.NewPaint()
-		thumb.SetColor(ed.GutterText)
-		canvas.DrawRect(graphics.NewRect(rect.X+rect.Width-5, rect.Y+frac*rect.Height, 5, thumbH), thumb)
-	}
+	canvas.Restore()
+	e.host.PaintBars(canvas)
 }
 
 func (e *CodeEditor) paintRuns(canvas *graphics.Canvas, line string, x, baseline float32, f graphics.Font, ed *EditorTheme) {
@@ -441,24 +463,27 @@ func (e *CodeEditor) linePrefix(line, col int) string {
 }
 
 func (e *CodeEditor) ensureCursorVisible() {
+	if e.host == nil {
+		return
+	}
 	_, lh, _ := e.metrics()
 	h := e.FrameRect().Height
 	if h <= 0 || lh <= 0 {
 		return
 	}
-	visible := int(h/lh) - 1
-	if visible < 1 {
-		visible = 1
+	_, sy := e.host.Offsets()
+	top := float32(e.cursorLine) * lh
+	bottom := top + lh
+	if top < sy {
+		sy = top
 	}
-	if e.cursorLine < e.scrollLine {
-		e.scrollLine = e.cursorLine
+	if bottom > sy+h {
+		sy = bottom - h
 	}
-	if e.cursorLine >= e.scrollLine+visible {
-		e.scrollLine = e.cursorLine - visible + 1
+	if sy < 0 {
+		sy = 0
 	}
-	if e.scrollLine < 0 {
-		e.scrollLine = 0
-	}
+	e.host.SetOffsets(0, sy)
 }
 
 func (e *CodeEditor) emitText() {
@@ -548,6 +573,7 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 		return false
 	}
 	line := e.lines[e.cursorLine]
+	_, lh, _ := e.metrics()
 	switch key {
 	case platform.KeyUp:
 		if e.cursorLine > 0 {
@@ -555,8 +581,9 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 			if e.cursorCol > len(e.lines[e.cursorLine]) {
 				e.cursorCol = len(e.lines[e.cursorLine])
 			}
-		} else {
-			e.scrollLine = max(0, e.scrollLine-1)
+		} else if e.host != nil {
+			_, sy := e.host.Offsets()
+			e.host.SetOffsets(0, sy-lh)
 		}
 	case platform.KeyDown:
 		if e.cursorLine < len(e.lines)-1 {
@@ -564,8 +591,9 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 			if e.cursorCol > len(e.lines[e.cursorLine]) {
 				e.cursorCol = len(e.lines[e.cursorLine])
 			}
-		} else {
-			e.scrollLine = min(max(0, len(e.lines)-1), e.scrollLine+1)
+		} else if e.host != nil {
+			_, sy := e.host.Offsets()
+			e.host.SetOffsets(0, sy+lh)
 		}
 	case platform.KeyLeft:
 		if e.cursorCol > 0 {
@@ -631,9 +659,18 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 	if !e.Enabled() || button != 0 {
 		return false
 	}
+	r := e.FrameRect()
+	if e.host != nil && e.host.HandleMouseDown(r.Width, r.Height, x, y, button) {
+		e.MarkForRedraw()
+		return true
+	}
 	e.SetFocused(true)
 	f, lh, gutter := e.metrics()
-	line := e.scrollLine + int((y)/lh)
+	_, sy := float32(0), float32(0)
+	if e.host != nil {
+		_, sy = e.host.Offsets()
+	}
+	line := int((y + sy) / lh)
 	if line < 0 {
 		line = 0
 	}
@@ -658,18 +695,28 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 	return true
 }
 
+func (e *CodeEditor) OnMouseUp(x, y float32, button int) bool {
+	if e.host != nil {
+		e.host.HandleMouseUp(x, y, button)
+		e.MarkForRedraw()
+	}
+	return false
+}
+
+func (e *CodeEditor) OnMouseMove(x, y float32) {
+	if e.host != nil {
+		e.host.UpdateHover(x, y)
+		e.host.HandleMouseMove(x, y)
+	}
+}
+
 func (e *CodeEditor) OnMouseWheel(x, y, dx, dy float32) bool {
 	if !e.Enabled() || dy == 0 {
 		return false
 	}
-	_, lh, _ := e.metrics()
-	step := max(1, int(e.FrameRect().Height/lh)-2)
-	if dy < 0 {
-		e.scrollLine = min(max(0, len(e.lines)-1), e.scrollLine+step)
-	} else {
-		e.scrollLine = max(0, e.scrollLine-step)
+	if e.host == nil || !e.host.HandleWheel(dx, dy) {
+		return false
 	}
-	e.ensureCursorVisible()
 	e.MarkForRedraw()
 	return true
 }
