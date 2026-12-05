@@ -37,6 +37,24 @@ Two separate perception/typography issues:
   `CGO_ENABLED=0 go test -tags visual ./harness/behaviour -run TestFontSheetQuality`
   builds without a local replace.
 
+## Enterprise kitchen sink
+
+The enterprise demo had a separate font failure: it looked for
+`fonts/InterDisplay-Regular.otf`, but the file is not present in the checkout.
+It then inherited `theme.DefaultTheme.BaseFont`, which resolved to **6px**, for
+every label. That is why the same screenshot showed 8px chrome next to 14px
+table cells.
+
+Fixes in examples v0.1.63:
+
+- resolve the demo font relative to the QML file as well as the module root,
+  and fall back to a real resolved face at **11px** rather than a 6px system
+  fallback;
+- use role sizes 11/12/14/18;
+- open at **1280×800**, matching the width the production surfaces use, and
+  give the first tab's label column 170px;
+- enlarge the demo TextArea.
+
 The harness is evidence of no raster regression; the typography changes are
 what restore the perceived sharpness. Both are covered by screenshots at
-1024×768 and 1440×900.
+1024×768, 1280×800 and 1440×900.
