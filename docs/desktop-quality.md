@@ -108,7 +108,7 @@ focus rings and enterprise semantics.
 
 ## Final status
 
-Completed through `meui` v0.5.65 and `meui-examples` v0.1.72:
+Completed through `meui` v0.5.66 and `meui-examples` v0.1.73:
 
 - DPI/theme scaling policy and regression tests.
 - Responsive admin/ops consoles and the enterprise kitchen sink at full
