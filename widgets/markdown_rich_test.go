@@ -139,3 +139,55 @@ func TestMarkdownPreviewFind(t *testing.T) {
 		t.Fatal("preview find did not close")
 	}
 }
+
+func TestMarkdownEditorScrollSyncAndTaskToggle(t *testing.T) {
+	m := NewMarkdownEditor()
+	m.SetText(strings.Repeat("paragraph line\n\n", 80) + "- [ ] task one\n")
+	m.SetFrameRect(graphics.NewRect(0, 0, 720, 300))
+	dev := graphics.NewSoftDevice(720, 300)
+	m.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 720, 300))
+	m.Source().SetScrollProgress(0.5)
+	if _, y := m.Preview().host.Offsets(); y <= 0 {
+		t.Fatalf("preview did not follow source scroll: %v", y)
+	}
+	m.Preview().SetScrollProgress(0.2)
+	if m.Source().ScrollOffset() <= 0 {
+		t.Fatalf("source did not follow preview scroll: %v", m.Source().ScrollOffset())
+	}
+	// Toggle the task from the preview.
+	m.SetText("- [ ] task one\n")
+	m.Preview().SetScrollProgress(0)
+	m.Source().SetScrollProgress(0)
+	m.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 720, 300))
+	for _, l := range m.Preview().lines {
+		if l.task > 0 {
+			y := l.y + l.h/2
+			m.Preview().OnMouseDown(20, y, 0)
+			break
+		}
+	}
+	if !strings.Contains(m.Text(), "[x] task one") {
+		t.Fatalf("task did not update source: %q", m.Text())
+	}
+}
+
+func TestMarkdownEditorOutlinePanel(t *testing.T) {
+	m := NewMarkdownEditor()
+	m.SetText("# One\n\nbody\n\n## Two\n\nbody\n")
+	m.SetFrameRect(graphics.NewRect(0, 0, 720, 320))
+	m.SetOutlineVisible(true)
+	m.layout()
+	if !m.OutlineVisible() || m.Outline() == nil {
+		t.Fatal("outline not visible")
+	}
+	if len(m.Outline().Headings()) < 2 {
+		t.Fatalf("outline headings = %+v", m.Outline().Headings())
+	}
+	if m.PanelAt(40, 60) != m.Outline() {
+		t.Fatal("outline panel did not win hit testing")
+	}
+	m.Outline().OnMouseDown(40, 10, 0)
+	if m.Source().cursorLine != 0 {
+		t.Fatalf("outline selection cursor = %d", m.Source().cursorLine)
+	}
+}

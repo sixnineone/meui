@@ -195,3 +195,19 @@ func TestEditorFoldsBraceRegions(t *testing.T) {
 		t.Fatal("unfold failed")
 	}
 }
+
+func TestEditorUnicodeFindAndReplace(t *testing.T) {
+	e := NewCodeEditor()
+	e.SetText("École école")
+	e.OpenFind(false)
+	e.SetFindQuery("école")
+	if got := e.FindMatchCount(); got != 2 {
+		t.Fatalf("unicode matches = %d", got)
+	}
+	if n := e.ReplaceAll("école", "school"); n != 2 {
+		t.Fatalf("unicode replace = %d (%q)", n, e.Text())
+	}
+	if e.Text() != "school school" {
+		t.Fatalf("unicode text = %q", e.Text())
+	}
+}

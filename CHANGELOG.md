@@ -5,6 +5,18 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.75] — 2026-12-05
+
+### Added
+- CodeEditor IME preedit composition with cancel/commit handling.
+- UTF-8-safe caret movement, word detection, mouse hit-testing, delete and
+  case-insensitive find/replace.
+- Word-wrapped rows now paint selection, find matches, current-word and
+  bracket decorations; folding remains available with word wrap.
+- MarkdownEditor proportional source/preview scroll sync, clickable task
+  checkboxes that update the Markdown source, and an optional outline panel.
+- Launcher typography/keyboard-focus pass.
+
 ## [0.5.74] — 2026-12-05
 
 ### Added

@@ -11,7 +11,7 @@ type foldRange struct {
 // refreshFolds finds brace-delimited multi-line regions.
 func (e *CodeEditor) refreshFolds() {
 	e.foldRanges = e.foldRanges[:0]
-	if e.WordWrap || len(e.lines) == 0 {
+	if len(e.lines) == 0 {
 		return
 	}
 	type open struct {
@@ -101,7 +101,7 @@ func (e *CodeEditor) hiddenLine(line int) bool {
 }
 
 func (e *CodeEditor) visibleLines() []int {
-	if e.WordWrap || len(e.folded) == 0 {
+	if len(e.folded) == 0 {
 		out := make([]int, len(e.lines))
 		for i := range out {
 			out[i] = i

@@ -2,6 +2,7 @@ package widgets
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/pathop"
@@ -26,7 +27,8 @@ func (e *CodeEditor) wrapRows(contentW float32) []wrapRow {
 		base = e.resolveFont()
 	}
 	var rows []wrapRow
-	for li, line := range e.lines {
+	for _, li := range e.visibleLines() {
+		line := e.lines[li]
 		if len(line) == 0 {
 			rows = append(rows, wrapRow{line: li, start: 0, end: 0})
 			continue
@@ -78,6 +80,10 @@ func (e *CodeEditor) wrappedContentW(rect graphics.Rect, barW float32) float32 {
 func (e *CodeEditor) paintWrapped(canvas *graphics.Canvas, rect graphics.Rect) {
 	if !e.Visible() || rect.Width <= 2 || rect.Height <= 2 {
 		return
+	}
+	if e.foldDirty {
+		e.refreshFolds()
+		e.foldDirty = false
 	}
 	f, lh, gutter := e.metrics()
 	e.font, e.lineH, e.gutterW = f, lh, gutter
@@ -133,6 +139,9 @@ func (e *CodeEditor) paintWrapped(canvas *graphics.Canvas, rect graphics.Rect) {
 			canvas.DrawRect(graphics.NewRect(rect.X+gutter, y, contentW-gutter, lh), cp)
 		}
 		seg := line[row.start:row.end]
+		if row.start == 0 {
+			e.paintFoldMarker(canvas, row.line, y, lh, gutter, ed)
+		}
 		if gutter > 0 && row.start == 0 {
 			num := fmt.Sprintf("%d", row.line+1)
 			np := graphics.NewPaint()
@@ -144,6 +153,7 @@ func (e *CodeEditor) paintWrapped(canvas *graphics.Canvas, rect graphics.Rect) {
 			nt := graphics.NewText(num, &graphics.TextDecoration{Font: f, OnBackgroundInk: np.Color()})
 			nt.Draw(canvas, rect.X+gutter-8-nt.Width(), y+(lh-f.LineHeight())/2+f.Baseline())
 		}
+		e.paintWrappedRowDecorations(canvas, row, y, textX, f, lh, ed)
 		e.paintRuns(canvas, seg, textX, y+(lh-f.LineHeight())/2+f.Baseline(), f, ed)
 		if row.line == e.cursorLine && e.Focused() && e.cursorCol >= row.start && e.cursorCol <= row.end {
 			x := textX + f.SimpleWidth(line[row.start:min(e.cursorCol, row.end)])
@@ -152,6 +162,7 @@ func (e *CodeEditor) paintWrapped(canvas *graphics.Canvas, rect graphics.Rect) {
 			canvas.DrawRect(graphics.NewRect(x, y+2, 1.5, lh-4), cur)
 		}
 	}
+	e.paintWrappedExtraCarets(canvas, rect, rows, sy, textX, lh, f, ed)
 	canvas.Restore()
 	e.paintFindBar(canvas, rect, f, lh, ed)
 	e.paintPalette(canvas, rect, f, lh, ed)
@@ -185,10 +196,7 @@ func (e *CodeEditor) wrappedLineColAt(x, y float32) (int, int) {
 	if x > gutter+8 {
 		target := x - gutter - 8
 		for col < row.end {
-			next := col + 1
-			for next < len(line) && (line[next]&0xC0) == 0x80 {
-				next++
-			}
+			next := nextRuneCol(line, col)
 			if f.SimpleWidth(line[row.start:next]) >= target {
 				break
 			}
@@ -214,6 +222,16 @@ func (e *CodeEditor) ensureWrappedCursorVisible() bool {
 	if e.host.VisibleV() {
 		barW = e.host.BarSize
 	}
+	if e.hiddenLine(e.cursorLine) {
+		for start, on := range e.folded {
+			if !on {
+				continue
+			}
+			if fr, ok := e.foldAt(start); ok && e.cursorLine > fr.start && e.cursorLine <= fr.end {
+				e.folded[start] = false
+			}
+		}
+	}
 	rows := e.wrapRows(e.wrappedContentW(r, barW))
 	rowIndex := 0
 	for i, row := range rows {
@@ -237,4 +255,82 @@ func (e *CodeEditor) ensureWrappedCursorVisible() bool {
 	}
 	e.host.SetOffsets(0, sy)
 	return true
+}
+
+func (e *CodeEditor) paintWrappedRowDecorations(canvas *graphics.Canvas, row wrapRow, y, textX float32, f graphics.Font, lh float32, ed *EditorTheme) {
+	line := e.lines[row.line]
+	fill := func(a, b int, color graphics.Color) {
+		a = max(a, row.start)
+		b = min(b, row.end)
+		if b <= a {
+			return
+		}
+		x := textX + f.SimpleWidth(line[row.start:a])
+		w := f.SimpleWidth(line[a:b])
+		if w < 1 {
+			w = 1
+		}
+		p := graphics.NewPaint()
+		p.SetColor(color)
+		canvas.DrawRect(graphics.NewRect(x, y, w, lh), p)
+	}
+	if word := e.CurrentWord(); len(word) > 1 {
+		from := row.start
+		for {
+			at := strings.Index(line[from:row.end], word)
+			if at < 0 {
+				break
+			}
+			at += from
+			fill(at, at+len(word), ed.CurrentWordBg)
+			from = at + len(word)
+		}
+	}
+	for k, r := range e.findRanges {
+		if r.startLine != row.line {
+			continue
+		}
+		color := ed.SearchMatchBg
+		if k == e.findIndex {
+			color = ed.SearchMatchCurrent
+		}
+		fill(r.startCol, r.endCol, color)
+	}
+	if a, b, ok := e.selectionOnLine(row.line, len(line)); ok {
+		fill(a, b, ed.SelectionBg)
+	}
+	for _, c := range e.extraCursors {
+		if !c.selActive || c.line != row.line {
+			continue
+		}
+		a, b := c.anchorCol, c.col
+		if a > b {
+			a, b = b, a
+		}
+		fill(a, b, ed.SelectionBg)
+	}
+	if al, ac, bl, bc, ok := e.bracketPair(); ok {
+		if row.line == al {
+			fill(ac, ac+1, ed.BracketMatchBg)
+		}
+		if row.line == bl {
+			fill(bc, bc+1, ed.BracketMatchBg)
+		}
+	}
+}
+
+func (e *CodeEditor) paintWrappedExtraCarets(canvas *graphics.Canvas, rect graphics.Rect, rows []wrapRow, sy, textX, lh float32, f graphics.Font, ed *EditorTheme) {
+	for _, c := range e.extraCursors {
+		for ri, row := range rows {
+			if row.line != c.line || c.col < row.start || c.col > row.end {
+				continue
+			}
+			x := textX + f.SimpleWidth(e.lines[c.line][row.start:min(c.col, row.end)])
+			y := rect.Y + float32(ri)*lh - sy
+			p := graphics.NewPaint()
+			p.SetColor(ed.Cursor)
+			canvas.DrawRect(graphics.NewRect(x, y+2, 1.5, lh-4), p)
+			break
+		}
+	}
 }

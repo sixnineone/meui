@@ -402,19 +402,43 @@ func (e *CodeEditor) CurrentWord() string {
 		return ""
 	}
 	line := e.lines[e.cursorLine]
-	col := e.cursorCol
-	if col > 0 && (col == len(line) || !e.isWordRune(rune(line[col]))) {
-		col--
+	col := snapRuneCol(line, e.cursorCol)
+	if col > 0 && (col == len(line) || !e.isWordRuneAt(line, col)) {
+		col = prevRuneCol(line, col)
 	}
-	if col < 0 || col >= len(line) || !e.isWordRune(rune(line[col])) {
+	if col < 0 || col >= len(line) || !e.isWordRuneAt(line, col) {
 		return ""
 	}
-	start, end := col, col+1
-	for start > 0 && e.isWordRune(rune(line[start-1])) {
-		start--
+	start, end := col, col
+	for start > 0 {
+		p := prevRuneCol(line, start)
+		if !e.isWordRuneAt(line, p) {
+			break
+		}
+		start = p
 	}
-	for end < len(line) && e.isWordRune(rune(line[end])) {
-		end++
+	for end < len(line) {
+		r, size := editorRuneAt(line, end)
+		if !e.isWordRune(r) {
+			break
+		}
+		end += size
 	}
 	return line[start:end]
+}
+
+// SetLine replaces one logical line and notifies listeners. It is used by
+// hosts that edit structured source (for example a Markdown task checkbox).
+func (e *CodeEditor) SetLine(line int, text string) bool {
+	if e.ReadOnly || line < 0 || line >= len(e.lines) || e.lines[line] == text {
+		return false
+	}
+	e.pushUndo("set-line")
+	e.lines[line] = text
+	e.cursorLine = min(e.cursorLine, len(e.lines)-1)
+	e.cursorCol = min(e.cursorCol, len(e.lines[e.cursorLine]))
+	e.emitText()
+	e.emitCursor()
+	e.MarkForRedraw()
+	return true
 }

@@ -25,10 +25,14 @@ type MarkdownEditor struct {
 	split   *SplitView
 	source  *CodeEditor
 	preview *MarkdownView
+	outline *MarkdownOutline
+
+	outlineVisible bool
 
 	mode       MarkdownEditorMode
 	splitRatio float32
 	syncing    bool
+	scrollSync bool
 
 	OnTextChanged func(string)
 }
@@ -46,6 +50,7 @@ func NewMarkdownEditor() *MarkdownEditor {
 		}
 		m.syncing = true
 		m.preview.SetText(text)
+		m.refreshOutline()
 		m.syncing = false
 		m.MarkForRedraw()
 		if m.OnTextChanged != nil {
@@ -53,10 +58,47 @@ func NewMarkdownEditor() *MarkdownEditor {
 		}
 	}
 	m.preview = NewMarkdownView()
+	m.source.OnScroll = func(f float32) {
+		if m.scrollSync {
+			return
+		}
+		m.scrollSync = true
+		m.preview.SetScrollProgress(f)
+		m.scrollSync = false
+	}
+	m.preview.OnScroll = func(f float32) {
+		if m.scrollSync {
+			return
+		}
+		m.scrollSync = true
+		m.source.SetScrollProgress(f)
+		m.scrollSync = false
+	}
+	m.outline = NewMarkdownOutline()
+	m.outline.OnSelect = func(line int) {
+		m.source.GoToLine(line + 1)
+	}
+	m.preview.OnTaskToggle = func(sourceLine int, done bool) {
+		if sourceLine < 0 || sourceLine >= m.source.LineCount() {
+			return
+		}
+		line := m.source.GetLine(sourceLine)
+		marker := "[ ]"
+		if done {
+			marker = "[x]"
+		}
+		if idx := strings.Index(line, "[ ]"); idx >= 0 {
+			line = line[:idx] + marker + line[idx+3:]
+		} else if idx := strings.Index(strings.ToLower(line), "[x]"); idx >= 0 {
+			line = line[:idx] + marker + line[idx+3:]
+		}
+		m.source.SetLine(sourceLine, line)
+	}
 	m.split = NewSplitView()
 	m.split.SetPanels(m.source, m.preview)
 	m.split.SetHandleSize(5)
 	m.AddChild(m.split)
+	m.AddChild(m.outline)
 	m.applyMode()
 	return m
 }
@@ -75,11 +117,45 @@ func (m *MarkdownEditor) layout() {
 		return
 	}
 	r := m.FrameRect()
-	// SplitView is a child: its frame is MarkdownEditor-local. Passing the
-	// parent-relative FrameRect (which carries the editor's X/Y) shifted every
-	// pane a second time, so clicks landed several lines above the pointer.
-	m.split.SetFrameRect(graphics.NewRect(0, 0, r.Width, r.Height))
+	// Children use MarkdownEditor-local frames. Passing the parent-relative
+	// FrameRect shifted every pane a second time.
+	if m.outlineVisible && r.Width > 320 {
+		m.outline.SetVisible(true)
+		m.outline.SetFrameRect(graphics.NewRect(0, 0, 180, r.Height))
+		m.split.SetFrameRect(graphics.NewRect(180, 0, r.Width-180, r.Height))
+	} else {
+		m.outline.SetVisible(false)
+		m.split.SetFrameRect(graphics.NewRect(0, 0, r.Width, r.Height))
+	}
 	m.split.ValidateLayout()
+	m.refreshOutline()
+}
+
+// SetOutlineVisible shows or hides the heading navigator.
+func (m *MarkdownEditor) SetOutlineVisible(on bool) *MarkdownEditor {
+	m.outlineVisible = on
+	m.SetNeedsLayout()
+	m.MarkForRedraw()
+	return m
+}
+
+func (m *MarkdownEditor) OutlineVisible() bool { return m.outlineVisible }
+
+func (m *MarkdownEditor) Outline() *MarkdownOutline { return m.outline }
+
+func (m *MarkdownEditor) refreshOutline() {
+	if m.preview == nil || m.outline == nil {
+		return
+	}
+	w := m.preview.FrameRect().Width
+	if w <= 0 {
+		w = m.FrameRect().Width
+	}
+	if w <= 0 {
+		return
+	}
+	m.preview.rebuild(w)
+	m.outline.SetHeadings(m.preview.Headings())
 }
 
 func (m *MarkdownEditor) Paint(canvas *graphics.Canvas, r graphics.Rect) {
@@ -90,8 +166,19 @@ func (m *MarkdownEditor) Paint(canvas *graphics.Canvas, r graphics.Rect) {
 		m.layout()
 		m.ClearNeedsLayout()
 	}
+	if m.outlineVisible && m.outline != nil {
+		or := m.outline.FrameRect()
+		canvas.Save()
+		canvas.Translate(or.X, or.Y)
+		m.outline.Paint(canvas, graphics.NewRect(0, 0, or.Width, or.Height))
+		canvas.Restore()
+	}
 	if m.split != nil {
-		m.split.Paint(canvas, r)
+		sr := m.split.FrameRect()
+		canvas.Save()
+		canvas.Translate(sr.X, sr.Y)
+		m.split.Paint(canvas, graphics.NewRect(0, 0, sr.Width, sr.Height))
+		canvas.Restore()
 	}
 }
 
@@ -210,7 +297,14 @@ func (m *MarkdownEditor) PanelAt(x, y float32) meui.Widget {
 	if m == nil || m.split == nil {
 		return nil
 	}
-	return m.split.PanelAt(x, y)
+	if m.outlineVisible && m.outline != nil {
+		of := m.outline.FrameRect()
+		if x >= of.X && x <= of.X+of.Width && y >= of.Y && y <= of.Y+of.Height {
+			return m.outline
+		}
+	}
+	sf := m.split.FrameRect()
+	return m.split.PanelAt(x-sf.X, y-sf.Y)
 }
 
 func (m *MarkdownEditor) ValidateLayout() {
@@ -235,7 +329,14 @@ func (m *MarkdownEditor) OnMouseDown(x, y float32, button int) bool {
 	if m == nil || m.split == nil {
 		return false
 	}
-	return m.split.OnMouseDown(x, y, button)
+	if m.outlineVisible && m.outline != nil {
+		of := m.outline.FrameRect()
+		if x >= of.X && x <= of.X+of.Width && y >= of.Y && y <= of.Y+of.Height {
+			return m.outline.OnMouseDown(x-of.X, y-of.Y, button)
+		}
+	}
+	sf := m.split.FrameRect()
+	return m.split.OnMouseDown(x-sf.X, y-sf.Y, button)
 }
 
 func (m *MarkdownEditor) OnMouseUp(x, y float32, button int) bool {
@@ -255,6 +356,14 @@ func (m *MarkdownEditor) OnMouseWheel(x, y, dx, dy float32) bool {
 	if m == nil || m.split == nil {
 		return false
 	}
+	if m.outlineVisible && m.outline != nil {
+		of := m.outline.FrameRect()
+		if x >= of.X && x <= of.X+of.Width && y >= of.Y && y <= of.Y+of.Height {
+			return m.outline.OnMouseWheel(x-of.X, y-of.Y, dx, dy)
+		}
+	}
+	sf := m.split.FrameRect()
+	x, y = x-sf.X, y-sf.Y
 	hit := m.split.PanelAt(x, y)
 	w, ok := hit.(interface {
 		OnMouseWheel(float32, float32, float32, float32) bool

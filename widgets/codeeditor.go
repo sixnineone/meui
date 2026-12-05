@@ -63,6 +63,7 @@ type CodeEditor struct {
 	OnTextChanged   func(string)
 	OnCursorChanged func(line, col int)
 	OnSave          func(string)
+	OnScroll        func(fraction float32)
 
 	lines         []string
 	cursorLine    int
@@ -86,6 +87,11 @@ type CodeEditor struct {
 	paletteQuery    string
 	paletteIndex    int
 	paletteCommands []paletteCommand
+
+	composing   bool
+	compBase    editorSnapshot
+	compBaseSet bool
+	compStart   int
 
 	findActive        bool
 	findReplace       bool
@@ -122,8 +128,39 @@ func NewCodeEditor() *CodeEditor {
 	e.host = NewScrollbarHost()
 	e.host.ShowH = false
 	e.host.SetOwner(e)
-	e.host.SetOnChange(func() { e.MarkForRedraw() })
+	e.host.SetOnChange(func() {
+		e.MarkForRedraw()
+		if e.OnScroll != nil {
+			e.OnScroll(e.ScrollProgress())
+		}
+	})
 	return e
+}
+
+// ScrollProgress is the vertical scroll position in [0,1].
+func (e *CodeEditor) ScrollProgress() float32 {
+	if e.host == nil {
+		return 0
+	}
+	_, maxY := e.host.ScrollMax()
+	if maxY <= 0 {
+		return 0
+	}
+	_, y := e.host.Offsets()
+	return y / maxY
+}
+
+// SetScrollProgress scrolls to a fraction of the vertical range.
+func (e *CodeEditor) SetScrollProgress(f float32) {
+	if e.host == nil {
+		return
+	}
+	_, maxY := e.host.ScrollMax()
+	if maxY <= 0 {
+		return
+	}
+	e.host.SetOffsets(0, f*maxY)
+	e.MarkForRedraw()
 }
 
 // ScrollOffset exposes the vertical scrollbar position for tests and hosts.
@@ -278,6 +315,7 @@ func (e *CodeEditor) SetCursor(line, col int) {
 	if col > len(e.lines[line]) {
 		col = len(e.lines[line])
 	}
+	col = snapRuneCol(e.lines[line], col)
 	e.cursorLine, e.cursorCol = line, col
 	e.collapseSelection()
 	e.clearExtraCursors()
@@ -688,8 +726,9 @@ func (e *CodeEditor) backspace() {
 	e.pushUndo("delete")
 	if e.cursorCol > 0 {
 		line := e.lines[e.cursorLine]
-		e.lines[e.cursorLine] = line[:e.cursorCol-1] + line[e.cursorCol:]
-		e.cursorCol--
+		start := prevRuneCol(line, e.cursorCol)
+		e.lines[e.cursorLine] = line[:start] + line[e.cursorCol:]
+		e.cursorCol = start
 	} else if e.cursorLine > 0 {
 		prev := e.lines[e.cursorLine-1]
 		cur := e.lines[e.cursorLine]
@@ -869,13 +908,13 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 		}
 	case platform.KeyLeft:
 		if e.cursorCol > 0 {
-			e.moveCursor(e.cursorLine, e.cursorCol-1, shift)
+			e.moveCursor(e.cursorLine, prevRuneCol(line, e.cursorCol), shift)
 		} else if e.cursorLine > 0 {
 			e.moveCursor(e.cursorLine-1, len(e.lines[e.cursorLine-1]), shift)
 		}
 	case platform.KeyRight:
 		if e.cursorCol < len(line) {
-			e.moveCursor(e.cursorLine, e.cursorCol+1, shift)
+			e.moveCursor(e.cursorLine, nextRuneCol(line, e.cursorCol), shift)
 		} else if e.cursorLine < len(e.lines)-1 {
 			e.moveCursor(e.cursorLine+1, 0, shift)
 		}
@@ -906,7 +945,7 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 			e.pushUndo("delete")
 			if e.cursorCol < len(e.lines[e.cursorLine]) {
 				l := e.lines[e.cursorLine]
-				e.lines[e.cursorLine] = l[:e.cursorCol] + l[e.cursorCol+1:]
+				e.lines[e.cursorLine] = l[:e.cursorCol] + l[nextRuneCol(l, e.cursorCol):]
 			} else if e.cursorLine < len(e.lines)-1 {
 				e.lines[e.cursorLine] += e.lines[e.cursorLine+1]
 				e.lines = append(e.lines[:e.cursorLine+1], e.lines[e.cursorLine+2:]...)
@@ -967,11 +1006,12 @@ func (e *CodeEditor) lineColAt(x, y float32) (int, int) {
 	if x > gutter+8 {
 		target := x - gutter - 8
 		for col < len(e.lines[line]) {
-			w := f.SimpleWidth(e.lines[line][:col+1])
+			next := nextRuneCol(e.lines[line], col)
+			w := f.SimpleWidth(e.lines[line][:next])
 			if w >= target {
 				break
 			}
-			col++
+			col = next
 		}
 	}
 	return line, col

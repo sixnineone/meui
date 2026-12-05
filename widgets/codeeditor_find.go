@@ -171,10 +171,23 @@ func (e *CodeEditor) ReplaceAll(query, replacement string) int {
 		}
 		return count
 	}
-	needle := query
 	if !e.findCaseSensitive {
-		needle = strings.ToLower(needle)
+		re, err := regexp.Compile("(?i)" + regexp.QuoteMeta(query))
+		if err != nil {
+			return 0
+		}
+		for i, line := range e.lines {
+			e.lines[i] = re.ReplaceAllString(line, replacement)
+			count += len(re.FindAllString(line, -1))
+		}
+		if count > 0 {
+			e.refreshFind()
+			e.emitText()
+			e.MarkForRedraw()
+		}
+		return count
 	}
+	needle := query
 	for i, line := range e.lines {
 		var b strings.Builder
 		search := line
@@ -220,28 +233,30 @@ func (e *CodeEditor) refreshFind() {
 		e.findRanges = regexFindRanges(e.lines, e.findQuery, e.findCaseSensitive)
 		return
 	}
-	needle := e.findQuery
 	if !e.findCaseSensitive {
-		needle = strings.ToLower(needle)
-	}
-	for li, line := range e.lines {
-		search := line
-		if !e.findCaseSensitive {
-			search = strings.ToLower(line)
+		// Lowercasing can change byte lengths (e.g. some Unicode folds), so
+		// match through a quoted regexp instead of slicing the lowered text.
+		all := regexFindRanges(e.lines, regexp.QuoteMeta(e.findQuery), false)
+		for _, r := range all {
+			line := e.lines[r.startLine]
+			if !e.findWholeWord || isWordBoundary(line, r.startCol, r.endCol) {
+				e.findRanges = append(e.findRanges, r)
+			}
 		}
+		return
+	}
+	needle := e.findQuery
+	for li, line := range e.lines {
 		from := 0
 		for {
-			at := strings.Index(search[from:], needle)
+			at := strings.Index(line[from:], needle)
 			if at < 0 {
 				break
 			}
 			at += from
-			end := at + len(e.findQuery)
+			end := at + len(needle)
 			if !e.findWholeWord || isWordBoundary(line, at, end) {
-				e.findRanges = append(e.findRanges, editorRange{
-					startLine: li, startCol: at,
-					endLine: li, endCol: end,
-				})
+				e.findRanges = append(e.findRanges, editorRange{startLine: li, startCol: at, endLine: li, endCol: end})
 			}
 			from = end
 		}

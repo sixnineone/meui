@@ -331,3 +331,19 @@ func (h *ScrollbarHost) HandleWheel(dx, dy float32) bool {
 func (h *ScrollbarHost) BarRects() (v, hv, corner graphics.Rect) {
 	return h.vRect, h.hRect, h.cornerRect
 }
+
+// ScrollMax returns the maximum horizontal and vertical offsets. Widgets use
+// it for proportional scroll sync and minimap geometry.
+func (h *ScrollbarHost) ScrollMax() (float32, float32) {
+	if h == nil {
+		return 0, 0
+	}
+	mx, my := h.contentW-h.viewportW, h.contentH-h.viewportH
+	if mx < 0 {
+		mx = 0
+	}
+	if my < 0 {
+		my = 0
+	}
+	return mx, my
+}

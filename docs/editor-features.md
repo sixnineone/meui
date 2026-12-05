@@ -17,6 +17,8 @@ Released in `meui` v0.5.70.
 - Tab inserts to the next four-space stop; Tab/Shift+Tab indents or unindents
   the selected block.
 - `Ctrl+S` calls `OnSave`.
+- IME preedit composition is supported, and caret movement, deletion, mouse
+  hit-testing and find/replace are UTF-8 safe.
 - Selections are painted in the editor, and selection replaces are one undo
   step.
 

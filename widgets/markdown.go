@@ -82,6 +82,7 @@ type mdPaintLine struct {
 	table      bool
 	tableWidth float32
 	cells      []mdTableCell
+	sourceLine int
 
 	img      *graphics.Image
 	imgW     float32
@@ -108,6 +109,9 @@ type MarkdownView struct {
 	selActive                   bool
 	dragging                    bool
 
+	OnScroll     func(fraction float32)
+	OnTaskToggle func(sourceLine int, done bool)
+
 	baseDir     string
 	images      map[string]*graphics.Image
 	footnotes   map[string]string
@@ -128,6 +132,32 @@ func (v *MarkdownView) Headings() []MarkdownHeading {
 }
 
 // WordCount returns the number of whitespace-separated source words.
+// ScrollProgress is the vertical scroll position in [0,1].
+func (v *MarkdownView) ScrollProgress() float32 {
+	if v.host == nil {
+		return 0
+	}
+	_, maxY := v.host.ScrollMax()
+	if maxY <= 0 {
+		return 0
+	}
+	_, y := v.host.Offsets()
+	return y / maxY
+}
+
+// SetScrollProgress scrolls to a fraction of the vertical range.
+func (v *MarkdownView) SetScrollProgress(f float32) {
+	if v.host == nil {
+		return
+	}
+	_, maxY := v.host.ScrollMax()
+	if maxY <= 0 {
+		return
+	}
+	v.host.SetOffsets(0, f*maxY)
+	v.MarkForRedraw()
+}
+
 func (v *MarkdownView) WordCount() int {
 	if v.wordCount == 0 && v.text != "" {
 		return len(strings.Fields(v.text))
@@ -143,7 +173,12 @@ func NewMarkdownView() *MarkdownView {
 	}
 	v.host = NewScrollbarHost()
 	v.host.SetOwner(v)
-	v.host.SetOnChange(func() { v.MarkForRedraw() })
+	v.host.SetOnChange(func() {
+		v.MarkForRedraw()
+		if v.OnScroll != nil {
+			v.OnScroll(v.ScrollProgress())
+		}
+	})
 	return v
 }
 
@@ -658,7 +693,7 @@ func (v *MarkdownView) rebuild(width float32) {
 				for _, s := range spans {
 					textLine += s.text
 				}
-				add(mdPaintLine{x: 32, h: base.LineHeight() * 1.4, font: base, ink: body, task: task, spans: spans, text: textLine})
+				add(mdPaintLine{x: 32, h: base.LineHeight() * 1.4, font: base, ink: body, task: task, sourceLine: i, spans: spans, text: textLine})
 			} else {
 				bodyText = v.expandFootnoteRefs(bodyText)
 				bodyText = v.expandFootnoteRefs(bodyText)
@@ -1115,6 +1150,21 @@ func (v *MarkdownView) OnMouseDown(x, y float32, button int) bool {
 		v.MarkForRedraw()
 		return true
 	}
+	lineIdx := v.lineAt(y)
+	if lineIdx >= 0 && lineIdx < len(v.lines) && v.lines[lineIdx].task > 0 && x < 40 {
+		l := &v.lines[lineIdx]
+		nowDone := l.task != 2
+		if nowDone {
+			l.task = 2
+		} else {
+			l.task = 1
+		}
+		if v.OnTaskToggle != nil {
+			v.OnTaskToggle(l.sourceLine, nowDone)
+		}
+		v.MarkForRedraw()
+		return true
+	}
 	for _, lr := range v.linkRects {
 		if x >= lr.rect.X && x <= lr.rect.X+lr.rect.Width && y >= lr.rect.Y && y <= lr.rect.Y+lr.rect.Height {
 			if strings.HasPrefix(lr.url, "#fn-") {
@@ -1131,7 +1181,7 @@ func (v *MarkdownView) OnMouseDown(x, y float32, button int) bool {
 			return true
 		}
 	}
-	line := v.lineAt(y)
+	line := lineIdx
 	col := v.colAt(line, x)
 	v.selAnchorLine, v.selAnchorCol = line, col
 	v.selCursorLine, v.selCursorCol = line, col
