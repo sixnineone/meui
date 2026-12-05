@@ -5,6 +5,18 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.70] — 2026-12-05
+
+### Added
+- CodeEditor: mouse/shift selection, clipboard, undo/redo, word and document
+  navigation, auto-indent, tab/untab block indentation, save shortcut,
+  find/replace bar, go-to-line, bracket matching and current-word highlight.
+- MarkdownView: inline bold/italic/strike/highlight/code/links, heading
+  hierarchy, task checkboxes, code surfaces with language labels, tables with
+  header/padding/borders, clickable links, and drag/select/copy.
+- MarkdownEditor demo toolbar: Undo, Redo, Find and Replace.
+- Regression tests, paint/typing benchmarks, and `docs/editor-features.md`.
+
 ## [0.5.69] — 2026-12-05
 
 ### Fixed

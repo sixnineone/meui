@@ -201,3 +201,21 @@ func TestMarkdownEditorWheelReachesSourceAndPreview(t *testing.T) {
 		t.Fatalf("preview did not scroll: %v", y)
 	}
 }
+
+func BenchmarkMarkdownPaint(b *testing.B) {
+	v := NewMarkdownView()
+	var sb strings.Builder
+	for i := 0; i < 80; i++ {
+		sb.WriteString("## Heading\n\nParagraph with **bold**, *italic*, `code` and [link](https://example.com).\n\n| A | B |\n|---|---|\n| one | two |\n\n")
+	}
+	v.SetText(sb.String())
+	v.SetFrameRect(graphics.NewRect(0, 0, 900, 600))
+	dev := graphics.NewSoftDevice(900, 600)
+	canvas := graphics.NewCanvas(dev)
+	rect := graphics.NewRect(0, 0, 900, 600)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		v.dirty = true
+		v.Paint(canvas, rect)
+	}
+}

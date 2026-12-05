@@ -15,6 +15,7 @@ type EditorTheme struct {
 	CursorLineBg       graphics.Color
 	SearchMatchBg      graphics.Color
 	SearchMatchCurrent graphics.Color
+	CurrentWordBg      graphics.Color
 	BracketMatchBg     graphics.Color
 	BracketMatchBorder graphics.Color
 	WhitespaceChar     graphics.Color
@@ -87,6 +88,7 @@ func DefaultEditorTheme() *EditorTheme {
 		CursorLineBg:       graphics.Color(0x22222222),
 		SearchMatchBg:      graphics.Color(0xFF42557B),
 		SearchMatchCurrent: graphics.Color(0xFF72511D),
+		CurrentWordBg:      graphics.Color(0x332E4360),
 		BracketMatchBg:     graphics.Color(0x33FFFFFF),
 		BracketMatchBorder: graphics.Color(0xFFAEAFAD),
 		WhitespaceChar:     graphics.Color(0xFF3A3A3A),

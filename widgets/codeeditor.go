@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
@@ -62,13 +63,36 @@ type CodeEditor struct {
 	OnCursorChanged func(line, col int)
 	OnSave          func(string)
 
-	lines      []string
-	cursorLine int
-	cursorCol  int
-	font       graphics.Font
-	lineH      float32
-	gutterW    float32
-	host       *ScrollbarHost
+	lines         []string
+	cursorLine    int
+	cursorCol     int
+	selAnchorLine int
+	selAnchorCol  int
+	selActive     bool
+	dragging      bool
+
+	undoStack    []editorSnapshot
+	redoStack    []editorSnapshot
+	lastEditKind string
+	lastEditAt   time.Time
+
+	findActive        bool
+	findReplace       bool
+	findGoto          bool
+	findQuery         string
+	findReplacement   string
+	findGotoText      string
+	findField         int
+	findRanges        []editorRange
+	findIndex         int
+	findCaseSensitive bool
+
+	bracketA, bracketB int
+
+	font    graphics.Font
+	lineH   float32
+	gutterW float32
+	host    *ScrollbarHost
 }
 
 func NewCodeEditor() *CodeEditor {
@@ -112,6 +136,10 @@ func (e *CodeEditor) SetText(text string) *CodeEditor {
 		e.lines[i] = expandEditorTabs(e.lines[i], e.tabWidth())
 	}
 	e.cursorLine, e.cursorCol = 0, 0
+	e.collapseSelection()
+	e.resetHistory()
+	e.findRanges = nil
+	e.findIndex = -1
 	if e.host != nil {
 		e.host.SetOffsets(0, 0)
 	}
@@ -237,6 +265,7 @@ func (e *CodeEditor) SetCursor(line, col int) {
 		col = len(e.lines[line])
 	}
 	e.cursorLine, e.cursorCol = line, col
+	e.collapseSelection()
 	e.ensureCursorVisible()
 	e.MarkForRedraw()
 	e.emitCursor()
@@ -334,6 +363,7 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 			cp.SetColor(ed.CurrentLine)
 			canvas.DrawRect(graphics.NewRect(rect.X+gutter, y, contentW-gutter, lh), cp)
 		}
+		e.paintLineDecorations(canvas, rect, i, y, textX, f, lh, ed)
 		if gutter > 0 {
 			num := fmt.Sprintf("%d", i+1)
 			np := graphics.NewPaint()
@@ -356,6 +386,7 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		canvas.DrawRect(graphics.NewRect(x, y+2, 1.5, lh-4), cur)
 	}
 	canvas.Restore()
+	e.paintFindBar(canvas, rect, f, lh, ed)
 	e.host.PaintBars(canvas)
 }
 
@@ -537,12 +568,15 @@ func (e *CodeEditor) insert(s string) {
 	if e.ReadOnly {
 		return
 	}
+	e.pushUndo("type")
+	e.deleteSelectionRaw()
 	line := e.lines[e.cursorLine]
 	if e.cursorCol > len(line) {
 		e.cursorCol = len(line)
 	}
 	e.lines[e.cursorLine] = line[:e.cursorCol] + s + line[e.cursorCol:]
 	e.cursorCol += len(s)
+	e.collapseSelection()
 	e.MarkForRedraw()
 	e.emitText()
 	e.emitCursor()
@@ -552,15 +586,19 @@ func (e *CodeEditor) newline() {
 	if e.ReadOnly {
 		return
 	}
+	e.pushUndo("newline")
+	e.deleteSelectionRaw()
 	line := e.lines[e.cursorLine]
 	col := min(e.cursorCol, len(line))
 	left, right := line[:col], line[col:]
+	indent := e.autoIndent()
 	e.lines[e.cursorLine] = left
 	e.lines = append(e.lines, "")
 	copy(e.lines[e.cursorLine+2:], e.lines[e.cursorLine+1:])
-	e.lines[e.cursorLine+1] = right
+	e.lines[e.cursorLine+1] = indent + right
 	e.cursorLine++
-	e.cursorCol = 0
+	e.cursorCol = len(indent)
+	e.collapseSelection()
 	e.ensureCursorVisible()
 	e.MarkForRedraw()
 	e.emitText()
@@ -571,6 +609,12 @@ func (e *CodeEditor) backspace() {
 	if e.ReadOnly {
 		return
 	}
+	if e.selActive {
+		e.deleteSelection()
+		e.ensureCursorVisible()
+		return
+	}
+	e.pushUndo("delete")
 	if e.cursorCol > 0 {
 		line := e.lines[e.cursorLine]
 		e.lines[e.cursorLine] = line[:e.cursorCol-1] + line[e.cursorCol:]
@@ -591,6 +635,9 @@ func (e *CodeEditor) backspace() {
 // OnCharacter is the Window's printable-text entry point (OnChar is the
 // editor's own lower-level handler used by tests and key repeat).
 func (e *CodeEditor) OnCharacter(r rune) {
+	if e.handleFindChar(r) {
+		return
+	}
 	e.OnChar(r)
 }
 
@@ -613,61 +660,109 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 	if !e.Enabled() {
 		return false
 	}
+	if e.findActive || e.findGoto {
+		if e.handleFindKey(key, mod) {
+			return true
+		}
+	}
+	ctrl := mod.ControlDown()
+	shift := mod.ShiftDown()
+	if ctrl {
+		switch key {
+		case platform.KeyA:
+			e.SelectAll()
+			return true
+		case platform.KeyC:
+			return e.Copy()
+		case platform.KeyX:
+			return e.Cut()
+		case platform.KeyV:
+			return e.Paste()
+		case platform.KeyZ:
+			if shift {
+				return e.Redo()
+			}
+			return e.Undo()
+		case platform.KeyY:
+			return e.Redo()
+		case platform.KeyS:
+			if e.OnSave != nil {
+				e.OnSave(e.Text())
+			}
+			return true
+		case platform.KeyF:
+			e.OpenFind(false)
+			return true
+		case platform.KeyH:
+			e.OpenFind(true)
+			return true
+		case platform.KeyG:
+			e.OpenGoto()
+			return true
+		case platform.KeyHome:
+			e.moveCursor(0, 0, shift)
+			return true
+		case platform.KeyEnd:
+			e.moveCursor(len(e.lines)-1, len(e.lines[len(e.lines)-1]), shift)
+			return true
+		case platform.KeyLeft:
+			l, c := e.wordLeft()
+			e.moveCursor(l, c, shift)
+			return true
+		case platform.KeyRight:
+			l, c := e.wordRight()
+			e.moveCursor(l, c, shift)
+			return true
+		}
+	}
+
 	line := e.lines[e.cursorLine]
-	_, lh, _ := e.metrics()
 	switch key {
 	case platform.KeyUp:
 		if e.cursorLine > 0 {
-			e.cursorLine--
-			if e.cursorCol > len(e.lines[e.cursorLine]) {
-				e.cursorCol = len(e.lines[e.cursorLine])
-			}
-		} else if e.host != nil {
-			_, sy := e.host.Offsets()
-			e.host.SetOffsets(0, sy-lh)
+			e.moveCursor(e.cursorLine-1, e.cursorCol, shift)
 		}
 	case platform.KeyDown:
 		if e.cursorLine < len(e.lines)-1 {
-			e.cursorLine++
-			if e.cursorCol > len(e.lines[e.cursorLine]) {
-				e.cursorCol = len(e.lines[e.cursorLine])
-			}
-		} else if e.host != nil {
-			_, sy := e.host.Offsets()
-			e.host.SetOffsets(0, sy+lh)
+			e.moveCursor(e.cursorLine+1, e.cursorCol, shift)
 		}
 	case platform.KeyLeft:
 		if e.cursorCol > 0 {
-			e.cursorCol--
+			e.moveCursor(e.cursorLine, e.cursorCol-1, shift)
 		} else if e.cursorLine > 0 {
-			e.cursorLine--
-			e.cursorCol = len(e.lines[e.cursorLine])
+			e.moveCursor(e.cursorLine-1, len(e.lines[e.cursorLine-1]), shift)
 		}
 	case platform.KeyRight:
 		if e.cursorCol < len(line) {
-			e.cursorCol++
+			e.moveCursor(e.cursorLine, e.cursorCol+1, shift)
 		} else if e.cursorLine < len(e.lines)-1 {
-			e.cursorLine++
-			e.cursorCol = 0
+			e.moveCursor(e.cursorLine+1, 0, shift)
 		}
 	case platform.KeyHome:
-		e.cursorCol = 0
+		col := 0
+		if leading := len(e.leadingWhitespace(line)); e.cursorCol > leading {
+			col = leading
+		}
+		e.moveCursor(e.cursorLine, col, shift)
 	case platform.KeyEnd:
-		e.cursorCol = len(e.lines[e.cursorLine])
+		e.moveCursor(e.cursorLine, len(line), shift)
 	case platform.KeyPageUp:
 		_, lh, _ := e.metrics()
 		step := max(1, int(e.FrameRect().Height/lh)-2)
-		e.cursorLine = max(0, e.cursorLine-step)
-		e.cursorCol = min(e.cursorCol, len(e.lines[e.cursorLine]))
+		e.moveCursor(max(0, e.cursorLine-step), e.cursorCol, shift)
 	case platform.KeyPageDown:
 		_, lh, _ := e.metrics()
 		step := max(1, int(e.FrameRect().Height/lh)-2)
-		e.cursorLine = min(len(e.lines)-1, e.cursorLine+step)
-		e.cursorCol = min(e.cursorCol, len(e.lines[e.cursorLine]))
+		e.moveCursor(min(len(e.lines)-1, e.cursorLine+step), e.cursorCol, shift)
 	case platform.KeyBackspace:
 		e.backspace()
 	case platform.KeyDelete:
 		if !e.ReadOnly {
+			if e.selActive {
+				e.deleteSelection()
+				break
+			}
+			e.pushUndo("delete")
 			if e.cursorCol < len(e.lines[e.cursorLine]) {
 				l := e.lines[e.cursorLine]
 				e.lines[e.cursorLine] = l[:e.cursorCol] + l[e.cursorCol+1:]
@@ -680,10 +775,15 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 	case platform.KeyReturn, platform.KeyNumPadEnter:
 		e.newline()
 	case platform.KeyTab:
-		e.insert("    ")
-	case platform.KeyS:
-		if mod.ControlDown() && e.OnSave != nil {
-			e.OnSave(e.Text())
+		if e.selActive || shift {
+			e.indentSelection(shift)
+		} else {
+			n := e.indentWidth() - e.cursorCol%e.indentWidth()
+			e.insert(strings.Repeat(" ", n))
+		}
+	case platform.KeyEscape:
+		if e.findActive || e.findGoto {
+			e.CloseFind()
 			return true
 		}
 		return false
@@ -696,16 +796,7 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 	return true
 }
 
-func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
-	if !e.Enabled() || button != 0 {
-		return false
-	}
-	r := e.FrameRect()
-	if e.host != nil && e.host.HandleMouseDown(r.Width, r.Height, x, y, button) {
-		e.MarkForRedraw()
-		return true
-	}
-	e.SetFocused(true)
+func (e *CodeEditor) lineColAt(x, y float32) (int, int) {
 	f, lh, gutter := e.metrics()
 	_, sy := float32(0), float32(0)
 	if e.host != nil {
@@ -720,7 +811,6 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 	}
 	col := 0
 	if x > gutter+8 {
-		// Walk until the pointer falls inside the next rune.
 		target := x - gutter - 8
 		for col < len(e.lines[line]) {
 			w := f.SimpleWidth(e.lines[line][:col+1])
@@ -730,13 +820,32 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 			col++
 		}
 	}
+	return line, col
+}
+
+func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
+	if !e.Enabled() || button != 0 {
+		return false
+	}
+	r := e.FrameRect()
+	if e.host != nil && e.host.HandleMouseDown(r.Width, r.Height, x, y, button) {
+		e.MarkForRedraw()
+		return true
+	}
+	e.SetFocused(true)
+	line, col := e.lineColAt(x, y)
 	e.cursorLine, e.cursorCol = line, col
+	e.setSelection(line, col, false)
+	e.dragging = true
+	e.lastEditKind = ""
+	e.ensureCursorVisible()
 	e.MarkForRedraw()
 	e.emitCursor()
 	return true
 }
 
 func (e *CodeEditor) OnMouseUp(x, y float32, button int) bool {
+	e.dragging = false
 	if e.host != nil {
 		e.host.HandleMouseUp(x, y, button)
 		e.MarkForRedraw()
@@ -745,6 +854,16 @@ func (e *CodeEditor) OnMouseUp(x, y float32, button int) bool {
 }
 
 func (e *CodeEditor) OnMouseMove(x, y float32) {
+	if e.dragging {
+		line, col := e.lineColAt(x, y)
+		if line != e.cursorLine || col != e.cursorCol {
+			e.cursorLine, e.cursorCol = line, col
+			e.selActive = e.cursorLine != e.selAnchorLine || e.cursorCol != e.selAnchorCol
+			e.ensureCursorVisible()
+			e.MarkForRedraw()
+			e.emitCursor()
+		}
+	}
 	if e.host != nil {
 		e.host.UpdateHover(x, y)
 		e.host.HandleMouseMove(x, y)
