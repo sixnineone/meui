@@ -446,8 +446,9 @@ func (v *MarkdownView) OnMouseWheel(x, y, dx, dy float32) bool {
 	if v == nil || !v.Enabled() || dy == 0 {
 		return false
 	}
-	xoff, yoff := v.host.Offsets()
-	v.host.SetOffsets(xoff, yoff-dy*36)
+	if !v.host.HandleWheel(dx, dy) {
+		return false
+	}
 	v.MarkForRedraw()
 	return true
 }

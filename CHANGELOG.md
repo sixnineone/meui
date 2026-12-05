@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.65] — 2026-12-05
+
+### Fixed
+- MarkdownView wheel scrolling goes through `ScrollbarHost.HandleWheel`, so
+  its step and direction match every other scrollable widget.
+
 ## [0.5.64] — 2026-12-05
 
 ### Fixed
