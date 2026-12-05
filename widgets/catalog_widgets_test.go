@@ -248,3 +248,53 @@ func TestCommandPaletteHiddenWhenClosed(t *testing.T) {
 		t.Fatal("closed palette stayed visible")
 	}
 }
+
+func TestCatalogMultiSelectExpandsAndCycles(t *testing.T) {
+	ms := NewMultiSelectComboBox("Alpha", "Beta")
+	ms.SetFrameRect(graphics.NewRect(0, 0, 240, 34))
+	ms.OnMouseDown(20, 10, 0)
+	if !ms.Open || ms.FrameRect().Height <= 34 {
+		t.Fatalf("multiselect did not expand: open=%v h=%.0f", ms.Open, ms.FrameRect().Height)
+	}
+	ms.OnMouseDown(20, 38+12, 0)
+	if vals := ms.SelectedValues(); len(vals) != 1 || vals[0] != "Alpha" {
+		t.Fatalf("multiselect option=%v", vals)
+	}
+	ms.OnKeyDown(platform.KeyEscape, 0)
+	if ms.FrameRect().Height != 34 {
+		t.Fatalf("multiselect did not collapse: %.0f", ms.FrameRect().Height)
+	}
+}
+
+func TestCatalogPointerDragsAndClicks(t *testing.T) {
+	rs := NewRangeSlider()
+	rs.SetRange(0, 100, 20, 80)
+	rs.SetFrameRect(graphics.NewRect(0, 0, 300, 40))
+	rs.OnMouseDown(rs.thumbX(rs.High, rs.FrameRect()), 20, 0)
+	rs.OnMouseMove(rs.thumbX(90, rs.FrameRect()), 20)
+	rs.OnMouseUp(0, 0, 0)
+	if rs.High < 85 || rs.High > 95 {
+		t.Fatalf("range high=%.1f", rs.High)
+	}
+	p := NewPagination()
+	p.SetPages(10)
+	p.SetFrameRect(graphics.NewRect(0, 0, 320, 32))
+	items := p.pageList()
+	cell := float32(34)
+	startX := p.FrameRect().X + (p.FrameRect().Width-float32(len(items))*cell)/2
+	last := len(items) - 1
+	p.OnMouseDown(startX+float32(last)*cell+12, 16, 0)
+	if p.Page != 2 {
+		t.Fatalf("pagination page=%d", p.Page)
+	}
+	cp := NewCommandPalette()
+	cp.SetFrameRect(graphics.NewRect(0, 0, 800, 600))
+	ran := ""
+	cp.SetItems([]CommandPaletteItem{{Title: "One", Run: func() { ran = "one" }}})
+	cp.Open()
+	pr := cp.panelRect()
+	cp.OnMouseDown(pr.X+20, pr.Y+60, 0)
+	if ran != "one" {
+		t.Fatalf("palette click run=%q", ran)
+	}
+}

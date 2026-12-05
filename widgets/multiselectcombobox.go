@@ -111,8 +111,10 @@ func (m *MultiSelectComboBox) OnMouseDown(x, y float32, button int) bool {
 	}
 	r := localFrame(m)
 	if !m.Open {
+		fr := m.FrameRect()
 		m.Open = true
 		m.SetFocused(true)
+		m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, m.PreferredHeight()))
 		m.MarkForRedraw()
 		return true
 	}
@@ -127,7 +129,9 @@ func (m *MultiSelectComboBox) OnMouseDown(x, y float32, button int) bool {
 			return true
 		}
 	}
+	fr := m.FrameRect()
 	m.Open = false
+	m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, 34))
 	m.MarkForRedraw()
 	return true
 }
@@ -149,11 +153,19 @@ func (m *MultiSelectComboBox) OnMouseMove(x, y float32) {
 func (m *MultiSelectComboBox) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) bool {
 	switch key {
 	case platform.KeySpace, platform.KeyReturn, platform.KeyDown:
+		fr := m.FrameRect()
 		m.Open = !m.Open
+		if m.Open {
+			m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, m.PreferredHeight()))
+		} else {
+			m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, 34))
+		}
 		m.MarkForRedraw()
 		return true
 	case platform.KeyEscape:
+		fr := m.FrameRect()
 		m.Open = false
+		m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, 34))
 		m.MarkForRedraw()
 		return true
 	}

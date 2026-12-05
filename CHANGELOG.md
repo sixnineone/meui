@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.81] — 2026-12-05
+
+### Fixed
+- MultiSelectComboBox expands its frame while its menu is open and restores it
+  on close, so options are painted and hit-tested. Escape/outside clicks no
+  longer move the field to the origin.
+- Added pointer-regression coverage for RangeSlider drag, Pagination clicks and
+  CommandPalette item clicks.
+
 ## [0.5.80] — 2026-12-05
 
 ### Fixed
