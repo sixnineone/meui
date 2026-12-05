@@ -483,25 +483,6 @@ func TestCompositionCanBeCancelled(t *testing.T) {
 	}
 }
 
-// The code editor shows the preedit inline and commits the same way.
-func TestCompositionInTheCodeEditor(t *testing.T) {
-	e := newTestEditor("ab")
-	e.Focused = true
-	e.CursorLine, e.CursorCol = 0, 2
-	e.OnComposition("にほ", 0, 0)
-	if e.Lines[0] != "abにほ" {
-		t.Fatalf("the preedit produced %q", e.Lines[0])
-	}
-	e.OnComposition("に", 0, 0)
-	if e.Lines[0] != "abに" {
-		t.Errorf("the next composition appended instead of replacing: %q", e.Lines[0])
-	}
-	e.OnCharacter('日')
-	if e.Lines[0] != "ab日" {
-		t.Errorf("the commit produced %q, want %q", e.Lines[0], "ab日")
-	}
-}
-
 // ── drag and drop ───────────────────────────────────────────────────────
 
 // Dragging a selection into another field moves the text. The drag only STARTS when the press landed

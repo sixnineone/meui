@@ -60,28 +60,6 @@ func TestTextAreaCursorIsIBeamOverTheTextOnly(t *testing.T) {
 	}
 }
 
-func TestCodeEditorCursorIsIBeamOverTheTextOnly(t *testing.T) {
-	ce := NewCodeEditor()
-	ce.SetFrameRect(graphics.NewRect(0, 0, 400, 200))
-	ce.SetText("func main() {\n\tprintln(\"hi\")\n}\n")
-	ce.recalcGutterWidth()
-
-	// The text area is sized at paint time (theme font metrics).
-	ce.Paint(graphics.NewCanvas(graphics.NewTestDevice(400, 200)), graphics.NewRect(0, 0, 400, 200))
-	if ce.gutterWidth <= 0 || ce.textAreaWidth <= 0 {
-		t.Fatalf("editor geometry not initialised (gutter %v, text %v)", ce.gutterWidth, ce.textAreaWidth)
-	}
-	if got := cursorName(ce.CursorAt(ce.gutterWidth+30, 60)); got != "text" {
-		t.Errorf("over the text: %q, want text", got)
-	}
-	if got := cursorName(ce.CursorAt(ce.gutterWidth/2, 60)); got != "" {
-		t.Errorf("over the gutter: %q, want the default (breakpoint/bookmark lanes)", got)
-	}
-	if got := cursorName(ce.CursorAt(ce.gutterWidth+ce.textAreaWidth+10, 60)); got != "" {
-		t.Errorf("past the text area: %q, want the default", got)
-	}
-}
-
 func TestSplitViewCursorIsResizeOnTheHandle(t *testing.T) {
 	sv := NewSplitView()
 	left, right := meui.NewPanel(), meui.NewPanel()
@@ -258,4 +236,8 @@ func TestStackPanelCursorIsResizeOnTheSplitter(t *testing.T) {
 	if got := cursorName(horiz.CursorAt(50, 100)); got != "" {
 		t.Errorf("over an item: %q, want the default", got)
 	}
+}
+
+func paintOnce(w *MarkdownView) {
+	w.Paint(graphics.NewCanvas(graphics.NewTestDevice(500, 300)), graphics.NewRect(0, 0, 500, 300))
 }

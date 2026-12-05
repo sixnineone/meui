@@ -5,6 +5,19 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.62] — 2026-12-05
+
+### Changed
+- CodeEditor and Markdown were rebuilt from scratch as lean, timer-free
+  widgets. The old folding/minimap/completion/embedded-block implementations
+  and their tests were removed.
+- The new editor stores lines, paints only the visible viewport, and tokenizes
+  only the lines it draws. The new markdown surface renders block-level
+  headings, prose, lists, quotes, fences, rules and simple tables without a
+  parse tree or selection engine.
+- MarkdownEditor keeps the public Source/Preview/mode/split-ratio contract and
+  uses CodeEditor + MarkdownView + SplitView.
+
 ## [0.5.61] — 2026-12-05
 
 ### Fixed
