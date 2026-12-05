@@ -82,24 +82,33 @@ func (s *ScrollBar) SetValue(value float32) *ScrollBar {
 		// scrollable range (content extent - viewport extent).
 		max = s.Max - s.VisibleAmount
 	}
+	if value < s.Min {
+		value = s.Min
+	}
+	if value > max {
+		value = max
+	}
+	if value == s.Value {
+		return s
+	}
 	s.Value = value
-	if s.Value < s.Min {
-		s.Value = s.Min
-	}
-	if s.Value > max {
-		s.Value = max
-	}
 	s.MarkForRedraw()
 	return s
 }
 
 func (s *ScrollBar) SetMin(min float32) *ScrollBar {
+	if s.Min == min {
+		return s
+	}
 	s.Min = min
 	s.MarkForRedraw()
 	return s
 }
 
 func (s *ScrollBar) SetMax(max float32) *ScrollBar {
+	if s.Max == max {
+		return s
+	}
 	s.Max = max
 	s.MarkForRedraw()
 	return s

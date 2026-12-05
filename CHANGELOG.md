@@ -5,6 +5,14 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.63] — 2026-12-05
+
+### Fixed
+- ScrollBar no longer marks the window dirty when `SetValue`/`SetMin`/`SetMax`
+  receives an unchanged value. ScrollbarHost calls those on every layout
+  pass, so a stable bar used to request a repaint continuously and pinned a
+  CPU core even in the idle editor/markdown demo.
+
 ## [0.5.62] — 2026-12-05
 
 ### Changed

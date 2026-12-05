@@ -78,3 +78,13 @@ func TestLeanEditorsStayIdleWithoutInput(t *testing.T) {
 		t.Fatal("lean editors requested a frame while idle")
 	}
 }
+
+func BenchmarkLeanCodeEditorTyping(b *testing.B) {
+	e := NewCodeEditor()
+	e.SetFocused(true)
+	e.SetText("")
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		e.OnChar('x')
+	}
+}

@@ -3,6 +3,7 @@ package widgets
 import (
 	"testing"
 
+	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
 )
@@ -36,5 +37,22 @@ func TestLeanCodeEditorPaintsViewport(t *testing.T) {
 	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 400, 200))
 	if got := dev.Pixels(); got[0] == 0 {
 		t.Fatal("editor painted nothing")
+	}
+}
+
+func TestScrollbarUnchangedValueDoesNotDirtyWindow(t *testing.T) {
+	w := meui.NewWindow()
+	sb := NewScrollBar()
+	sb.SetMin(0)
+	sb.SetMax(100)
+	sb.SetValue(25)
+	w.AddChild(sb)
+	w.MarkPainted()
+	if w.NeedsPaint() {
+		t.Fatal("window is dirty after MarkPainted")
+	}
+	sb.SetValue(25)
+	if w.NeedsPaint() {
+		t.Fatal("setting the same scrollbar value requested a repaint")
 	}
 }

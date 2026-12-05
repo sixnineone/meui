@@ -6,7 +6,7 @@ Current stack:
 
 | Module | Version | Role |
 |---|---|---|
-| `meui` | v0.5.62 | widgets, QML, theme, platform seam, neutral `graphics` |
+| `meui` | v0.5.63 | widgets, QML, theme, platform seam, neutral `graphics` |
 | `meui-sdl` | v0.1.6 | SDL3 window/input/IME/lifecycle/clipboard; no drawing |
 | `meui-render` | v0.2.7 | renderer-neutral `graphics.Device` adapter/factory |
 | `meui-render-gl` | v0.3.15 | OpenGL/GLES canvas, atlas, SDF and generated GLSL |
