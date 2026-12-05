@@ -50,7 +50,8 @@ func (v *ValidationSummary) OnMouseDown(x, y float32, button int) bool {
 	if !v.Enabled() || button != 0 {
 		return false
 	}
-	i := int((y - v.FrameRect().Y - 26) / 20)
+	lf := localFrame(v)
+	i := int((y - lf.Y - 26) / 20)
 	if i >= 0 && i < len(v.Errors) {
 		if v.OnSelect != nil {
 			v.OnSelect(i)

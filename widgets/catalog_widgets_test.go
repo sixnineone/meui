@@ -298,3 +298,35 @@ func TestCatalogPointerDragsAndClicks(t *testing.T) {
 		t.Fatalf("palette click run=%q", ran)
 	}
 }
+
+func TestCatalogOffsetParentHitCoordinates(t *testing.T) {
+	vs := NewValidationSummary()
+	vs.SetErrors("one", "two")
+	vs.SetFrameRect(graphics.NewRect(100, 80, 300, 80))
+	picked := -1
+	vs.OnSelect = func(i int) { picked = i }
+	vs.OnMouseDown(20, 30, 0)
+	if picked != 0 {
+		t.Fatalf("offset validation picked=%d", picked)
+	}
+}
+
+func TestCatalogOffsetMenusAndCards(t *testing.T) {
+	ms := NewMultiSelectComboBox("A", "B")
+	ms.SetFrameRect(graphics.NewRect(200, 100, 240, 34))
+	ms.OnMouseDown(20, 10, 0)
+	if ms.FrameRect().X != 200 || ms.FrameRect().Y != 100 {
+		t.Fatalf("multiselect moved on open: %+v", ms.FrameRect())
+	}
+	ms.OnMouseDown(20, 50, 0)
+	if len(ms.SelectedValues()) != 1 {
+		t.Fatalf("offset multiselect selection=%v", ms.SelectedValues())
+	}
+	nc := NewNotificationCenter()
+	nc.SetFrameRect(graphics.NewRect(100, 80, 500, 300))
+	nc.Push("T", "B", "info")
+	nc.OnMouseDown(500-12, 18, 0)
+	if len(nc.Notifications) != 0 {
+		t.Fatal("offset notification did not dismiss")
+	}
+}

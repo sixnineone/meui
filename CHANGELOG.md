@@ -5,6 +5,14 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.82] — 2026-12-06
+
+### Fixed
+- CommandPalette requests window focus when opened, so its keyboard input
+  works without every host wiring focus manually.
+- ValidationSummary and the date-range picker use local event coordinates.
+- DateRangePicker enters end-date selection when an open range is supplied.
+
 ## [0.5.81] — 2026-12-05
 
 ### Fixed

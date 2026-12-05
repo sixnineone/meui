@@ -33,6 +33,7 @@ func NewDateRangePicker() *DateRangePicker {
 func (d *DateRangePicker) SetRange(start, end time.Time) *DateRangePicker {
 	d.Start, d.End = start, end
 	d.HasStart, d.HasEnd = !start.IsZero(), !end.IsZero()
+	d.selecting = d.HasStart && !d.HasEnd
 	if d.HasStart {
 		d.year, d.month = start.Year(), start.Month()
 	}

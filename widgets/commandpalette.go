@@ -45,6 +45,17 @@ func (c *CommandPalette) SetItems(items []CommandPaletteItem) *CommandPalette {
 func (c *CommandPalette) Open() *CommandPalette {
 	c.open = true
 	c.SetVisible(true)
+	for p := c.Parent(); p != nil; {
+		if f, ok := p.(interface{ SetFocusedChild(meui.Widget) }); ok {
+			f.SetFocusedChild(c)
+			break
+		}
+		pp, ok := p.(interface{ Parent() meui.Widget })
+		if !ok {
+			break
+		}
+		p = pp.Parent()
+	}
 	c.query = ""
 	c.selected = 0
 	c.refilter()
