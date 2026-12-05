@@ -25,6 +25,24 @@ func (e *CodeEditor) selectionOnLine(i, length int) (int, int, bool) {
 	return a, b, true
 }
 
+func (e *CodeEditor) paintIndentGuides(canvas *graphics.Canvas, line string, y, textX, lh float32, f graphics.Font, ed *EditorTheme) {
+	indent := len(e.leadingWhitespace(line))
+	if indent < e.tabWidth() {
+		return
+	}
+	p := graphics.NewPaint()
+	color := ed.IndentGuide
+	if color == 0 {
+		color = ed.GutterBorder
+	}
+	p.SetColor(color)
+	p.SetStrokeWidth(1)
+	for col := e.tabWidth(); col <= indent; col += e.tabWidth() {
+		x := textX + f.SimpleWidth(line[:col])
+		canvas.DrawLine(x, y+2, x, y+lh-2, p)
+	}
+}
+
 func (e *CodeEditor) paintLineDecorations(canvas *graphics.Canvas, rect graphics.Rect, i int, y, textX float32, f graphics.Font, lh float32, ed *EditorTheme) {
 	line := e.lines[i]
 	fill := func(a, b int, color graphics.Color) {
@@ -82,6 +100,30 @@ func (e *CodeEditor) paintLineDecorations(canvas *graphics.Canvas, rect graphics
 	}
 
 	if a, b, ok := e.selectionOnLine(i, len(line)); ok {
+		fill(a, b, ed.SelectionBg)
+	}
+	for _, c := range e.extraCursors {
+		if !c.selActive {
+			continue
+		}
+		start, end := c.anchorLine, c.line
+		if start > end || (start == end && c.anchorCol > c.col) {
+			start, end = end, start
+			c.anchorCol, c.col = c.col, c.anchorCol
+		}
+		if i < start || i > end {
+			continue
+		}
+		a, b := 0, len(line)
+		if i == start {
+			a = min(c.anchorCol, len(line))
+		}
+		if i == end {
+			b = min(c.col, len(line))
+		}
+		if b < a {
+			b = a
+		}
 		fill(a, b, ed.SelectionBg)
 	}
 }
@@ -202,6 +244,17 @@ func (e *CodeEditor) paintFindBar(canvas *graphics.Canvas, rect graphics.Rect, f
 	if len(e.findRanges) == 0 && e.findQuery != "" {
 		status = "no matches"
 	}
+	opts := ""
+	if e.findCaseSensitive {
+		opts += " Aa"
+	}
+	if e.findWholeWord {
+		opts += " W"
+	}
+	if e.findRegex {
+		opts += " .*"
+	}
+	status += opts
 	st := graphics.NewText(status, &graphics.TextDecoration{Font: f, OnBackgroundInk: ed.GutterText})
 	st.Draw(canvas, x+width-8-st.Width(), textY)
 	if e.findReplace {

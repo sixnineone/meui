@@ -70,6 +70,7 @@ type CodeEditor struct {
 	selAnchorCol  int
 	selActive     bool
 	dragging      bool
+	extraCursors  []editorCursor
 
 	undoStack    []editorSnapshot
 	redoStack    []editorSnapshot
@@ -86,6 +87,8 @@ type CodeEditor struct {
 	findRanges        []editorRange
 	findIndex         int
 	findCaseSensitive bool
+	findWholeWord     bool
+	findRegex         bool
 
 	bracketA, bracketB int
 
@@ -137,6 +140,7 @@ func (e *CodeEditor) SetText(text string) *CodeEditor {
 	}
 	e.cursorLine, e.cursorCol = 0, 0
 	e.collapseSelection()
+	e.clearExtraCursors()
 	e.resetHistory()
 	e.findRanges = nil
 	e.findIndex = -1
@@ -266,6 +270,7 @@ func (e *CodeEditor) SetCursor(line, col int) {
 	}
 	e.cursorLine, e.cursorCol = line, col
 	e.collapseSelection()
+	e.clearExtraCursors()
 	e.ensureCursorVisible()
 	e.MarkForRedraw()
 	e.emitCursor()
@@ -363,6 +368,7 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 			cp.SetColor(ed.CurrentLine)
 			canvas.DrawRect(graphics.NewRect(rect.X+gutter, y, contentW-gutter, lh), cp)
 		}
+		e.paintIndentGuides(canvas, e.lines[i], y, textX, lh, f, ed)
 		e.paintLineDecorations(canvas, rect, i, y, textX, f, lh, ed)
 		if gutter > 0 {
 			num := fmt.Sprintf("%d", i+1)
@@ -378,12 +384,19 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		e.paintRuns(canvas, e.lines[i], textX, y+(lh-f.LineHeight())/2+f.Baseline(), f, ed)
 	}
 
-	if e.Focused() && e.cursorLine >= start && e.cursorLine < start+visible {
-		x := textX + f.SimpleWidth(e.linePrefix(e.cursorLine, e.cursorCol))
-		y := rect.Y + float32(e.cursorLine)*lh - sy
-		cur := graphics.NewPaint()
-		cur.SetColor(ed.Cursor)
-		canvas.DrawRect(graphics.NewRect(x, y+2, 1.5, lh-4), cur)
+	if e.Focused() {
+		carets := []editorCursor{{line: e.cursorLine, col: e.cursorCol}}
+		carets = append(carets, e.extraCursors...)
+		for _, c := range carets {
+			if c.line < start || c.line >= start+visible {
+				continue
+			}
+			x := textX + f.SimpleWidth(e.linePrefix(c.line, c.col))
+			y := rect.Y + float32(c.line)*lh - sy
+			cur := graphics.NewPaint()
+			cur.SetColor(ed.Cursor)
+			canvas.DrawRect(graphics.NewRect(x, y+2, 1.5, lh-4), cur)
+		}
 	}
 	canvas.Restore()
 	e.paintFindBar(canvas, rect, f, lh, ed)
@@ -406,7 +419,11 @@ type editorRun struct {
 }
 
 func (e *CodeEditor) highlight(line string) []editorRun {
-	st := e.SyntaxTheme
+	return highlightLine(line, e.Language, e.SyntaxTheme)
+}
+
+func highlightLine(line, language string, syntax *SyntaxTheme) []editorRun {
+	st := syntax
 	if st == nil {
 		st = DefaultSyntaxTheme()
 	}
@@ -422,7 +439,7 @@ func (e *CodeEditor) highlight(line string) []editorRun {
 		}
 		out = append(out, editorRun{s, style})
 	}
-	isMarkdown := e.Language == "markdown" || e.Language == "md"
+	isMarkdown := language == "markdown" || language == "md"
 	i := 0
 	for i < len(line) {
 		// Markdown structural markers at the start of a line.
@@ -609,6 +626,14 @@ func (e *CodeEditor) backspace() {
 	if e.ReadOnly {
 		return
 	}
+	if len(e.extraCursors) > 0 {
+		e.multiBackspace()
+		return
+	}
+	if e.backspacePair() {
+		ensureCursor(e)
+		return
+	}
 	if e.selActive {
 		e.deleteSelection()
 		e.ensureCursorVisible()
@@ -638,6 +663,13 @@ func (e *CodeEditor) OnCharacter(r rune) {
 	if e.handleFindChar(r) {
 		return
 	}
+	if len(e.extraCursors) > 0 {
+		e.multiReplace(string(r))
+		return
+	}
+	if e.autoPair(r) {
+		return
+	}
 	e.OnChar(r)
 }
 
@@ -646,6 +678,10 @@ func (e *CodeEditor) OnChar(r rune) bool {
 		return false
 	}
 	if r == '\n' {
+		if len(e.extraCursors) > 0 {
+			e.multiReplace("\n")
+			return true
+		}
 		e.newline()
 		return true
 	}
@@ -673,7 +709,7 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 			e.SelectAll()
 			return true
 		case platform.KeyC:
-			return e.Copy()
+			return e.copyMultiple()
 		case platform.KeyX:
 			return e.Cut()
 		case platform.KeyV:
@@ -699,6 +735,29 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 		case platform.KeyG:
 			e.OpenGoto()
 			return true
+		case platform.KeySlash:
+			e.ToggleComment()
+			return true
+		case platform.KeyD:
+			if shift {
+				e.DuplicateLines()
+				return true
+			}
+			e.AddNextOccurrence()
+			return true
+		case platform.KeyDown:
+			if mod.AltDown() {
+				e.AddCursorBelow()
+				return true
+			}
+		case platform.KeyK:
+			if shift {
+				e.DeleteLines()
+				return true
+			}
+		case platform.KeyReturn, platform.KeyNumPadEnter:
+			e.InsertLineBelow()
+			return true
 		case platform.KeyHome:
 			e.moveCursor(0, 0, shift)
 			return true
@@ -716,6 +775,29 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 		}
 	}
 
+	if mod.AltDown() || mod.OptionDown() {
+		if key == platform.KeyUp {
+			e.MoveLines(true)
+			return true
+		}
+		if key == platform.KeyDown {
+			e.MoveLines(false)
+			return true
+		}
+		if e.findActive {
+			switch key {
+			case platform.KeyC:
+				e.toggleFindOption("case")
+				return true
+			case platform.KeyW:
+				e.toggleFindOption("word")
+				return true
+			case platform.KeyR:
+				e.toggleFindOption("regex")
+				return true
+			}
+		}
+	}
 	line := e.lines[e.cursorLine]
 	switch key {
 	case platform.KeyUp:
@@ -786,6 +868,11 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 			e.CloseFind()
 			return true
 		}
+		if len(e.extraCursors) > 0 {
+			e.clearExtraCursors()
+			e.MarkForRedraw()
+			return true
+		}
 		return false
 	default:
 		return false
@@ -833,6 +920,7 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 		return true
 	}
 	e.SetFocused(true)
+	e.clearExtraCursors()
 	line, col := e.lineColAt(x, y)
 	e.cursorLine, e.cursorCol = line, col
 	e.setSelection(line, col, false)

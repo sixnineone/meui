@@ -1,6 +1,7 @@
 package widgets
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -150,6 +151,26 @@ func (e *CodeEditor) ReplaceAll(query, replacement string) int {
 	}
 	e.pushUndo("replace-all")
 	count := 0
+	if e.findRegex {
+		flags := ""
+		if !e.findCaseSensitive {
+			flags = "(?i)"
+		}
+		re, err := regexp.Compile(flags + query)
+		if err != nil {
+			return 0
+		}
+		for i, line := range e.lines {
+			e.lines[i] = re.ReplaceAllString(line, replacement)
+			count += len(re.FindAllString(line, -1))
+		}
+		if count > 0 {
+			e.refreshFind()
+			e.emitText()
+			e.MarkForRedraw()
+		}
+		return count
+	}
 	needle := query
 	if !e.findCaseSensitive {
 		needle = strings.ToLower(needle)
@@ -195,6 +216,10 @@ func (e *CodeEditor) refreshFind() {
 	if e.findQuery == "" {
 		return
 	}
+	if e.findRegex {
+		e.findRanges = regexFindRanges(e.lines, e.findQuery, e.findCaseSensitive)
+		return
+	}
 	needle := e.findQuery
 	if !e.findCaseSensitive {
 		needle = strings.ToLower(needle)
@@ -211,11 +236,14 @@ func (e *CodeEditor) refreshFind() {
 				break
 			}
 			at += from
-			e.findRanges = append(e.findRanges, editorRange{
-				startLine: li, startCol: at,
-				endLine: li, endCol: at + len(e.findQuery),
-			})
-			from = at + max(1, len(needle))
+			end := at + len(e.findQuery)
+			if !e.findWholeWord || isWordBoundary(line, at, end) {
+				e.findRanges = append(e.findRanges, editorRange{
+					startLine: li, startCol: at,
+					endLine: li, endCol: end,
+				})
+			}
+			from = end
 		}
 	}
 }

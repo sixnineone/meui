@@ -13,11 +13,18 @@ type editorSnapshot struct {
 	line, col             int
 	anchorLine, anchorCol int
 	selActive             bool
+	extra                 []editorCursor
 }
 
 type editorRange struct {
 	startLine, startCol int
 	endLine, endCol     int
+}
+
+type editorCursor struct {
+	line, col             int
+	anchorLine, anchorCol int
+	selActive             bool
 }
 
 func (e *CodeEditor) snapshot() editorSnapshot {
@@ -26,6 +33,7 @@ func (e *CodeEditor) snapshot() editorSnapshot {
 	return editorSnapshot{
 		lines: lines, line: e.cursorLine, col: e.cursorCol,
 		anchorLine: e.selAnchorLine, anchorCol: e.selAnchorCol, selActive: e.selActive,
+		extra: append([]editorCursor(nil), e.extraCursors...),
 	}
 }
 
@@ -34,6 +42,7 @@ func (e *CodeEditor) restore(s editorSnapshot) {
 	copy(e.lines, s.lines)
 	e.cursorLine, e.cursorCol = s.line, s.col
 	e.selAnchorLine, e.selAnchorCol, e.selActive = s.anchorLine, s.anchorCol, s.selActive
+	e.extraCursors = append(e.extraCursors[:0], s.extra...)
 	e.MarkForRedraw()
 	e.emitText()
 	e.emitCursor()
@@ -91,6 +100,15 @@ func (e *CodeEditor) setSelection(anchorLine, anchorCol int, active bool) {
 func (e *CodeEditor) collapseSelection() {
 	e.selAnchorLine, e.selAnchorCol = e.cursorLine, e.cursorCol
 	e.selActive = false
+}
+
+func (e *CodeEditor) clearExtraCursors() { e.extraCursors = e.extraCursors[:0] }
+
+func (e *CodeEditor) allCursors() []editorCursor {
+	out := make([]editorCursor, 0, len(e.extraCursors)+1)
+	out = append(out, editorCursor{line: e.cursorLine, col: e.cursorCol, anchorLine: e.selAnchorLine, anchorCol: e.selAnchorCol, selActive: e.selActive})
+	out = append(out, e.extraCursors...)
+	return out
 }
 
 func (e *CodeEditor) selectionRange() (sl, sc, el, ec int, ok bool) {
@@ -232,6 +250,7 @@ func (e *CodeEditor) moveCursor(line, col int, extend bool) {
 	}
 	if !extend {
 		e.collapseSelection()
+		e.clearExtraCursors()
 		e.lastEditKind = ""
 	}
 	if line < 0 {

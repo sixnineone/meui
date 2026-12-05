@@ -5,6 +5,8 @@ package widgets
 // syncing timers, parse trees or embedded widgets are involved.
 
 import (
+	"strings"
+
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
@@ -265,3 +267,34 @@ func (m *MarkdownEditor) OnMouseWheel(x, y, dx, dy float32) bool {
 }
 
 var _ meui.Widget = (*MarkdownEditor)(nil)
+
+// WordCount and formatting helpers let a host toolbar drive the source pane
+// without reaching into its internals.
+
+func (m *MarkdownEditor) WordCount() int {
+	if m == nil || m.preview == nil {
+		return 0
+	}
+	return m.preview.WordCount()
+}
+
+func (m *MarkdownEditor) Bold() bool     { return m.source.WrapSelection("**", "**") }
+func (m *MarkdownEditor) Italic() bool   { return m.source.WrapSelection("*", "*") }
+func (m *MarkdownEditor) CodeSpan() bool { return m.source.WrapSelection("`", "`") }
+func (m *MarkdownEditor) Link(url string) bool {
+	if url == "" {
+		url = "https://example.com"
+	}
+	return m.source.WrapSelection("[", "]("+url+")")
+}
+func (m *MarkdownEditor) Heading(level int) bool {
+	if level < 1 {
+		level = 1
+	}
+	if level > 6 {
+		level = 6
+	}
+	return m.source.ToggleLinePrefix(strings.Repeat("#", level) + " ")
+}
+func (m *MarkdownEditor) BulletList() bool { return m.source.ToggleLinePrefix("- ") }
+func (m *MarkdownEditor) TaskList() bool   { return m.source.ToggleLinePrefix("- [ ] ") }

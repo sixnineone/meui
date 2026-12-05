@@ -63,3 +63,79 @@ func TestMarkdownPreviewSelectionCopies(t *testing.T) {
 		t.Fatalf("clipboard = %q", got)
 	}
 }
+
+func TestMarkdownFrontMatterFootnotesTOCAndOutline(t *testing.T) {
+	v := NewMarkdownView()
+	v.SetText("---\ntitle: demo\n---\n# Intro\n\nText with note[^1].\n\n[TOC]\n\n## Section\n\n[^1]: The footnote body.\n")
+	v.SetFrameRect(graphics.NewRect(0, 0, 600, 500))
+	dev := graphics.NewSoftDevice(600, 500)
+	v.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 600, 500))
+	if strings.Contains(v.Text(), "title: demo") && strings.Contains(strings.Join(v.plainLines(), "\n"), "title: demo") {
+		t.Fatal("front matter leaked into the layout")
+	}
+	lines := strings.Join(v.plainLines(), "\n")
+	if !strings.Contains(lines, "The footnote body.") || !strings.Contains(lines, "Contents") {
+		t.Fatalf("footnotes/TOC missing: %q", lines)
+	}
+	headings := v.Headings()
+	if len(headings) < 2 || headings[0].Text != "Intro" {
+		t.Fatalf("outline = %+v", headings)
+	}
+	if v.WordCount() == 0 {
+		t.Fatal("word count is zero")
+	}
+}
+
+func TestMarkdownImageLineRendersPlaceholderWhenMissing(t *testing.T) {
+	v := NewMarkdownView()
+	v.SetText("![alt text](missing-image.png)\n")
+	v.SetFrameRect(graphics.NewRect(0, 0, 500, 200))
+	dev := graphics.NewSoftDevice(500, 200)
+	v.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 500, 200))
+	if len(v.lines) == 0 {
+		t.Fatal("image line produced no layout")
+	}
+}
+
+func TestMarkdownEditorFormattingToolbar(t *testing.T) {
+	m := NewMarkdownEditor()
+	m.SetText("word")
+	m.Source().SelectAll()
+	if !m.Bold() {
+		t.Fatal("bold failed")
+	}
+	if m.Text() != "**word**" {
+		t.Fatalf("bold text = %q", m.Text())
+	}
+	if m.Preview().Text() != "**word**" {
+		t.Fatalf("preview not synced: %q", m.Preview().Text())
+	}
+	if m.WordCount() != 1 {
+		t.Fatalf("word count = %d", m.WordCount())
+	}
+	m.Source().SetCursor(0, 0)
+	if !m.Heading(2) || !strings.HasPrefix(m.Text(), "## ") {
+		t.Fatalf("heading = %q", m.Text())
+	}
+}
+
+func TestMarkdownPreviewFind(t *testing.T) {
+	v := NewMarkdownView()
+	v.SetText("one\ntwo\nthree two")
+	v.SetFrameRect(graphics.NewRect(0, 0, 500, 200))
+	dev := graphics.NewSoftDevice(500, 200)
+	v.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 500, 200))
+	v.OpenFind()
+	v.OnCharacter('t')
+	v.SetFindQuery("two")
+	if got := v.PreviewFindMatchCount(); got != 2 {
+		t.Fatalf("preview matches = %d", got)
+	}
+	if !v.FindNext() {
+		t.Fatal("preview find next failed")
+	}
+	v.OnKeyDown(platform.KeyEscape, 0)
+	if v.findActive {
+		t.Fatal("preview find did not close")
+	}
+}

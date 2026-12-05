@@ -6,6 +6,8 @@ package widgets
 // fenced code, task lists and tables, and keeps link hit rects for clicks.
 
 import (
+	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/sixnineone/meui"
@@ -50,6 +52,15 @@ type mdTableCell struct {
 	text   string
 	x, w   float32
 	header bool
+	align  byte // 'l', 'c', 'r'
+	spans  []mdTextSpan
+}
+
+type MarkdownHeading struct {
+	Level int
+	Text  string
+	Line  int
+	Y     float32
 }
 
 type mdPaintLine struct {
@@ -71,6 +82,11 @@ type mdPaintLine struct {
 	table      bool
 	tableWidth float32
 	cells      []mdTableCell
+
+	img      *graphics.Image
+	imgW     float32
+	imgH     float32
+	footnote int
 }
 
 type MarkdownView struct {
@@ -91,6 +107,32 @@ type MarkdownView struct {
 	selCursorLine, selCursorCol int
 	selActive                   bool
 	dragging                    bool
+
+	baseDir     string
+	images      map[string]*graphics.Image
+	footnotes   map[string]string
+	footnoteIDs map[string]int
+	footnoteY   map[int]float32
+	outline     []MarkdownHeading
+	wordCount   int
+
+	findActive  bool
+	findQuery   string
+	findMatches []int
+	findIndex   int
+}
+
+// Headings returns the document outline discovered during layout.
+func (v *MarkdownView) Headings() []MarkdownHeading {
+	return append([]MarkdownHeading(nil), v.outline...)
+}
+
+// WordCount returns the number of whitespace-separated source words.
+func (v *MarkdownView) WordCount() int {
+	if v.wordCount == 0 && v.text != "" {
+		return len(strings.Fields(v.text))
+	}
+	return v.wordCount
 }
 
 func NewMarkdownView() *MarkdownView {
@@ -107,6 +149,7 @@ func NewMarkdownView() *MarkdownView {
 
 func (v *MarkdownView) SetText(text string) *MarkdownView {
 	v.text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
+	v.wordCount = len(strings.Fields(v.text))
 	v.selActive = false
 	v.dirty = true
 	v.MarkForRedraw()
@@ -117,6 +160,7 @@ func (v *MarkdownView) Text() string { return v.text }
 
 func (v *MarkdownView) Append(chunk string) *MarkdownView {
 	v.text += strings.ReplaceAll(strings.ReplaceAll(chunk, "\r\n", "\n"), "\r", "\n")
+	v.wordCount = len(strings.Fields(v.text))
 	v.dirty = true
 	v.MarkForRedraw()
 	return v
@@ -146,6 +190,7 @@ func (v *MarkdownView) SetDarkPalette() *MarkdownView {
 }
 
 func (v *MarkdownView) SetFilePath(path string) {
+	v.baseDir = filepath.Dir(path)
 	if data, err := readTextResource(path); err == nil {
 		v.SetText(string(data))
 	}
@@ -393,6 +438,7 @@ func (v *MarkdownView) rebuild(width float32) {
 
 	// layout wraps styled words and returns the next line's spans.
 	layout := func(text string, indent, h float32, ink graphics.Color, base graphics.Font) {
+		text = v.expandFootnoteRefs(text)
 		spans := v.inlineSpans(text, base, ink, mt)
 		if len(spans) == 0 {
 			return
@@ -447,10 +493,49 @@ func (v *MarkdownView) rebuild(width float32) {
 		flush()
 	}
 
+	v.wordCount = len(strings.Fields(v.text))
+	if v.images == nil {
+		v.images = map[string]*graphics.Image{}
+	}
+	v.footnotes = map[string]string{}
+	v.footnoteIDs = map[string]int{}
+	v.footnoteY = map[int]float32{}
+	v.outline = nil
+	rawLines := strings.Split(v.text, "\n")
+	startLine := 0
+	if len(rawLines) > 0 && strings.TrimSpace(rawLines[0]) == "---" {
+		for j := 1; j < len(rawLines); j++ {
+			if strings.TrimSpace(rawLines[j]) == "---" {
+				startLine = j + 1
+				break
+			}
+		}
+	}
+	var toc []MarkdownHeading
+	inFence := false
+	for i := startLine; i < len(rawLines); i++ {
+		t := strings.TrimSpace(rawLines[i])
+		if strings.HasPrefix(t, "```") {
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			continue
+		}
+		if n := headingLevel(t); n > 0 {
+			toc = append(toc, MarkdownHeading{Level: n, Text: headingText(t)})
+		}
+		if id, text, ok := parseFootnoteDef(t); ok {
+			v.footnotes[id] = text
+			if _, seen := v.footnoteIDs[id]; !seen {
+				v.footnoteIDs[id] = len(v.footnoteIDs) + 1
+			}
+		}
+	}
 	code := false
 	codeLang := ""
-	rawLines := strings.Split(v.text, "\n")
-	for i := 0; i < len(rawLines); i++ {
+	tocDone := false
+	for i := startLine; i < len(rawLines); i++ {
 		raw := expandEditorTabs(rawLines[i], 4)
 		trim := strings.TrimSpace(raw)
 		if strings.HasPrefix(trim, "```") {
@@ -469,7 +554,7 @@ func (v *MarkdownView) rebuild(width float32) {
 			continue
 		}
 		if code {
-			spans := []mdTextSpan{{text: raw, font: mono, ink: mt.CodeTextInk, w: mono.SimpleWidth(raw), x: 16}}
+			spans := markdownCodeSpans(raw, codeLang, mono, mt)
 			add(mdPaintLine{x: 16, h: mono.LineHeight() * 1.35, font: mono, ink: mt.CodeTextInk, text: raw, spans: spans, bg: mt.CodeBackground, code: true})
 			continue
 		}
@@ -479,6 +564,43 @@ func (v *MarkdownView) rebuild(width float32) {
 				gap = 8
 			}
 			y += gap
+			continue
+		}
+		if !tocDone && strings.EqualFold(trim, "[TOC]") {
+			tocDone = true
+			tocInk := body
+			if len(mt.HeadingInk) > 0 {
+				tocInk = mt.HeadingInk[0]
+			}
+			layout("Contents", 0, base.LineHeight()*1.3, tocInk, base)
+			for _, h := range toc {
+				layout("  "+h.Text, float32(12+h.Level*4), base.LineHeight()*1.4, body, base)
+			}
+			continue
+		}
+		if id, _, ok := parseFootnoteDef(trim); ok {
+			_ = id
+			continue
+		}
+		if alt, url, ok := parseImage(trim); ok {
+			img, iw, ih := v.imageFor(url, alt)
+			if img != nil && iw > 0 && ih > 0 {
+				maxW := avail - 24
+				scale := float32(1)
+				if iw > maxW {
+					scale = maxW / iw
+				}
+				iw *= scale
+				ih *= scale
+				if ih > 360 {
+					scale = 360 / ih
+					iw *= scale
+					ih *= scale
+				}
+				add(mdPaintLine{x: 12, h: ih + 8, text: alt, font: base, ink: body, img: img, imgW: iw, imgH: ih})
+			} else {
+				layout(alt, 0, base.LineHeight()*1.4, body, base)
+			}
 			continue
 		}
 		if strings.HasPrefix(trim, "---") || strings.HasPrefix(trim, "***") || strings.HasPrefix(trim, "___") {
@@ -498,7 +620,9 @@ func (v *MarkdownView) rebuild(width float32) {
 			if n <= len(mt.HeadingInk) {
 				ink = mt.HeadingInk[n-1]
 			}
+			lineIndex := len(v.lines)
 			layout(trim[n+1:], 0, hf.LineHeight()*1.25, ink, hf)
+			v.outline = append(v.outline, MarkdownHeading{Level: n, Text: headingText(trim), Line: lineIndex})
 			y += 4
 			continue
 		}
@@ -523,6 +647,7 @@ func (v *MarkdownView) rebuild(width float32) {
 				bodyText = bodyText[4:]
 			}
 			if task > 0 {
+				bodyText = v.expandFootnoteRefs(bodyText)
 				spans := v.inlineSpans(bodyText, base, body, mt)
 				x := float32(32)
 				for i := range spans {
@@ -535,6 +660,8 @@ func (v *MarkdownView) rebuild(width float32) {
 				}
 				add(mdPaintLine{x: 32, h: base.LineHeight() * 1.4, font: base, ink: body, task: task, spans: spans, text: textLine})
 			} else {
+				bodyText = v.expandFootnoteRefs(bodyText)
+				bodyText = v.expandFootnoteRefs(bodyText)
 				spans := v.inlineSpans(bodyText, base, body, mt)
 				x := float32(30)
 				for i := range spans {
@@ -571,6 +698,19 @@ func (v *MarkdownView) rebuild(width float32) {
 		}
 		layout(trim, 0, base.LineHeight()*1.4, body, base)
 	}
+	if len(v.footnotes) > 0 {
+		y += 8
+		add(mdPaintLine{h: 12, rule: true, font: base, ink: mt.RuleInk})
+		for n := 1; n <= len(v.footnoteIDs); n++ {
+			for id, num := range v.footnoteIDs {
+				if num != n {
+					continue
+				}
+				text := fmtInt(n) + ". " + v.footnotes[id]
+				add(mdPaintLine{x: 12, h: base.LineHeight() * 1.4, font: base, ink: body, text: text, footnote: n})
+			}
+		}
+	}
 	if len(v.lines) == 0 {
 		add(mdPaintLine{x: 12, h: base.LineHeight(), font: base, ink: body})
 	}
@@ -578,6 +718,16 @@ func (v *MarkdownView) rebuild(width float32) {
 	for i := range v.lines {
 		v.lines[i].y = yy
 		yy += v.lines[i].h
+	}
+	for i := range v.outline {
+		if v.outline[i].Line >= 0 && v.outline[i].Line < len(v.lines) {
+			v.outline[i].Y = v.lines[v.outline[i].Line].y
+		}
+	}
+	for i := range v.lines {
+		if v.lines[i].footnote > 0 {
+			v.footnoteY[v.lines[i].footnote] = v.lines[i].y
+		}
 	}
 	v.dirty = false
 }
@@ -652,6 +802,38 @@ func (v *MarkdownView) layoutTable(rows []string, base graphics.Font, mt *theme.
 		}
 		total = avail
 	}
+	aligns := make([]byte, cols)
+	for _, raw := range rows {
+		trim := strings.TrimSpace(raw)
+		if strings.HasPrefix(trim, "|") {
+			trim = trim[1:]
+		}
+		if strings.HasSuffix(trim, "|") {
+			trim = trim[:len(trim)-1]
+		}
+		parts := strings.Split(trim, "|")
+		all := len(parts) > 0
+		for ci, p := range parts {
+			v := strings.TrimSpace(p)
+			if strings.Trim(v, "-: ") != "" {
+				all = false
+				break
+			}
+			if ci < len(aligns) {
+				switch {
+				case strings.HasPrefix(v, ":") && strings.HasSuffix(v, ":"):
+					aligns[ci] = 'c'
+				case strings.HasSuffix(v, ":"):
+					aligns[ci] = 'r'
+				default:
+					aligns[ci] = 'l'
+				}
+			}
+		}
+		if all {
+			break
+		}
+	}
 	padY := mt.TableCellPadY
 	if padY <= 0 {
 		padY = 4
@@ -669,7 +851,8 @@ func (v *MarkdownView) layoutTable(rows []string, base graphics.Font, mt *theme.
 				text = r.cells[c]
 			}
 			h := header && ri == 0
-			cells = append(cells, mdTableCell{text: text, x: x, w: widths[c], header: h})
+			spans := v.inlineSpans(text, base, mt.TextInk, mt)
+			cells = append(cells, mdTableCell{text: text, x: x, w: widths[c], header: h, align: aligns[c], spans: spans})
 			x += widths[c]
 		}
 		bg := mt.TableRowEvenBackground
@@ -750,11 +933,16 @@ func (v *MarkdownView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if v.HasSelection() {
 		v.paintSelection(canvas, rect, offY)
 	}
+	v.paintPreviewFind(canvas, rect, offY, v.baseFont(), false)
 
 	for i := range v.lines {
 		l := &v.lines[i]
 		y := rect.Y + l.y - offY
 		if y+l.h < rect.Y || y > rect.Y+rect.Height {
+			continue
+		}
+		if l.img != nil {
+			canvas.DrawImageInRect(l.img, graphics.NewRect(rect.X+l.x, y+4, l.imgW, l.imgH), nil, nil)
 			continue
 		}
 		if l.bg != 0 {
@@ -802,16 +990,30 @@ func (v *MarkdownView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 			for _, c := range l.cells {
 				ca := rect.X + l.x + c.x
 				canvas.DrawLine(ca+c.w, y, ca+c.w, y+l.h, p)
+				ink := mt.TextInk
 				if c.header {
+					ink = mt.TableHeaderInk
+				}
+				textW := float32(0)
+				for _, sp := range c.spans {
+					textW += sp.w
+				}
+				tx := ca + mt.TableCellPadX
+				switch c.align {
+				case 'c':
+					tx = ca + (c.w-textW)/2
+				case 'r':
+					tx = ca + c.w - mt.TableCellPadX - textW
+				}
+				for _, sp := range c.spans {
 					p2 := graphics.NewPaint()
-					p2.SetColor(mt.TableHeaderInk)
-					t := graphics.NewText(c.text, &graphics.TextDecoration{Font: l.font, OnBackgroundInk: p2.Color()})
-					t.Draw(canvas, ca+mt.TableCellPadX, y+mt.TableCellPadY+l.font.Baseline())
-				} else {
-					p2 := graphics.NewPaint()
-					p2.SetColor(mt.TextInk)
-					t := graphics.NewText(c.text, &graphics.TextDecoration{Font: l.font, OnBackgroundInk: p2.Color()})
-					t.Draw(canvas, ca+mt.TableCellPadX, y+mt.TableCellPadY+l.font.Baseline())
+					p2.SetColor(sp.ink)
+					if c.header && ink != 0 {
+						p2.SetColor(ink)
+					}
+					t := graphics.NewText(sp.text, &graphics.TextDecoration{Font: sp.font, OnBackgroundInk: p2.Color()})
+					t.Draw(canvas, tx, y+mt.TableCellPadY+l.font.Baseline())
+					tx += sp.w
 				}
 			}
 			line := graphics.NewPaint()
@@ -855,6 +1057,7 @@ func (v *MarkdownView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	}
 
 	canvas.Restore()
+	v.paintPreviewFind(canvas, rect, offY, v.baseFont(), true)
 	v.host.PaintBars(canvas)
 }
 
@@ -914,6 +1117,16 @@ func (v *MarkdownView) OnMouseDown(x, y float32, button int) bool {
 	}
 	for _, lr := range v.linkRects {
 		if x >= lr.rect.X && x <= lr.rect.X+lr.rect.Width && y >= lr.rect.Y && y <= lr.rect.Y+lr.rect.Height {
+			if strings.HasPrefix(lr.url, "#fn-") {
+				id := strings.TrimPrefix(lr.url, "#fn-")
+				if n, ok := v.footnoteIDs[id]; ok {
+					if fy, ok := v.footnoteY[n]; ok {
+						v.host.SetOffsets(0, fy-20)
+						v.MarkForRedraw()
+					}
+				}
+				return true
+			}
 			_ = platform.OpenURL(lr.url)
 			return true
 		}
@@ -965,6 +1178,15 @@ func (v *MarkdownView) OnMouseWheel(x, y, dx, dy float32) bool {
 }
 
 func (v *MarkdownView) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) bool {
+	if v.findActive {
+		if v.handlePreviewFindKey(key, mod) {
+			return true
+		}
+	}
+	if key == platform.KeyF && mod.ControlDown() {
+		v.OpenFind()
+		return true
+	}
 	if key == platform.KeyA && mod.ControlDown() {
 		v.SelectAll()
 		return true
@@ -1079,4 +1301,277 @@ func plainRuneOffsets(text string, src int) []int {
 		out = append(out, src+i)
 	}
 	return out
+}
+
+func headingText(s string) string {
+	if n := headingLevel(s); n > 0 {
+		return strings.TrimSpace(s[n:])
+	}
+	return strings.TrimSpace(s)
+}
+
+func parseFootnoteDef(line string) (id, text string, ok bool) {
+	t := strings.TrimSpace(line)
+	if !strings.HasPrefix(t, "[^") {
+		return "", "", false
+	}
+	end := strings.Index(t, "]:")
+	if end < 3 {
+		return "", "", false
+	}
+	id = t[2:end]
+	text = strings.TrimSpace(t[end+2:])
+	if id == "" {
+		return "", "", false
+	}
+	return id, text, true
+}
+
+func (v *MarkdownView) expandFootnoteRefs(text string) string {
+	if len(v.footnoteIDs) == 0 {
+		return text
+	}
+	for id, n := range v.footnoteIDs {
+		text = strings.ReplaceAll(text, "[^"+id+"]", "["+fmtInt(n)+"](#fn-"+id+")")
+	}
+	return text
+}
+
+func fmtInt(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var b [12]byte
+	i := len(b)
+	for n > 0 {
+		i--
+		b[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(b[i:])
+}
+
+func (v *MarkdownView) imageFor(url, alt string) (*graphics.Image, float32, float32) {
+	if v.images == nil {
+		v.images = map[string]*graphics.Image{}
+	}
+	if img, ok := v.images[url]; ok {
+		return img, float32(img.Width()), float32(img.Height())
+	}
+	path := url
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(v.baseDir, path)
+	}
+	img, err := graphics.NewImageFromFilePathOrURL(path, 1)
+	if err != nil {
+		return nil, 0, 0
+	}
+	v.images[url] = img
+	return img, float32(img.Width()), float32(img.Height())
+}
+
+func parseImage(line string) (alt, url string, ok bool) {
+	t := strings.TrimSpace(line)
+	if !strings.HasPrefix(t, "![") {
+		return "", "", false
+	}
+	end := strings.Index(t, "](")
+	if end < 0 {
+		return "", "", false
+	}
+	close := strings.IndexByte(t[end+2:], ')')
+	if close < 0 {
+		return "", "", false
+	}
+	return t[2:end], t[end+2 : end+2+close], true
+}
+
+func markdownCodeSpans(line, language string, mono graphics.Font, mt *theme.MarkdownTheme) []mdTextSpan {
+	lang := strings.ToLower(strings.TrimSpace(language))
+	if lang == "" {
+		return []mdTextSpan{{text: line, font: mono, ink: mt.CodeTextInk, w: mono.SimpleWidth(line), x: 16}}
+	}
+	runs := highlightLine(line, lang, GlobalSyntaxTheme)
+	var spans []mdTextSpan
+	x := float32(16)
+	for _, r := range runs {
+		ink := r.style.Color
+		if ink == 0 {
+			ink = mt.CodeTextInk
+		}
+		sp := mdTextSpan{text: r.text, font: mono, ink: ink, w: mono.SimpleWidth(r.text), x: x}
+		spans = append(spans, sp)
+		x += sp.w
+	}
+	if len(spans) == 0 {
+		return []mdTextSpan{{text: line, font: mono, ink: mt.CodeTextInk, w: mono.SimpleWidth(line), x: 16}}
+	}
+	return spans
+}
+
+// OpenFind opens the in-preview find bar.
+func (v *MarkdownView) OpenFind() {
+	v.findActive = true
+	v.findIndex = -1
+	v.refreshPreviewFind()
+	v.MarkForRedraw()
+}
+
+// CloseFind closes the preview find bar.
+func (v *MarkdownView) CloseFind() {
+	v.findActive = false
+	v.findMatches = nil
+	v.findIndex = -1
+	v.MarkForRedraw()
+}
+
+// SetFindQuery updates the preview query and highlights matches.
+func (v *MarkdownView) SetFindQuery(q string) {
+	v.findQuery = q
+	v.refreshPreviewFind()
+	v.MarkForRedraw()
+}
+
+// PreviewFindMatchCount returns the number of rendered lines containing the query.
+func (v *MarkdownView) PreviewFindMatchCount() int { return len(v.findMatches) }
+
+func (v *MarkdownView) refreshPreviewFind() {
+	v.findMatches = nil
+	v.findIndex = -1
+	if v.findQuery == "" {
+		return
+	}
+	q := strings.ToLower(v.findQuery)
+	for i, l := range v.lines {
+		if strings.Contains(strings.ToLower(l.text), q) {
+			v.findMatches = append(v.findMatches, i)
+		}
+	}
+	if len(v.findMatches) > 0 {
+		v.findIndex = 0
+	}
+}
+
+// FindNext scrolls to the next matching rendered line.
+func (v *MarkdownView) FindNext() bool {
+	if len(v.findMatches) == 0 {
+		v.refreshPreviewFind()
+	}
+	if len(v.findMatches) == 0 {
+		return false
+	}
+	v.findIndex = (v.findIndex + 1) % len(v.findMatches)
+	v.scrollToLine(v.findMatches[v.findIndex])
+	return true
+}
+
+// FindPrev scrolls to the previous matching rendered line.
+func (v *MarkdownView) FindPrev() bool {
+	if len(v.findMatches) == 0 {
+		v.refreshPreviewFind()
+	}
+	if len(v.findMatches) == 0 {
+		return false
+	}
+	v.findIndex--
+	if v.findIndex < 0 {
+		v.findIndex = len(v.findMatches) - 1
+	}
+	v.scrollToLine(v.findMatches[v.findIndex])
+	return true
+}
+
+func (v *MarkdownView) scrollToLine(i int) {
+	if i < 0 || i >= len(v.lines) {
+		return
+	}
+	h := v.FrameRect().Height
+	y := v.lines[i].y
+	if y > h/2 {
+		y -= h / 2
+	} else {
+		y = 0
+	}
+	v.host.SetOffsets(0, y)
+	v.MarkForRedraw()
+}
+
+func (v *MarkdownView) handlePreviewFindKey(key platform.KeyCode, mod platform.Modifiers) bool {
+	switch key {
+	case platform.KeyEscape:
+		v.CloseFind()
+		return true
+	case platform.KeyBackspace:
+		rs := []rune(v.findQuery)
+		if len(rs) > 0 {
+			v.findQuery = string(rs[:len(rs)-1])
+			v.refreshPreviewFind()
+			v.MarkForRedraw()
+		}
+		return true
+	case platform.KeyReturn, platform.KeyNumPadEnter:
+		if mod.ShiftDown() {
+			v.FindPrev()
+		} else {
+			v.FindNext()
+		}
+		return true
+	case platform.KeyUp:
+		v.FindPrev()
+		return true
+	case platform.KeyDown:
+		v.FindNext()
+		return true
+	}
+	return false
+}
+
+// OnCharacter edits the preview find query when open.
+func (v *MarkdownView) OnCharacter(r rune) {
+	if !v.findActive || r < 32 {
+		return
+	}
+	v.findQuery += string(r)
+	v.refreshPreviewFind()
+	v.MarkForRedraw()
+}
+
+func (v *MarkdownView) paintPreviewFind(canvas *graphics.Canvas, rect graphics.Rect, offY float32, f graphics.Font, barOnly bool) {
+	if !v.findActive {
+		return
+	}
+	if barOnly {
+		w := float32(300)
+		if w > rect.Width-24 {
+			w = rect.Width - 24
+		}
+		x := rect.X + rect.Width - w - 12
+		y := rect.Y + 8
+		bar := graphics.NewPaint()
+		bar.SetColor(v.theme().QuoteBackground)
+		canvas.DrawRoundedRect(graphics.NewRect(x, y, w, f.LineHeight()+10), 3, 3, bar)
+		ink := graphics.NewPaint()
+		ink.SetColor(v.theme().TextInk)
+		status := fmt.Sprintf("Find: %s", v.findQuery)
+		if len(v.findMatches) > 0 {
+			status += fmt.Sprintf("  (%d/%d)", v.findIndex+1, len(v.findMatches))
+		}
+		t := graphics.NewText(status, &graphics.TextDecoration{Font: f, OnBackgroundInk: ink.Color()})
+		t.Draw(canvas, x+8, y+5+f.Baseline())
+		return
+	}
+	// Highlight matching rows behind the content.
+	p := graphics.NewPaint()
+	p.SetColor(v.theme().SearchHighlightInk)
+	for _, i := range v.findMatches {
+		if i < 0 || i >= len(v.lines) {
+			continue
+		}
+		l := v.lines[i]
+		y := rect.Y + l.y - offY
+		if y+l.h < rect.Y || y > rect.Y+rect.Height {
+			continue
+		}
+		canvas.DrawRect(graphics.NewRect(rect.X+12, y, rect.Width-24, l.h), p)
+	}
 }

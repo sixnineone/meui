@@ -5,6 +5,20 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.71] — 2026-12-05
+
+### Added
+- CodeEditor: multi-cursor (`Ctrl+D`, `Ctrl+Alt+Down`), auto-close pairs and
+  selection wrapping, comment toggle, duplicate/move/delete line operations,
+  insert-line-below, case/whole-word/regex find options, and indent guides.
+- MarkdownView: YAML front-matter skip, footnotes with in-document links,
+  local images, `[TOC]`, heading outline API, word count, preview find,
+  table column alignment and inline table formatting, and fenced-code syntax
+  colouring.
+- MarkdownEditor: bold/italic/code/link/heading/list formatting helpers and
+  word-count status; demo toolbar exposes them.
+- Comparison and source notes in `docs/editor-comparison.md`.
+
 ## [0.5.70] — 2026-12-05
 
 ### Added
