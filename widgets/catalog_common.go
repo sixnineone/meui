@@ -99,3 +99,8 @@ func catalogClipText(f graphics.Font, text string, maxW float32) string {
 	}
 	return strings.TrimSpace(text)
 }
+
+func localFrame(w interface{ FrameRect() graphics.Rect }) graphics.Rect {
+	r := w.FrameRect()
+	return graphics.NewRect(0, 0, r.Width, r.Height)
+}

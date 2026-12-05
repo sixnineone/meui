@@ -74,7 +74,7 @@ func (s *SplitButton) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 }
 
 func (s *SplitButton) zone(x float32) int {
-	r := s.FrameRect()
+	r := localFrame(s)
 	if x >= r.X+r.Width-30 {
 		return 1
 	}

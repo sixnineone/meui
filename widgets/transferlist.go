@@ -77,7 +77,7 @@ func (t *TransferList) OnMouseDown(x, y float32, button int) bool {
 	if !t.Enabled() || button != 0 {
 		return false
 	}
-	r := t.FrameRect()
+	r := localFrame(t)
 	boxW := (r.Width - 80) / 2
 	left := graphics.NewRect(r.X, r.Y, boxW, r.Height)
 	right := graphics.NewRect(r.X+boxW+80, r.Y, boxW, r.Height)

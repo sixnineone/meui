@@ -109,7 +109,7 @@ func (m *MultiSelectComboBox) OnMouseDown(x, y float32, button int) bool {
 	if !m.Enabled() || button != 0 {
 		return false
 	}
-	r := m.FrameRect()
+	r := localFrame(m)
 	if !m.Open {
 		m.Open = true
 		m.SetFocused(true)

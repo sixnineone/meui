@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.78] — 2026-12-05
+
+### Fixed
+- Composite widgets paint and hit-test in child-local coordinates, so they work
+  inside scroll panes and offset parents (date range day grid, notification
+  cards, filter chips, command palette and chart selectors).
+
 ## [0.5.77] — 2026-12-05
 
 ### Added

@@ -60,7 +60,8 @@ func (e *EmptyState) OnMouseDown(x, y float32, button int) bool {
 	th := theme.DefaultTheme
 	descF := catalogFont(th.FontSizeSmall, false)
 	aw := descF.SimpleWidth(e.Action) + 24
-	ar := graphics.NewRect(e.FrameRect().X+(e.FrameRect().Width-aw)/2, e.FrameRect().Y+e.FrameRect().Height/2+24, aw, 28)
+	r := localFrame(e)
+	ar := graphics.NewRect(r.X+(r.Width-aw)/2, r.Y+r.Height/2+24, aw, 28)
 	if x >= ar.X && x <= ar.X+ar.Width && y >= ar.Y && y <= ar.Y+ar.Height {
 		if e.OnAction != nil {
 			e.OnAction()
@@ -74,7 +75,8 @@ func (e *EmptyState) OnMouseMove(x, y float32) {
 	th := theme.DefaultTheme
 	descF := catalogFont(th.FontSizeSmall, false)
 	aw := descF.SimpleWidth(e.Action) + 24
-	ar := graphics.NewRect(e.FrameRect().X+(e.FrameRect().Width-aw)/2, e.FrameRect().Y+e.FrameRect().Height/2+24, aw, 28)
+	r := localFrame(e)
+	ar := graphics.NewRect(r.X+(r.Width-aw)/2, r.Y+r.Height/2+24, aw, 28)
 	on := e.Action != "" && x >= ar.X && x <= ar.X+ar.Width && y >= ar.Y && y <= ar.Y+ar.Height
 	if on != e.hover {
 		e.hover = on

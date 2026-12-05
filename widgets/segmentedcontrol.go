@@ -80,7 +80,7 @@ func (s *SegmentedControl) indexAt(x float32) int {
 	if len(s.Items) == 0 {
 		return -1
 	}
-	r := s.FrameRect()
+	r := localFrame(s)
 	i := int((x - r.X) / (r.Width / float32(len(s.Items))))
 	if i < 0 {
 		i = 0

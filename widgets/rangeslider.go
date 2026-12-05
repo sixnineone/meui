@@ -90,7 +90,7 @@ func (r *RangeSlider) OnMouseDown(x, y float32, button int) bool {
 		return false
 	}
 	r.SetFocused(true)
-	rect := r.FrameRect()
+	rect := localFrame(r)
 	if absf(x-r.thumbX(r.Low, rect)) <= absf(x-r.thumbX(r.High, rect)) {
 		r.active = 0
 	} else {

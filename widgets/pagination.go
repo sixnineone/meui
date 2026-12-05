@@ -94,7 +94,7 @@ func (p *Pagination) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 func (p *Pagination) indexAt(x float32) int {
 	items := p.pageList()
 	cell := float32(34)
-	r := p.FrameRect()
+	r := localFrame(p)
 	startX := r.X + (r.Width-float32(len(items))*cell)/2
 	i := int((x - startX) / cell)
 	if i >= 0 && i < len(items) {

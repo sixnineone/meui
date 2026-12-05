@@ -83,7 +83,7 @@ func (c *CommandPalette) refilter() {
 }
 
 func (c *CommandPalette) panelRect() graphics.Rect {
-	r := c.FrameRect()
+	r := localFrame(c)
 	w := min(560, r.Width-80)
 	if w < 240 {
 		w = r.Width - 20

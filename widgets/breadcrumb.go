@@ -79,7 +79,8 @@ func (b *BreadcrumbBar) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 
 func (b *BreadcrumbBar) itemAt(x float32) int {
 	f := catalogFont(theme.DefaultTheme.FontSizeMedium, false)
-	cur := b.FrameRect().X + 4
+	r := localFrame(b)
+	cur := r.X + 4
 	for i, item := range b.items {
 		w := f.SimpleWidth(catalogClipText(f, item, 220))
 		if x >= cur && x <= cur+w {

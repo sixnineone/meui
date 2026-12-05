@@ -129,7 +129,8 @@ func (t *TagInput) OnMouseDown(x, y float32, button int) bool {
 	}
 	t.SetFocused(true)
 	f := catalogFont(theme.DefaultTheme.FontSizeSmall, false)
-	cx := t.FrameRect().X + 6
+	r := localFrame(t)
+	cx := r.X + 6
 	for i, tag := range t.tags {
 		w := t.chipWidth(tag, f)
 		if x >= cx && x <= cx+w {

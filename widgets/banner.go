@@ -73,7 +73,7 @@ func (b *Banner) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 }
 
 func (b *Banner) actionRect() graphics.Rect {
-	r := b.FrameRect()
+	r := localFrame(b)
 	f := catalogFont(theme.DefaultTheme.FontSizeSmall, false)
 	aw := f.SimpleWidth(b.Action) + 12
 	return graphics.NewRect(r.X+r.Width-aw-28, r.Y, aw, r.Height)

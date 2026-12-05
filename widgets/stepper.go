@@ -111,7 +111,7 @@ func (s *Stepper) OnMouseDown(x, y float32, button int) bool {
 		return false
 	}
 	for i := range s.Steps {
-		if absf(x-s.stepX(i, s.FrameRect())) < 24 {
+		if absf(x-s.stepX(i, localFrame(s))) < 24 {
 			s.SetFocused(true)
 			s.SetCurrent(i)
 			return true

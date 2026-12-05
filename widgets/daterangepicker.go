@@ -41,7 +41,7 @@ func (d *DateRangePicker) SetRange(start, end time.Time) *DateRangePicker {
 }
 
 func (d *DateRangePicker) dayRect(day int) graphics.Rect {
-	r := d.FrameRect()
+	r := graphics.NewRect(0, 0, d.FrameRect().Width, d.FrameRect().Height)
 	cellW := (r.Width - 16) / 7
 	cellH := float32(28)
 	first := time.Date(d.year, d.month, 1, 0, 0, 0, 0, time.Local)

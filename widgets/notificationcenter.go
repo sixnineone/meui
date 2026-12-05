@@ -48,7 +48,7 @@ func (n *NotificationCenter) Dismiss(i int) {
 }
 
 func (n *NotificationCenter) cardRect(i int) graphics.Rect {
-	r := n.FrameRect()
+	r := localFrame(n)
 	w := min(360, r.Width-16)
 	h := float32(58)
 	y := r.Y + 8 + float32(i)*(h+8)
