@@ -92,6 +92,9 @@ func (p *ProgressBar) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if !p.Visible() {
 		return
 	}
+	if p.Indeterminate && p.animTimer == nil {
+		p.startAnim()
+	}
 
 	canvas.Save()
 
@@ -190,14 +193,32 @@ func (p *ProgressBar) SetBoundProperty(propName string, value interface{}) {
 	}
 }
 
+func (p *ProgressBar) effectivelyVisible() bool {
+	var w meui.Widget = p
+	for w != nil {
+		if v, ok := w.(interface{ Visible() bool }); ok && !v.Visible() {
+			return false
+		}
+		w = w.Parent()
+	}
+	return true
+}
+
 func (p *ProgressBar) startAnim() {
 	p.animDirection = 1
 	p.animOffset = 0
 	if p.animTimer != nil {
 		p.animTimer.Stop()
 	}
-	p.animTimer = time.AfterFunc(30*time.Millisecond, func() {
-		p.animOffset += 0.03 * float32(p.animDirection)
+	// 12fps is smooth enough for an indeterminate sweep and keeps a hidden
+	// tab or a minimized window from pinning a core. The old 30ms tick redrew
+	// the entire window 33 times a second even after the page was switched away.
+	p.animTimer = time.AfterFunc(80*time.Millisecond, func() {
+		if !p.Indeterminate || !p.effectivelyVisible() {
+			p.stopAnim()
+			return
+		}
+		p.animOffset += 0.06 * float32(p.animDirection)
 		if p.animOffset >= 1 {
 			p.animDirection = -1
 		} else if p.animOffset <= 0 {

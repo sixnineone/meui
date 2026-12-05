@@ -69,3 +69,18 @@ func TestNestedTabPanelContentCoordinatesAgree(t *testing.T) {
 			root.X, root.Y, fr.X, fr.Y)
 	}
 }
+
+func TestTabPanelHidesInactivePages(t *testing.T) {
+	tp := NewTabPanel()
+	first := meui.NewPanel()
+	second := meui.NewPanel()
+	tp.AddTab("First", first)
+	tp.AddTab("Second", second)
+	if !first.Visible() || second.Visible() {
+		t.Fatalf("initial visibility first=%v second=%v", first.Visible(), second.Visible())
+	}
+	tp.SetActiveTab(1)
+	if first.Visible() || !second.Visible() {
+		t.Fatalf("after switch first=%v second=%v", first.Visible(), second.Visible())
+	}
+}

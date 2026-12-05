@@ -6,6 +6,7 @@ import (
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/graphics/enums/pathop"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
@@ -136,6 +137,10 @@ func (s *SplitView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		if p != nil {
 			pf := p.FrameRect()
 			canvas.Save()
+			// A page's tab bar/content must never paint over the other pane.
+			// Without this clip a tab strip wider than its split pane drew on
+			// top of the property/theme list during horizontal scrolling.
+			canvas.ClipRect(pf, pathop.Intersect, false)
 			canvas.Translate(pf.X, pf.Y)
 			p.Paint(canvas, graphics.NewRect(0, 0, pf.Width, pf.Height))
 			canvas.Restore()

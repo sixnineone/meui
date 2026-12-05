@@ -101,10 +101,20 @@ func NewTabPanel() *TabPanel {
 	return t
 }
 
+func setPageVisible(w meui.Widget, visible bool) {
+	if w == nil {
+		return
+	}
+	if v, ok := w.(interface{ SetVisible(bool) *meui.BaseWidget }); ok {
+		v.SetVisible(visible)
+	}
+}
+
 func (t *TabPanel) AddTab(title string, content meui.Widget) {
 	t.tabs = append(t.tabs, TabItem{Title: title, Content: content})
 	if content != nil {
 		content.SetParent(t)
+		setPageVisible(content, len(t.tabs) == 1)
 	}
 	t.SetNeedsLayout()
 	t.MarkForRedraw()
@@ -114,6 +124,7 @@ func (t *TabPanel) AddTabEx(id, title, icon string, content meui.Widget, pinned 
 	t.tabs = append(t.tabs, TabItem{ID: id, Title: title, Icon: icon, Content: content, Pinned: pinned})
 	if content != nil {
 		content.SetParent(t)
+		setPageVisible(content, len(t.tabs) == 1)
 	}
 	t.SetNeedsLayout()
 	t.MarkForRedraw()
@@ -123,6 +134,7 @@ func (t *TabPanel) InsertTab(index int, title string, content meui.Widget) {
 	item := TabItem{Title: title, Content: content}
 	if content != nil {
 		content.SetParent(t)
+		setPageVisible(content, false)
 	}
 	if index < 0 {
 		index = 0
@@ -165,7 +177,9 @@ func (t *TabPanel) RemoveTab(index int) {
 func (t *TabPanel) SetActiveTab(index int) {
 	if index >= 0 && index < len(t.tabs) && index != t.activeTab {
 		old := t.pageContent(t.activeTab)
+		setPageVisible(old, false)
 		t.activeTab = index
+		setPageVisible(t.pageContent(t.activeTab), true)
 		t.SetNeedsLayout()
 		t.MarkForRedraw()
 		// Focus cannot stay on a page that is no longer on screen — Children() exposes only the
@@ -398,21 +412,31 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 	// Scroll arrows. These are the only affordance when a kitchen-sink tab set
 	// is wider than the panel, so they must be visible rather than faint glyphs.
 	scrollBtnW := float32(18)
-	drawScroll := func(x float32, glyph string) {
+	drawScroll := func(x float32, right bool) {
 		bg := graphics.NewPaint()
-		bg.SetColor(theme.DefaultTheme.SurfaceVariant)
+		bg.SetColor(theme.DefaultTheme.Accent)
 		canvas.DrawRoundedRect(graphics.NewRect(x, 3, scrollBtnW, tabH-6), 4, 4, bg)
-		ink := theme.DefaultTheme.TextPrimary
-		p := graphics.NewPaint()
-		p.SetColor(ink)
-		txt := graphics.NewText(glyph, &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
-		txt.Draw(canvas, x+(scrollBtnW-txt.Width())/2, 3+(tabH-6-font.LineHeight())/2+font.Baseline())
+		// Draw the chevron as strokes: text glyphs are missing from some
+		// theme faces and made the only overflow affordance invisible.
+		line := graphics.NewPaint()
+		line.SetStyle(paintstyle.Stroke)
+		line.SetStrokeWidth(2)
+		line.SetColor(theme.DefaultTheme.OnAccent)
+		cx := x + scrollBtnW/2
+		cy := 3 + (tabH-6)/2
+		if right {
+			canvas.DrawLine(cx-3, cy-4, cx+1, cy, line)
+			canvas.DrawLine(cx+1, cy, cx-3, cy+4, line)
+		} else {
+			canvas.DrawLine(cx+3, cy-4, cx-1, cy, line)
+			canvas.DrawLine(cx-1, cy, cx+3, cy+4, line)
+		}
 	}
 	if t.showScrollL {
-		drawScroll(1, "<")
+		drawScroll(1, false)
 	}
 	if t.showScrollR {
-		drawScroll(rect.Width-scrollBtnW-1, ">")
+		drawScroll(rect.Width-scrollBtnW-1, true)
 	}
 
 	// Clip tab bar to exclude scroll arrows area

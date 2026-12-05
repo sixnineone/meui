@@ -5,6 +5,18 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.59] — 2026-12-05
+
+### Fixed
+- SplitView clips each pane to its own frame, so a tab strip/content cannot
+  paint over the adjacent property or theme pane.
+- TabPanel hides inactive page contents, and ProgressBar stops its
+  indeterminate timer when no longer visible. This prevents hidden pages from
+  keeping the window in a continuous redraw loop.
+- ProgressBar's indeterminate animation is paced at 12fps instead of 33fps.
+- Tab overflow arrows draw a high-contrast accent button with stroked
+  chevrons, so they no longer depend on glyphs present in the theme font.
+
 ## [0.5.58] — 2026-12-05
 
 ### Fixed
