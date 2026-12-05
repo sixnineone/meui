@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.61] — 2026-12-05
+
+### Fixed
+- The idle paint gate now includes `Window.panelToExpose`, the actual QML
+  render root, and clears both trees after a presented frame. Previously a
+  dirty content panel could keep the platform gate permanently open.
+
 ## [0.5.60] — 2026-12-05
 
 ### Fixed

@@ -7,7 +7,7 @@ func (w *Window) NeedsPaint() bool {
 	if w == nil {
 		return false
 	}
-	return w.needsRedraw
+	return w.needsRedraw || (w.panelToExpose != nil && w.panelToExpose.needsRedraw)
 }
 
 // MarkPainted clears redraw requests through the tree. The platform loop calls
@@ -17,6 +17,9 @@ func (w *Window) MarkPainted() {
 		return
 	}
 	clearRedraw(w)
+	if w.panelToExpose != nil {
+		clearRedraw(w.panelToExpose)
+	}
 }
 
 func clearRedraw(w Widget) {
