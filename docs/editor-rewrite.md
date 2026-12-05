@@ -72,3 +72,5 @@ Benchmarks on this machine:
 - editor/Markdown scrolling uses `ScrollbarHost`; bottom-of-file tests pass
 - `TestLeanEditorsStayIdleWithoutInput`: no frame request over 650 ms
 - `TestMarkdownEditorUsesDesktopWidth`: panes grow from 1024 to 1440
+- `TestMarkdownSourceClickUsesLocalCoordinates`: clicks map to the correct source line
+- `TestCodeEditorExpandsTabsForTheViewport`: indentation never renders as tofu
