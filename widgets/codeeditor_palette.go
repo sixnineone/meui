@@ -46,6 +46,7 @@ func (e *CodeEditor) commands() []paletteCommand {
 		{"Add Cursor Below", func() { e.AddCursorBelow() }},
 		{"Add Next Occurrence", func() { e.AddNextOccurrence() }},
 		{"Toggle Line Numbers", func() { e.ShowLineNumbers = !e.ShowLineNumbers; e.MarkForRedraw() }},
+		{"Toggle Word Wrap", func() { e.SetWordWrap(!e.WordWrap) }},
 	}
 }
 

@@ -715,7 +715,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 ## Status
 
-**v0.5.72** — pre-1.0, so the API can still move. Linux desktop is the primary
+**v0.5.73** — pre-1.0, so the API can still move. Linux desktop is the primary
 development target; Windows and macOS cross-build, and the iOS host builds in CI.
 GL and SDL3 GPU (Vulkan/Metal/D3D12) backends share the same widget/Canvas API.
 See [`docs/roadmap.md`](docs/roadmap.md) for what is done and what remains. Issues and examples of what you are building are welcome.

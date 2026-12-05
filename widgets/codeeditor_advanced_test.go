@@ -151,3 +151,25 @@ func TestEditorMinimapPaintsAndScrolls(t *testing.T) {
 		t.Fatalf("minimap did not scroll: %v", e.ScrollOffset())
 	}
 }
+
+func TestEditorWordWrapPaintsAndMapsClicks(t *testing.T) {
+	e := NewCodeEditor()
+	e.WordWrap = true
+	e.SetText(strings.Repeat("word ", 120))
+	e.SetFrameRect(graphics.NewRect(0, 0, 320, 140))
+	dev := graphics.NewSoftDevice(320, 140)
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 320, 140))
+	rows := e.wrapRows(200)
+	if len(rows) < 2 {
+		t.Fatalf("word wrap produced %d rows", len(rows))
+	}
+	line, col := e.lineColAt(100, 80)
+	if line != 0 || col <= 0 {
+		t.Fatalf("wrapped hit test = line %d col %d", line, col)
+	}
+	e.SetCursor(0, len(e.lines[0]))
+	e.ensureCursorVisible()
+	if e.ScrollOffset() <= 0 {
+		t.Fatalf("wrapped cursor did not scroll: %v", e.ScrollOffset())
+	}
+}

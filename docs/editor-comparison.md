@@ -17,7 +17,7 @@ timer-free widget set, not an embedding of those products.
 | Word navigation / smart Home / document ends | VS Code cursor movement | Done |
 | Indent guides | VS Code guides | Done for visible indent levels |
 | Code folding | VS Code folding | Not yet |
-| Word wrap | VS Code wrapping | Not yet |
+| Word wrap | VS Code wrapping | Done, visual wrapping with click mapping |
 | Minimap | VS Code minimap | Done, optional `ShowMinimap` |
 | Command palette | VS Code quick command | Done: Ctrl+Shift+P |
 | IntelliSense / diagnostics / LSP | VS Code language features | Out of scope for the lean widget; no LSP client is embedded |

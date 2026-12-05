@@ -40,6 +40,8 @@ Released in `meui` v0.5.70.
 - `Ctrl+Shift+P` opens the command palette.
 - Optional minimap (`ShowMinimap`) compresses the document and supports
   click/drag scrolling.
+- Optional word wrap wraps leading/trailing display rows while keeping logical
+  lines and line numbers intact; clicks and the caret follow the wrapped row.
 - Indent guides are painted for visible indentation.
 
 ## MarkdownView

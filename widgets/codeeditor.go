@@ -318,6 +318,10 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if !e.Visible() || rect.Width <= 2 || rect.Height <= 2 {
 		return
 	}
+	if e.WordWrap {
+		e.paintWrapped(canvas, rect)
+		return
+	}
 	f, lh, gutter := e.metrics()
 	e.font, e.lineH, e.gutterW = f, lh, gutter
 	ed := e.EditorTheme
@@ -564,6 +568,9 @@ func (e *CodeEditor) linePrefix(line, col int) string {
 }
 
 func (e *CodeEditor) ensureCursorVisible() {
+	if e.ensureWrappedCursorVisible() {
+		return
+	}
 	if e.host == nil {
 		return
 	}
@@ -915,6 +922,9 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 }
 
 func (e *CodeEditor) lineColAt(x, y float32) (int, int) {
+	if e.WordWrap {
+		return e.wrappedLineColAt(x, y)
+	}
 	f, lh, gutter := e.metrics()
 	_, sy := float32(0), float32(0)
 	if e.host != nil {
@@ -1031,6 +1041,10 @@ func (e *CodeEditor) SetBoundProperty(name string, value interface{}) {
 			e.ShowMinimap = b
 			e.MarkForRedraw()
 		}
+	case "wordWrap":
+		if b, ok := value.(bool); ok {
+			e.SetWordWrap(b)
+		}
 	case "language":
 		if s, ok := value.(string); ok {
 			e.SetLanguage(s)
@@ -1043,10 +1057,6 @@ func (e *CodeEditor) SetBoundProperty(name string, value interface{}) {
 		if f, ok := value.(float64); ok {
 			e.FontSize = float32(f)
 			e.MarkForRedraw()
-		}
-	case "wordWrap":
-		if b, ok := value.(bool); ok {
-			e.WordWrap = b
 		}
 	case "showLineNumbers":
 		if b, ok := value.(bool); ok {

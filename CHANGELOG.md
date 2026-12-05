@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.73] — 2026-12-05
+
+### Added
+- CodeEditor visual word wrap (`WordWrap` / `SetWordWrap`), preserving logical
+  lines while mapping clicks and the caret to wrapped rows.
+
 ## [0.5.72] — 2026-12-05
 
 ### Added
