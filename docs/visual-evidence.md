@@ -34,3 +34,16 @@ DISPLAY=:0 import -window "$id" /tmp/launcher.png
 - 2× HiDPI launcher/dashboard/editor.
 - SDL GPU and mobile renderer captures.
 - Light/dark editor and Markdown surfaces.
+
+## HiDPI status
+
+`SDL_VIDEO_WAYLAND_SCALE_FACTOR=2` and `SDL_VIDEO_X11_SCALE_FACTOR=2` were
+tried with a probe window; both reported `Scale() == 1` on this host. There is
+no 2× display attached, so the 2× window path remains hardware-unverified.
+Theme font scaling is covered by `theme/scale_test.go`.
+
+## Other renderers
+
+`meui-render-sdlgpu` and `meui-mobile` test suites pass, but they were not
+live-captured on this machine. The GL live capture is the only end-to-end
+pixel evidence for the dark-on-light blend fix.
