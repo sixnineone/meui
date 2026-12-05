@@ -183,6 +183,7 @@ func (v *MarkdownView) rebuild(width float32) {
 	code := false
 	codeLang := ""
 	for _, raw := range strings.Split(v.text, "\n") {
+		raw = expandEditorTabs(raw, 4)
 		line := strings.TrimRight(raw, " \t")
 		if strings.HasPrefix(strings.TrimSpace(line), "```") {
 			if code {

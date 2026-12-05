@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.67] — 2026-12-05
+
+### Fixed
+- MarkdownView expands tab characters at its four-space tab stops before
+  layout, so fenced/indented Markdown also stops drawing tofu boxes.
+
 ## [0.5.66] — 2026-12-05
 
 ### Fixed
