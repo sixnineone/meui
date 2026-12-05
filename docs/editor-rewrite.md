@@ -48,9 +48,12 @@ about and kept expensive paths alive after tabs were switched away.
 
 ## Performance follow-up
 
-The rewrite removes the editor/markdown timers and full-document work. The
-enterprise shell still showed high idle CPU in local measurements while its
-remaining demo timers/updates were active; the idle gate, opt-in update ticker
-and paint-state fixes are separate (v0.5.61 / meui-gl v0.5.20). Do not claim
-the CPU issue is solved until the enterprise shell is re-measured with the
-rewritten widgets and the remaining repaint source is identified.
+The rewrite removes the editor/markdown timers and full-document work.
+`TestLeanEditorsStayIdleWithoutInput` proves the new widgets request no frame
+over a 650ms idle window.
+
+The enterprise shell still showed high idle CPU in local measurements after
+the rewrite, while its remaining demo timers/updates were disabled. The idle
+gate, opt-in update ticker and paint-state fixes are separate (v0.5.61 /
+meui-gl v0.5.20). Do not claim the CPU issue is solved until the remaining
+enterprise repaint source is identified and re-measured.
