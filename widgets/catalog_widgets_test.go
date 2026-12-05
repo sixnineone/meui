@@ -220,3 +220,16 @@ func TestCatalogMultiSelectAndTransfer(t *testing.T) {
 		t.Fatalf("transfer available=%v chosen=%v", tr.Available, tr.Chosen)
 	}
 }
+
+func TestCatalogLocalGeometry(t *testing.T) {
+	dr := NewDateRangePicker()
+	dr.SetFrameRect(graphics.NewRect(0, 0, 300, 240))
+	if r := dr.dayRect(1); r.X < 0 || r.Y < 0 || r.X > 300 || r.Y > 240 {
+		t.Fatalf("date day rect escaped local frame: %+v", r)
+	}
+	cp := NewCommandPalette()
+	cp.SetFrameRect(graphics.NewRect(0, 0, 800, 600))
+	if r := cp.panelRect(); r.X < 0 || r.Y < 0 || r.X+r.Width > 800 || r.Y+r.Height > 600 {
+		t.Fatalf("palette panel escaped local frame: %+v", r)
+	}
+}

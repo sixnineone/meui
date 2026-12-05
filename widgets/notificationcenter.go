@@ -136,3 +136,6 @@ func (n *NotificationCenter) Focusable() bool { return n.Enabled() }
 func (n *NotificationCenter) AccessibilityNode() platform.AccessibilityNode {
 	return platform.AccessibilityNode{Role: "status", Label: "Notifications", Bounds: n.FrameRect()}
 }
+
+// Toast is the single-notification value pushed into a NotificationCenter.
+type Toast = Notification

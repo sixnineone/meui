@@ -144,3 +144,14 @@ func (s *SplitButton) Focusable() bool { return s.Enabled() }
 func (s *SplitButton) AccessibilityNode() platform.AccessibilityNode {
 	return platform.AccessibilityNode{Role: "button", Label: s.Text, Bounds: s.FrameRect(), Focusable: true, Clickable: true, Hint: "Enter activates; Down opens the menu"}
 }
+
+// MenuButton is a SplitButton whose primary half is the current action and
+// whose arrow opens the host's menu. It exists so toolbars can name the
+// dropdown form explicitly.
+type MenuButton struct{ *SplitButton }
+
+func NewMenuButton(text string) *MenuButton {
+	s := NewSplitButton()
+	s.Text = text
+	return &MenuButton{SplitButton: s}
+}

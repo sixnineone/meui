@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.79] — 2026-12-05
+
+### Added
+- `MenuButton` alias for SplitButton, `InfoBar` alias for Banner, `Toast`
+  alias for Notification.
+- Regression coverage that catalog geometry stays in child-local coordinates.
+
 ## [0.5.78] — 2026-12-05
 
 ### Fixed

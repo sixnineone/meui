@@ -103,3 +103,6 @@ func (b *Banner) Focusable() bool { return b.Enabled() }
 func (b *Banner) AccessibilityNode() platform.AccessibilityNode {
 	return platform.AccessibilityNode{Role: "status", Label: b.Kind + ": " + b.Text, Bounds: b.FrameRect(), Focusable: true}
 }
+
+// InfoBar is the common name for the same inline notice surface.
+type InfoBar = Banner
