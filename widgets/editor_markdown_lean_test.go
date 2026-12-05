@@ -2,7 +2,9 @@ package widgets
 
 import (
 	"testing"
+	"time"
 
+	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 )
 
@@ -56,5 +58,23 @@ func BenchmarkLeanCodeEditorPaint(b *testing.B) {
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		e.Paint(canvas, rect)
+	}
+}
+
+func TestLeanEditorsStayIdleWithoutInput(t *testing.T) {
+	w := meui.NewWindow()
+	e := NewCodeEditor()
+	e.SetText("func main() {}\n")
+	m := NewMarkdownView()
+	m.SetText("# idle\n\nno timers\n")
+	w.AddChild(e)
+	w.AddChild(m)
+	w.MarkPainted()
+	if w.NeedsPaint() {
+		t.Fatal("window is dirty immediately after MarkPainted")
+	}
+	time.Sleep(650 * time.Millisecond)
+	if w.NeedsPaint() {
+		t.Fatal("lean editors requested a frame while idle")
 	}
 }
