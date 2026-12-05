@@ -64,7 +64,7 @@ Commands, navigation and forms:
 | `meui-widgets-dev` | v0.1.5 |
 | `meui-widgets-charts` | v0.1.3 |
 | `meui-widgets-rich` | v0.1.3 |
-| `meui-widgets-demo` | v0.1.2 |
+| `meui-widgets-demo` | v0.1.3 |
 
 The four widget modules and the demo are local git repositories under
 `publish/` on this machine; their remotes have not been created yet, so the Go
