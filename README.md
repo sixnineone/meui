@@ -613,7 +613,7 @@ widgets, all wired from Go. A few of them:
   </tr>
   <tr>
     <td width="50%"><img src="docs/screens/enterprise-datatable.png" alt="Data Table tab"><br><sub><b>Data Table</b> — a typed table with virtual scrolling, selection and sorting</sub></td>
-    <td width="50%"><img src="docs/screens/enterprise-code.png" alt="Code Editor tab"><br><sub><b>Code Editor</b> — syntax highlighting, line numbers and folding on this repository's own source</sub></td>
+    <td width="50%"><img src="docs/screens/enterprise-code.png" alt="Code Editor tab"><br><sub><b>Code Editor</b> — syntax highlighting, line numbers and fast viewport rendering on this repository's own source</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/screens/enterprise-mdi.png" alt="MDI Windows tab"><br><sub><b>MDI Windows</b> — draggable, closable child windows inside the page</sub></td>

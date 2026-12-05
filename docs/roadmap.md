@@ -93,7 +93,8 @@ See the [Flutter parity task board](parity-tasks.md) for the active work items.
 Desktop widget quality work has its own record in
 [`desktop-quality.md`](desktop-quality.md), including the
 [`DPI policy`](dpi-policy.md) and
-[`text-crispness evidence`](text-crispness.md).
+[`text-crispness evidence`](text-crispness.md) and the
+[`editor rewrite`](editor-rewrite.md).
 
 ## Paused / blocked by environment
 
