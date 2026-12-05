@@ -19,3 +19,18 @@ func TestCodeEditorExpandsTabsForTheViewport(t *testing.T) {
 		t.Fatalf("cursor offset = %d", e.CursorOffset())
 	}
 }
+
+func TestCodeEditorReceivesPrintableKeystrokes(t *testing.T) {
+	e := NewCodeEditor()
+	e.SetText("ab")
+	e.SetFocused(true)
+	e.SetCursor(0, 1)
+	ti, ok := interface{}(e).(interface{ OnCharacter(rune) })
+	if !ok {
+		t.Fatal("CodeEditor does not implement OnCharacter")
+	}
+	ti.OnCharacter('X')
+	if e.Text() != "aXb" {
+		t.Fatalf("text = %q", e.Text())
+	}
+}

@@ -588,6 +588,12 @@ func (e *CodeEditor) backspace() {
 	e.emitCursor()
 }
 
+// OnCharacter is the Window's printable-text entry point (OnChar is the
+// editor's own lower-level handler used by tests and key repeat).
+func (e *CodeEditor) OnCharacter(r rune) {
+	e.OnChar(r)
+}
+
 func (e *CodeEditor) OnChar(r rune) bool {
 	if !e.Focused() {
 		return false

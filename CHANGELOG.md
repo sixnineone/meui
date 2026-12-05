@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.69] — 2026-12-05
+
+### Fixed
+- CodeEditor implements `OnCharacter(rune)`, the Window's printable-text
+  entry point. It only had the internal `OnChar` helper, so clicks focused the
+  editor correctly but every typed character was silently dropped. This also
+  fixes typing in MarkdownEditor's source pane and enables the mobile text
+  input area.
+
 ## [0.5.68] — 2026-12-05
 
 ### Fixed
