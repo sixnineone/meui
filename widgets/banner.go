@@ -83,7 +83,8 @@ func (b *Banner) OnMouseDown(x, y float32, button int) bool {
 	if !b.Enabled() || button != 0 {
 		return false
 	}
-	if b.Closable && x >= b.FrameRect().X+b.FrameRect().Width-28 {
+	lf := localFrame(b)
+	if b.Closable && x >= lf.X+lf.Width-28 {
 		if b.OnDismiss != nil {
 			b.OnDismiss()
 		}

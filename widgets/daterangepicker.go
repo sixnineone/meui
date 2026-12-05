@@ -102,7 +102,7 @@ func (d *DateRangePicker) OnMouseDown(x, y float32, button int) bool {
 	if !d.Enabled() || button != 0 {
 		return false
 	}
-	r := d.FrameRect()
+	r := localFrame(d)
 	if y < r.Y+30 {
 		if x > r.X+r.Width-36 {
 			d.month++

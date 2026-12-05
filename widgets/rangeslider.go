@@ -113,7 +113,7 @@ func (r *RangeSlider) OnMouseUp(x, y float32, button int) bool {
 }
 
 func (r *RangeSlider) dragTo(x float32) {
-	v := r.valueAt(x, r.FrameRect())
+	v := r.valueAt(x, localFrame(r))
 	if r.active == 0 && v <= r.High {
 		r.Low = v
 	} else if r.active == 1 && v >= r.Low {

@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.83] — 2026-12-06
+
+### Fixed
+- MultiSelectComboBox dropdown is raised above siblings while open, and its
+  hover/hit geometry is fully local.
+- CommandPalette clears window focus when closed.
+- DateRangePicker month navigation and ValidationSummary rows use local event
+  coordinates when nested in offset/scroll parents.
+
 ## [0.5.82] — 2026-12-06
 
 ### Fixed

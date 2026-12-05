@@ -71,6 +71,22 @@ func (c *CommandPalette) Close() *CommandPalette {
 	c.open = false
 	c.SetVisible(false)
 	c.SetFocused(false)
+	for p := c.Parent(); p != nil; {
+		if f, ok := p.(interface {
+			FocusedChild() meui.Widget
+			SetFocusedChild(meui.Widget)
+		}); ok {
+			if f.FocusedChild() == c {
+				f.SetFocusedChild(nil)
+			}
+			break
+		}
+		pp, ok := p.(interface{ Parent() meui.Widget })
+		if !ok {
+			break
+		}
+		p = pp.Parent()
+	}
 	c.MarkForRedraw()
 	if c.OnClose != nil {
 		c.OnClose()

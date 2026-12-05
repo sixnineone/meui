@@ -115,6 +115,7 @@ func (m *MultiSelectComboBox) OnMouseDown(x, y float32, button int) bool {
 		m.Open = true
 		m.SetFocused(true)
 		m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, m.PreferredHeight()))
+		m.raise()
 		m.MarkForRedraw()
 		return true
 	}
@@ -140,7 +141,7 @@ func (m *MultiSelectComboBox) OnMouseMove(x, y float32) {
 	if !m.Open {
 		return
 	}
-	i := int((y - m.FrameRect().Y - 38) / 24)
+	i := int((y - localFrame(m).Y - 38) / 24)
 	if i < 0 || i >= len(m.Options) {
 		i = -1
 	}
@@ -157,6 +158,7 @@ func (m *MultiSelectComboBox) OnKeyDown(key platform.KeyCode, mod platform.Modif
 		m.Open = !m.Open
 		if m.Open {
 			m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, m.PreferredHeight()))
+			m.raise()
 		} else {
 			m.SetFrameRect(graphics.NewRect(fr.X, fr.Y, fr.Width, 34))
 		}
@@ -176,4 +178,25 @@ func (m *MultiSelectComboBox) Focusable() bool { return m.Enabled() }
 
 func (m *MultiSelectComboBox) AccessibilityNode() platform.AccessibilityNode {
 	return platform.AccessibilityNode{Role: "combobox", Label: m.summary(), Value: strings.Join(m.SelectedValues(), ", "), Bounds: m.FrameRect(), Focusable: true, Clickable: true}
+}
+
+// raise makes an open dropdown paint and hit-test above its siblings. The
+// widget stays in the same parent; only its child order changes.
+func (m *MultiSelectComboBox) raise() {
+	parent := m.Parent()
+	c, ok := parent.(interface {
+		Children() []meui.Widget
+		AddChild(meui.Widget)
+		RemoveChild(int)
+	})
+	if !ok {
+		return
+	}
+	for i, ch := range c.Children() {
+		if ch == m {
+			c.RemoveChild(i)
+			c.AddChild(m)
+			return
+		}
+	}
 }
