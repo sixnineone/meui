@@ -84,6 +84,12 @@ func (e *CodeEditor) ToggleFold(line int) bool {
 		e.folded = map[int]bool{}
 	}
 	e.folded[line] = !e.folded[line]
+	if e.folded[line] {
+		if r, ok := e.foldAt(line); ok && e.cursorLine > r.start && e.cursorLine <= r.end {
+			e.cursorLine, e.cursorCol = r.start, min(e.cursorCol, len(e.lines[r.start]))
+			e.collapseSelection()
+		}
+	}
 	e.ensureCursorVisible()
 	e.MarkForRedraw()
 	return true

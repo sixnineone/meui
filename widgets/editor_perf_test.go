@@ -61,3 +61,22 @@ func BenchmarkMarkdownLargeTyping(b *testing.B) {
 		v.dirty = true
 	}
 }
+
+func BenchmarkMarkdownLargePaint(b *testing.B) {
+	var src strings.Builder
+	for i := 0; i < 400; i++ {
+		src.WriteString("## Section\n\nParagraph with **bold** and `code`.\n\n- item\n- item\n\n")
+	}
+	v := NewMarkdownView()
+	v.SetText(src.String())
+	v.SetFrameRect(graphics.NewRect(0, 0, 900, 600))
+	dev := graphics.NewSoftDevice(900, 600)
+	canvas := graphics.NewCanvas(dev)
+	rect := graphics.NewRect(0, 0, 900, 600)
+	v.Paint(canvas, rect)
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		v.dirty = true
+		v.Paint(canvas, rect)
+	}
+}

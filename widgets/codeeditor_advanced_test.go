@@ -211,3 +211,25 @@ func TestEditorUnicodeFindAndReplace(t *testing.T) {
 		t.Fatalf("unicode text = %q", e.Text())
 	}
 }
+
+func TestEditorWrapSelectionFindAndFoldTogether(t *testing.T) {
+	e := NewCodeEditor()
+	e.WordWrap = true
+	e.SetText("func main() {\n\talpha := \"a very long line that must wrap several times across the viewport\"\n\tprintln(alpha)\n}\n")
+	e.SetFrameRect(graphics.NewRect(0, 0, 300, 180))
+	e.SetCursor(1, 4)
+	e.OnKeyDown(platform.KeyEnd, platform.ModShift)
+	e.OpenFind(false)
+	e.SetFindQuery("alpha")
+	dev := graphics.NewSoftDevice(300, 180)
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 300, 180))
+	before := len(e.visibleLines())
+	if !e.ToggleFold(0) {
+		t.Fatal("fold unavailable with word wrap")
+	}
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 300, 180))
+	after := len(e.visibleLines())
+	if after >= before {
+		t.Fatalf("fold did not reduce wrapped rows: %d -> %d", before, after)
+	}
+}
