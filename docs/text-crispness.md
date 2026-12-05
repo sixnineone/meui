@@ -48,9 +48,9 @@ table cells.
 Fixes in examples v0.1.63:
 
 - resolve the demo font relative to the QML file as well as the module root,
-  and fall back to a real resolved face at **11px** rather than a 6px system
+  and fall back to a real resolved face at **10px** rather than a 6px system
   fallback;
-- use role sizes 11/12/14/18;
+- use role sizes 10/10/12/14;
 - open at **1280×800**, matching the width the production surfaces use, and
   give the first tab's label column 170px;
 - enlarge the demo TextArea.
