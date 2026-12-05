@@ -5,6 +5,16 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.77] — 2026-12-05
+
+### Added
+- Composite catalog controls in core: CommandPalette, BreadcrumbBar,
+  SegmentedControl, RangeSlider, TagInput, Pagination, SplitButton, Banner,
+  EmptyState, Skeleton, NotificationCenter, Stepper, DateRangePicker,
+  MultiSelectComboBox, TransferList, FormFieldGroup and ValidationSummary.
+- Widget distribution documented in `docs/widget-catalog.md`; data, developer,
+  chart and rich widgets live in separate `meui-widgets-*` modules.
+
 ## [0.5.75] — 2026-12-05
 
 ### Added
