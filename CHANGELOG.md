@@ -5,6 +5,14 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.68] — 2026-12-05
+
+### Fixed
+- MarkdownEditor lays its SplitView out in editor-local space. It was copying
+  the parent-relative frame (including the editor's X/Y) into the child, so
+  pane coordinates were shifted twice: clicks placed the cursor several lines
+  above the pointer and scrolling/hit-testing used the wrong origin.
+
 ## [0.5.67] — 2026-12-05
 
 ### Fixed

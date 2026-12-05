@@ -73,7 +73,10 @@ func (m *MarkdownEditor) layout() {
 		return
 	}
 	r := m.FrameRect()
-	m.split.SetFrameRect(r)
+	// SplitView is a child: its frame is MarkdownEditor-local. Passing the
+	// parent-relative FrameRect (which carries the editor's X/Y) shifted every
+	// pane a second time, so clicks landed several lines above the pointer.
+	m.split.SetFrameRect(graphics.NewRect(0, 0, r.Width, r.Height))
 	m.split.ValidateLayout()
 }
 
