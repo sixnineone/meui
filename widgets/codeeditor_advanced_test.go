@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
 )
 
@@ -107,5 +108,46 @@ func TestEditorMultiCursorBelow(t *testing.T) {
 	e.OnCharacter('!')
 	if e.Text() != "one!\ntwo!" {
 		t.Fatalf("multi insert = %q", e.Text())
+	}
+}
+
+func TestEditorCommandPaletteRunsUndo(t *testing.T) {
+	e := NewCodeEditor()
+	e.SetFocused(true)
+	e.SetText("base")
+	e.SetCursor(0, 4)
+	e.OnCharacter('X')
+	if e.Text() != "baseX" {
+		t.Fatalf("setup = %q", e.Text())
+	}
+	e.OpenCommandPalette()
+	for _, r := range "undo" {
+		e.OnCharacter(r)
+	}
+	e.OnKeyDown(platform.KeyReturn, 0)
+	if e.paletteActive {
+		t.Fatal("palette stayed open")
+	}
+	if e.Text() != "base" {
+		t.Fatalf("palette undo = %q", e.Text())
+	}
+}
+
+func TestEditorMinimapPaintsAndScrolls(t *testing.T) {
+	e := NewCodeEditor()
+	e.ShowMinimap = true
+	var b strings.Builder
+	for i := 0; i < 300; i++ {
+		b.WriteString("line of code\n")
+	}
+	e.SetText(b.String())
+	e.SetFrameRect(graphics.NewRect(0, 0, 500, 200))
+	dev := graphics.NewSoftDevice(500, 200)
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 500, 200))
+	if e.OnMouseDown(470, 150, 0) != true {
+		t.Fatal("minimap press not consumed")
+	}
+	if e.ScrollOffset() <= 0 {
+		t.Fatalf("minimap did not scroll: %v", e.ScrollOffset())
 	}
 }

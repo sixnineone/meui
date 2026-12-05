@@ -56,6 +56,7 @@ type CodeEditor struct {
 	ReadOnly        bool
 	WordWrap        bool
 	ShowLineNumbers bool
+	ShowMinimap     bool
 	FontSize        float32
 	SyntaxTheme     *SyntaxTheme
 
@@ -71,11 +72,17 @@ type CodeEditor struct {
 	selActive     bool
 	dragging      bool
 	extraCursors  []editorCursor
+	minimapDrag   bool
 
 	undoStack    []editorSnapshot
 	redoStack    []editorSnapshot
 	lastEditKind string
 	lastEditAt   time.Time
+
+	paletteActive   bool
+	paletteQuery    string
+	paletteIndex    int
+	paletteCommands []paletteCommand
 
 	findActive        bool
 	findReplace       bool
@@ -331,7 +338,14 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if e.host.VisibleV() {
 		barW = e.host.BarSize
 	}
-	contentW := rect.Width - barW
+	mapW := float32(0)
+	if e.ShowMinimap {
+		mapW = 64
+		if rect.Width < 240 {
+			mapW = 0
+		}
+	}
+	contentW := rect.Width - barW - mapW
 	if contentW < 1 {
 		contentW = rect.Width
 	}
@@ -399,7 +413,11 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		}
 	}
 	canvas.Restore()
+	if e.ShowMinimap && mapW > 0 {
+		e.paintMinimap(canvas, rect, contentW, mapW, ed, sy, lh)
+	}
 	e.paintFindBar(canvas, rect, f, lh, ed)
+	e.paintPalette(canvas, rect, f, lh, ed)
 	e.host.PaintBars(canvas)
 }
 
@@ -660,6 +678,9 @@ func (e *CodeEditor) backspace() {
 // OnCharacter is the Window's printable-text entry point (OnChar is the
 // editor's own lower-level handler used by tests and key repeat).
 func (e *CodeEditor) OnCharacter(r rune) {
+	if e.paletteChar(r) {
+		return
+	}
 	if e.handleFindChar(r) {
 		return
 	}
@@ -696,6 +717,11 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 	if !e.Enabled() {
 		return false
 	}
+	if e.paletteActive {
+		if e.paletteKey(key, mod) {
+			return true
+		}
+	}
 	if e.findActive || e.findGoto {
 		if e.handleFindKey(key, mod) {
 			return true
@@ -729,6 +755,11 @@ func (e *CodeEditor) OnKeyDown(key platform.KeyCode, mod platform.Modifiers) boo
 		case platform.KeyF:
 			e.OpenFind(false)
 			return true
+		case platform.KeyP:
+			if shift {
+				e.OpenCommandPalette()
+				return true
+			}
 		case platform.KeyH:
 			e.OpenFind(true)
 			return true
@@ -919,8 +950,17 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 		e.MarkForRedraw()
 		return true
 	}
+	if e.ShowMinimap && r.Width >= 240 {
+		mapX := r.Width - mapWFor(r.Width)
+		if x >= mapX {
+			e.minimapDrag = true
+			e.scrollToMinimap(y, r.Height)
+			return true
+		}
+	}
 	e.SetFocused(true)
 	e.clearExtraCursors()
+	e.paletteActive = false
 	line, col := e.lineColAt(x, y)
 	e.cursorLine, e.cursorCol = line, col
 	e.setSelection(line, col, false)
@@ -934,6 +974,7 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 
 func (e *CodeEditor) OnMouseUp(x, y float32, button int) bool {
 	e.dragging = false
+	e.minimapDrag = false
 	if e.host != nil {
 		e.host.HandleMouseUp(x, y, button)
 		e.MarkForRedraw()
@@ -942,6 +983,10 @@ func (e *CodeEditor) OnMouseUp(x, y float32, button int) bool {
 }
 
 func (e *CodeEditor) OnMouseMove(x, y float32) {
+	if e.minimapDrag {
+		e.scrollToMinimap(y, e.FrameRect().Height)
+		return
+	}
 	if e.dragging {
 		line, col := e.lineColAt(x, y)
 		if line != e.cursorLine || col != e.cursorCol {
@@ -980,6 +1025,11 @@ func (e *CodeEditor) SetBoundProperty(name string, value interface{}) {
 	case "filePath":
 		if s, ok := value.(string); ok {
 			e.SetFilePath(s)
+		}
+	case "showMinimap":
+		if b, ok := value.(bool); ok {
+			e.ShowMinimap = b
+			e.MarkForRedraw()
 		}
 	case "language":
 		if s, ok := value.(string); ok {

@@ -30,6 +30,17 @@ Released in `meui` v0.5.70.
 - The identifier under the caret is highlighted across visible lines.
 - Tabs are expanded to four-space stops when a file is loaded so indentation
   never renders as tofu.
+- `Ctrl+D` adds the next occurrence as a multi-cursor selection;
+  `Ctrl+Alt+Down` adds a cursor below; Escape clears extras.
+- Auto-close `()[]{}` and quotes; typing a closing character steps over it,
+  and wrapping a selection is one undo step.
+- `Ctrl+/` toggles line comments; `Ctrl+Shift+D` duplicates, `Ctrl+Shift+K`
+  deletes, `Alt+Up/Down` moves lines, `Ctrl+Enter` inserts a line below.
+- Find supports `Alt+C` case, `Alt+W` whole word and `Alt+R` regex toggles.
+- `Ctrl+Shift+P` opens the command palette.
+- Optional minimap (`ShowMinimap`) compresses the document and supports
+  click/drag scrolling.
+- Indent guides are painted for visible indentation.
 
 ## MarkdownView
 
@@ -41,12 +52,20 @@ Released in `meui` v0.5.70.
 - Tables with header rows, alternating row surfaces, cell padding and borders.
 - Clickable links through `platform.OpenURL`.
 - Drag selection, `Ctrl+A`, `Ctrl+C` copy, and `SelectAll`/`SelectedText`.
+- YAML front matter is omitted from the preview; footnotes, local images,
+  `[TOC]`, heading outline (`Headings()`), word count and inline preview find
+  are supported.
+- Table columns honor `:---`, `:---:` and `---:` alignment and inline emphasis
+  inside cells.
+- Fenced code blocks use the shared syntax lexer when a language is named.
+- `Ctrl+F` in the preview opens its find bar; Enter/Shift+Enter cycle matches.
 
 ## MarkdownEditor
 
 The two panes inherit the source editor's editing/find features and the
 preview's rich rendering/selection. The demo toolbar exposes Split, Source
-only, Preview only, Read-only, Undo, Redo, Find and Replace.
+only, Preview only, Read-only, Undo, Redo, Find, Replace, Bold, Italic, Code,
+Link, Heading and List; the status line includes the live word count.
 
 ## Benchmarks
 

@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.72] — 2026-12-05
+
+### Added
+- CodeEditor command palette (`Ctrl+Shift+P`) with filtering and common
+  editing/line/navigation commands.
+- Optional CodeEditor minimap (`ShowMinimap`) with compressed document lines,
+  viewport indicator and click/drag scrolling.
+- The enterprise code tab enables the minimap.
+
 ## [0.5.71] — 2026-12-05
 
 ### Added

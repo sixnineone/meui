@@ -18,8 +18,8 @@ timer-free widget set, not an embedding of those products.
 | Indent guides | VS Code guides | Done for visible indent levels |
 | Code folding | VS Code folding | Not yet |
 | Word wrap | VS Code wrapping | Not yet |
-| Minimap | VS Code minimap | Not yet |
-| Command palette | VS Code quick command | Not yet |
+| Minimap | VS Code minimap | Done, optional `ShowMinimap` |
+| Command palette | VS Code quick command | Done: Ctrl+Shift+P |
 | IntelliSense / diagnostics / LSP | VS Code language features | Out of scope for the lean widget; no LSP client is embedded |
 
 Reference: [VS Code Basic Editing](https://code.visualstudio.com/docs/editing/codebasics),
