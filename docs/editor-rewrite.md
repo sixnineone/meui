@@ -63,3 +63,11 @@ Local measurement with the enterprise shell idle on the Markdown tab:
   examples v0.1.70)
 
 `TestScrollbarUnchangedValueDoesNotDirtyWindow` pins the fix.
+
+Benchmarks on this machine:
+
+- editor paint (700×300 software): ~5.9 ms/frame
+- single character insert: ~2.8 µs
+- idle CPU (enterprise Markdown tab): ~3%
+- `TestLeanEditorsStayIdleWithoutInput`: no frame request over 650 ms
+- `TestMarkdownEditorUsesDesktopWidth`: panes grow from 1024 to 1440

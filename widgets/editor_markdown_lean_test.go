@@ -88,3 +88,16 @@ func BenchmarkLeanCodeEditorTyping(b *testing.B) {
 		e.OnChar('x')
 	}
 }
+
+func TestMarkdownEditorUsesDesktopWidth(t *testing.T) {
+	ed := NewMarkdownEditor()
+	ed.SetFrameRect(graphics.NewRect(0, 0, 1024, 700))
+	ed.layout()
+	narrow := ed.Source().FrameRect().Width + ed.Preview().FrameRect().Width
+	ed.SetFrameRect(graphics.NewRect(0, 0, 1440, 900))
+	ed.layout()
+	wide := ed.Source().FrameRect().Width + ed.Preview().FrameRect().Width
+	if narrow <= 0 || wide <= narrow {
+		t.Fatalf("editor panes did not grow: 1024=%v 1440=%v", narrow, wide)
+	}
+}
