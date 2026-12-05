@@ -105,6 +105,12 @@ func (e *CodeEditor) SetText(text string) *CodeEditor {
 	if len(e.lines) == 0 {
 		e.lines = []string{""}
 	}
+	// Tabs have no glyph in the editor face and render as tofu. Expand them
+	// at load time so painting, cursor motion and hit-testing all use the same
+	// character columns. Four-space tab stops are the editor default.
+	for i := range e.lines {
+		e.lines[i] = expandEditorTabs(e.lines[i], e.tabWidth())
+	}
 	e.cursorLine, e.cursorCol = 0, 0
 	if e.host != nil {
 		e.host.SetOffsets(0, 0)
@@ -116,6 +122,35 @@ func (e *CodeEditor) SetText(text string) *CodeEditor {
 }
 
 func (e *CodeEditor) Text() string { return strings.Join(e.lines, "\n") }
+
+func (e *CodeEditor) tabWidth() int {
+	if e.EditorTheme != nil && e.EditorTheme.TabWidth > 0 {
+		return e.EditorTheme.TabWidth
+	}
+	return 4
+}
+
+func expandEditorTabs(line string, width int) string {
+	if width < 1 {
+		width = 4
+	}
+	if !strings.ContainsRune(line, '\t') {
+		return line
+	}
+	var b strings.Builder
+	col := 0
+	for _, r := range line {
+		if r == '\t' {
+			n := width - col%width
+			b.WriteString(strings.Repeat(" ", n))
+			col += n
+			continue
+		}
+		b.WriteRune(r)
+		col++
+	}
+	return b.String()
+}
 
 func (e *CodeEditor) SetLanguage(lang string) *CodeEditor {
 	e.Language = strings.ToLower(lang)

@@ -5,6 +5,18 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.66] — 2026-12-05
+
+### Fixed
+- CodeEditor expands tab characters to four-space tab stops when loading text.
+  The viewport face has no tab glyph, so files containing indentation were
+  drawing a tofu box per tab.
+- MarkdownEditor now implements `PanelAt`/`ValidateLayout` and forwards mouse
+  and wheel events into its source and preview panes. Previously the Window hit
+  test stopped at the editor shell, so the panes could not be focused, edited
+  or scrolled.
+- Added hit-test, wheel-routing and tab-expansion regression tests.
+
 ## [0.5.65] — 2026-12-05
 
 ### Fixed

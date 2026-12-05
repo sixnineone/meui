@@ -11,7 +11,7 @@ import (
 
 func TestLeanMarkdownPaintsAndScrolls(t *testing.T) {
 	v := NewMarkdownView()
-	v.SetText("# Title\n\nA paragraph with **bold** text.\n\n- one\n- two\n\n```go\nfunc main() {}\n```\n")
+	v.SetText("# Title\n\n" + strings.Repeat("A paragraph with **bold** text.\n\n- one\n- two\n\n", 20) + "```go\nfunc main() {}\n```\n")
 	v.SetFrameRect(graphics.NewRect(0, 0, 480, 260))
 	dev := graphics.NewSoftDevice(480, 260)
 	dev.Clear(0xFF000000)
@@ -144,5 +144,60 @@ func TestMarkdownScrollsToTheBottom(t *testing.T) {
 	_, y := v.host.Offsets()
 	if y <= 0 {
 		t.Fatalf("markdown did not scroll: offset=%v", y)
+	}
+}
+
+func TestMarkdownEditorHitTestsIntoPanes(t *testing.T) {
+	m := NewMarkdownEditor()
+	m.SetFrameRect(graphics.NewRect(0, 0, 720, 320))
+	m.layout()
+	p := m.PanelAt(100, 160)
+	if p == nil || p != m.Source() {
+		t.Fatalf("left pane hit = %T, want source", p)
+	}
+	if m.PanelAt(600, 160) != m.Preview() {
+		t.Fatalf("right pane did not hit the preview")
+	}
+	m.OnMouseDown(100, 160, 0)
+	if !m.Source().Focused() {
+		t.Fatal("clicking the source pane did not focus the editor")
+	}
+	m.Source().SetFocused(true)
+	m.Source().SetCursor(0, 0)
+	m.Source().OnChar('X')
+	if m.Text()[:1] != "X" || m.Preview().Text()[:1] != "X" {
+		t.Fatalf("typed text did not sync: source=%q preview=%q", m.Text(), m.Preview().Text())
+	}
+}
+
+func TestWindowHitTestReachesMarkdownSource(t *testing.T) {
+	w := meui.NewWindow()
+	w.SetFrameRect(graphics.NewRect(0, 0, 800, 600))
+	m := NewMarkdownEditor()
+	m.SetFrameRect(graphics.NewRect(0, 0, 720, 320))
+	w.AddChild(m)
+	w.ValidateLayout()
+	m.SetFrameRect(graphics.NewRect(0, 0, 720, 320))
+	hit := w.PanelAt(80, 160)
+	if hit != m.Source() {
+		t.Fatalf("window hit = %T, want source editor", hit)
+	}
+}
+
+func TestMarkdownEditorWheelReachesSourceAndPreview(t *testing.T) {
+	m := NewMarkdownEditor()
+	m.SetText(strings.Repeat("line\n", 200))
+	m.SetFrameRect(graphics.NewRect(0, 0, 720, 320))
+	dev := graphics.NewSoftDevice(720, 320)
+	m.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 720, 320))
+	if !m.OnMouseWheel(100, 160, 0, -1) {
+		t.Fatal("source pane did not consume wheel")
+	}
+	if m.Source().ScrollOffset() <= 0 {
+		t.Fatalf("source did not scroll: %v", m.Source().ScrollOffset())
+	}
+	m.OnMouseWheel(600, 160, 0, -1)
+	if _, y := m.Preview().host.Offsets(); y <= 0 {
+		t.Fatalf("preview did not scroll: %v", y)
 	}
 }

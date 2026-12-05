@@ -7,6 +7,7 @@ package widgets
 import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
 )
 
 type MarkdownEditorMode int
@@ -195,6 +196,69 @@ func (m *MarkdownEditor) SetBoundProperty(name string, value interface{}) {
 			m.SetSplitRatio(float32(v))
 		}
 	}
+}
+
+// PanelAt makes the editor a real container for hit-testing/focus; without it
+// the Window stopped at MarkdownEditor and neither pane could be clicked or
+// scrolled.
+func (m *MarkdownEditor) PanelAt(x, y float32) meui.Widget {
+	if m == nil || m.split == nil {
+		return nil
+	}
+	return m.split.PanelAt(x, y)
+}
+
+func (m *MarkdownEditor) ValidateLayout() {
+	if m == nil {
+		return
+	}
+	m.layout()
+	m.ClearNeedsLayout()
+	if m.split != nil {
+		m.split.ValidateLayout()
+	}
+}
+
+func (m *MarkdownEditor) CursorAt(x, y float32) *platform.Cursor {
+	if m == nil || m.split == nil {
+		return nil
+	}
+	return m.split.CursorAt(x, y)
+}
+
+func (m *MarkdownEditor) OnMouseDown(x, y float32, button int) bool {
+	if m == nil || m.split == nil {
+		return false
+	}
+	return m.split.OnMouseDown(x, y, button)
+}
+
+func (m *MarkdownEditor) OnMouseUp(x, y float32, button int) bool {
+	if m == nil || m.split == nil {
+		return false
+	}
+	return m.split.OnMouseUp(x, y, button)
+}
+
+func (m *MarkdownEditor) OnMouseMove(x, y float32) {
+	if m != nil && m.split != nil {
+		m.split.OnMouseMove(x, y)
+	}
+}
+
+func (m *MarkdownEditor) OnMouseWheel(x, y, dx, dy float32) bool {
+	if m == nil || m.split == nil {
+		return false
+	}
+	hit := m.split.PanelAt(x, y)
+	w, ok := hit.(interface {
+		OnMouseWheel(float32, float32, float32, float32) bool
+	})
+	if !ok || hit == meui.Widget(m.split) {
+		return false
+	}
+	f := hit.FrameRect()
+	return w.OnMouseWheel(x-f.X, y-f.Y, dx, dy)
 }
 
 var _ meui.Widget = (*MarkdownEditor)(nil)
