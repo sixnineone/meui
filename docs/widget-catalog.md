@@ -55,6 +55,21 @@ Commands, navigation and forms:
 - `Kanban`
 - `Scheduler`
 
+## Versions
+
+| module | version |
+|---|---|
+| `meui` | v0.5.79 |
+| `meui-widgets-data` | v0.1.3 |
+| `meui-widgets-dev` | v0.1.5 |
+| `meui-widgets-charts` | v0.1.3 |
+| `meui-widgets-rich` | v0.1.3 |
+| `meui-widgets-demo` | v0.1.2 |
+
+The four widget modules and the demo are local git repositories under
+`publish/` on this machine; their remotes have not been created yet, so the Go
+proxy cannot resolve them until those repositories are pushed.
+
 ## Demo
 
 The catalog is showcased by the standalone
