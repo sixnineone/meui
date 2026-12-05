@@ -9,7 +9,7 @@ Current stack:
 | `meui` | v0.5.74 | widgets, QML, theme, platform seam, neutral `graphics` |
 | `meui-sdl` | v0.1.6 | SDL3 window/input/IME/lifecycle/clipboard; no drawing |
 | `meui-render` | v0.2.7 | renderer-neutral `graphics.Device` adapter/factory |
-| `meui-render-gl` | v0.3.15 | OpenGL/GLES canvas, atlas, SDF and generated GLSL |
+| `meui-render-gl` | v0.3.17 | OpenGL/GLES canvas, atlas, SDF and generated GLSL |
 | `meui-gl` | v0.5.19 | application-facing SDL3 + OpenGL adapter |
 | `meui-shaders` | v0.1.4 | canonical WGSL and generated backend artifacts |
 | `meui-render-sdlgpu` | v0.2.7 | SDL3 GPU Canvas backend (Vulkan/Metal/D3D12) |

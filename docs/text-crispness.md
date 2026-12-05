@@ -58,3 +58,18 @@ Fixes in examples v0.1.63:
 The harness is evidence of no raster regression; the typography changes are
 what restore the perceived sharpness. Both are covered by screenshots at
 1024×768, 1280×800 and 1440×900.
+
+## GL text blending (v0.3.17 / meui-gl v0.5.21)
+
+Light scenes (the examples launcher and the weather dashboard) showed dark
+labels as near-invisible white ghosts while light-on-dark text looked fine.
+
+The OpenGL text batch used `ONE, ONE_MINUS_SRC_COLOR` blending for grayscale
+glyph coverage. Attenuating the destination by the glyph **colour** leaves a
+white destination almost untouched when the ink is dark, so dark text vanished.
+Grayscale coverage and image textures now blend with
+`ONE, ONE_MINUS_SRC_ALPHA`; the per-channel colour blend remains only for
+explicit LCD subpixel masks. The headless/software renderer was already
+correct, which is why `-shot` captures did not reproduce the bug.
+
+Verified with live SDL3 captures of the launcher and the nimbus dashboard.

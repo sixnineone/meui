@@ -16,8 +16,8 @@ engine artifacts in this environment.
 | `meui` | v0.5.74 |
 | `meui-sdl` | v0.1.6 |
 | `meui-render` | v0.2.7 |
-| `meui-render-gl` | v0.3.15 |
-| `meui-gl` | v0.5.20 |
+| `meui-render-gl` | v0.3.17 |
+| `meui-gl` | v0.5.21 |
 | `meui-render-sdlgpu` | v0.2.7 |
 | `meui-cli` | v0.1.22 |
 | `meui-examples` | v0.1.77 |
