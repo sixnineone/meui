@@ -432,13 +432,6 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 			canvas.DrawLine(cx-1, cy, cx+3, cy+4, line)
 		}
 	}
-	if t.showScrollL {
-		drawScroll(1, false)
-	}
-	if t.showScrollR {
-		drawScroll(rect.Width-scrollBtnW-1, true)
-	}
-
 	// Clip tab bar to exclude scroll arrows area
 	clipX := float32(0)
 	if t.showScrollL {
@@ -476,6 +469,15 @@ func (t *TabPanel) paintHorizontal(canvas *graphics.Canvas, rect graphics.Rect, 
 	}
 
 	canvas.Restore()
+
+	// Draw the overflow buttons AFTER the tabs: the last tab's opaque
+	// background otherwise covers them when the strip is scrolled.
+	if t.showScrollL {
+		drawScroll(1, false)
+	}
+	if t.showScrollR {
+		drawScroll(rect.Width-scrollBtnW-1, true)
+	}
 
 	// Action buttons at end of tab bar
 	if len(t.ActionButtons) > 0 {

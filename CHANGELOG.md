@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.60] — 2026-12-05
+
+### Fixed
+- TabPanel/TabStrip draw overflow arrows after the tabs. The last tab's opaque
+  background was covering the arrow buttons, which made a wide tab set look
+  unscrollable.
+
 ## [0.5.59] — 2026-12-05
 
 ### Fixed

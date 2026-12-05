@@ -3,6 +3,7 @@ package widgets
 import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/graphics/enums/paintstyle"
 	"github.com/sixnineone/meui/graphics/enums/pathop"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
@@ -335,22 +336,26 @@ func (s *TabStrip) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	paintTabBar(canvas, rect.Width, tabH, s.TabTheme, disabled)
 
 	const scrollBtnW = float32(18)
-	drawScroll := func(x float32, glyph string) {
+	drawScroll := func(x float32, right bool) {
 		bg := graphics.NewPaint()
-		bg.SetColor(theme.DefaultTheme.SurfaceVariant)
+		bg.SetColor(theme.DefaultTheme.Accent)
 		canvas.DrawRoundedRect(graphics.NewRect(x, 3, scrollBtnW, tabH-6), 4, 4, bg)
-		p := graphics.NewPaint()
-		p.SetColor(theme.DefaultTheme.TextPrimary)
-		t := graphics.NewText(glyph, &graphics.TextDecoration{Font: font, OnBackgroundInk: p.Color()})
-		t.Draw(canvas, x+(scrollBtnW-t.Width())/2, 3+(tabH-6-font.LineHeight())/2+font.Baseline())
+		// Draw the chevron as strokes: text glyphs are missing from some
+		// theme faces and made the only overflow affordance invisible.
+		line := graphics.NewPaint()
+		line.SetStyle(paintstyle.Stroke)
+		line.SetStrokeWidth(2)
+		line.SetColor(theme.DefaultTheme.OnAccent)
+		cx := x + scrollBtnW/2
+		cy := 3 + (tabH-6)/2
+		if right {
+			canvas.DrawLine(cx-3, cy-4, cx+1, cy, line)
+			canvas.DrawLine(cx+1, cy, cx-3, cy+4, line)
+		} else {
+			canvas.DrawLine(cx+3, cy-4, cx-1, cy, line)
+			canvas.DrawLine(cx-1, cy, cx+3, cy+4, line)
+		}
 	}
-	if s.showScrollL {
-		drawScroll(1, "<")
-	}
-	if s.showScrollR {
-		drawScroll(rect.Width-scrollBtnW-1, ">")
-	}
-
 	clipX := float32(0)
 	if s.showScrollL {
 		clipX = scrollBtnW
@@ -368,6 +373,12 @@ func (s *TabStrip) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		drawFocusIndicator(canvas, s.itemRect(font, s.selected), 4)
 	}
 	canvas.Restore()
+	if s.showScrollL {
+		drawScroll(1, false)
+	}
+	if s.showScrollR {
+		drawScroll(rect.Width-scrollBtnW-1, true)
+	}
 	canvas.Restore()
 
 	s.DrawTooltip(canvas, rect)
