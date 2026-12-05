@@ -59,6 +59,7 @@ value was unchanged. v0.5.63 skips that redundant redraw.
 Local measurement with the enterprise shell idle on the Markdown tab:
 
 - before the scrollbar fix: ~80–97% CPU
-- after the rewritten editors and scrollbar fix: ~2.6% CPU
+- after the rewritten editors and scrollbar fix: ~3% CPU (measured v0.5.63 /
+  examples v0.1.70)
 
 `TestScrollbarUnchangedValueDoesNotDirtyWindow` pins the fix.
