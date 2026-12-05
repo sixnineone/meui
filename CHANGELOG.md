@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.74] — 2026-12-05
+
+### Added
+- CodeEditor brace-region folding with gutter markers, a visible-line model,
+  scrollbar extent updates and a command-palette toggle.
+
 ## [0.5.73] — 2026-12-05
 
 ### Added

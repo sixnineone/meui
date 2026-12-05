@@ -73,6 +73,9 @@ type CodeEditor struct {
 	dragging      bool
 	extraCursors  []editorCursor
 	minimapDrag   bool
+	foldRanges    []foldRange
+	folded        map[int]bool
+	foldDirty     bool
 
 	undoStack    []editorSnapshot
 	redoStack    []editorSnapshot
@@ -335,6 +338,8 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	}
 	e.host.ScrollAmount = lh * 3
 	total := float32(len(e.lines)) * lh
+	vis := e.visibleLines()
+	total = float32(len(vis)) * lh
 	e.host.SetExtents(rect.Width, total, rect.Width, rect.Height)
 	e.host.LayoutBars(rect.Width, rect.Height)
 	_, sy := e.host.Offsets()
@@ -373,14 +378,17 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if start < 0 {
 		start = 0
 	}
-	if start > len(e.lines)-1 {
-		start = len(e.lines) - 1
+	if start > len(vis)-1 {
+		start = max(0, len(vis)-1)
 	}
 	offset := sy - float32(start)*lh
 	visible := int(rect.Height/lh) + 2
 	textX := rect.X + gutter + 8
-	for i := start; i < len(e.lines) && i < start+visible; i++ {
-		y := rect.Y + float32(i-start)*lh - offset
+	cursorRow := e.visibleRowOf(e.cursorLine)
+	for ri := start; ri < len(vis) && ri < start+visible; ri++ {
+		i := vis[ri]
+		y := rect.Y + float32(ri-start)*lh - offset
+		e.paintFoldMarker(canvas, i, y, lh, gutter, ed)
 		if i == e.cursorLine && e.Focused() {
 			cp := graphics.NewPaint()
 			cp.SetColor(ed.CurrentLine)
@@ -406,16 +414,18 @@ func (e *CodeEditor) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		carets := []editorCursor{{line: e.cursorLine, col: e.cursorCol}}
 		carets = append(carets, e.extraCursors...)
 		for _, c := range carets {
-			if c.line < start || c.line >= start+visible {
+			row := e.visibleRowOf(c.line)
+			if row < start || row >= start+visible {
 				continue
 			}
 			x := textX + f.SimpleWidth(e.linePrefix(c.line, c.col))
-			y := rect.Y + float32(c.line)*lh - sy
+			y := rect.Y + float32(row)*lh - sy
 			cur := graphics.NewPaint()
 			cur.SetColor(ed.Cursor)
 			canvas.DrawRect(graphics.NewRect(x, y+2, 1.5, lh-4), cur)
 		}
 	}
+	_ = cursorRow
 	canvas.Restore()
 	if e.ShowMinimap && mapW > 0 {
 		e.paintMinimap(canvas, rect, contentW, mapW, ed, sy, lh)
@@ -571,6 +581,16 @@ func (e *CodeEditor) ensureCursorVisible() {
 	if e.ensureWrappedCursorVisible() {
 		return
 	}
+	if e.hiddenLine(e.cursorLine) {
+		for start, on := range e.folded {
+			if !on {
+				continue
+			}
+			if r, ok := e.foldAt(start); ok && e.cursorLine > r.start && e.cursorLine <= r.end {
+				e.folded[start] = false
+			}
+		}
+	}
 	if e.host == nil {
 		return
 	}
@@ -595,6 +615,7 @@ func (e *CodeEditor) ensureCursorVisible() {
 }
 
 func (e *CodeEditor) emitText() {
+	e.foldDirty = true
 	if e.OnTextChanged != nil {
 		e.OnTextChanged(e.Text())
 	}
@@ -930,13 +951,18 @@ func (e *CodeEditor) lineColAt(x, y float32) (int, int) {
 	if e.host != nil {
 		_, sy = e.host.Offsets()
 	}
-	line := int((y + sy) / lh)
-	if line < 0 {
-		line = 0
+	vis := e.visibleLines()
+	row := int((y + sy) / lh)
+	if row < 0 {
+		row = 0
 	}
-	if line >= len(e.lines) {
-		line = len(e.lines) - 1
+	if row >= len(vis) {
+		row = len(vis) - 1
 	}
+	if row < 0 {
+		return 0, 0
+	}
+	line := vis[row]
 	col := 0
 	if x > gutter+8 {
 		target := x - gutter - 8
@@ -972,6 +998,11 @@ func (e *CodeEditor) OnMouseDown(x, y float32, button int) bool {
 	e.clearExtraCursors()
 	e.paletteActive = false
 	line, col := e.lineColAt(x, y)
+	if x < e.gutterW {
+		if e.ToggleFold(line) {
+			return true
+		}
+	}
 	e.cursorLine, e.cursorCol = line, col
 	e.setSelection(line, col, false)
 	e.dragging = true

@@ -173,3 +173,25 @@ func TestEditorWordWrapPaintsAndMapsClicks(t *testing.T) {
 		t.Fatalf("wrapped cursor did not scroll: %v", e.ScrollOffset())
 	}
 }
+
+func TestEditorFoldsBraceRegions(t *testing.T) {
+	e := NewCodeEditor()
+	e.SetText("func main() {\n\tprintln(1)\n\tprintln(2)\n}\nprintln(3)")
+	e.SetFrameRect(graphics.NewRect(0, 0, 400, 160))
+	dev := graphics.NewSoftDevice(400, 160)
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 400, 160))
+	if !e.ToggleFold(0) {
+		t.Fatal("fold region not found")
+	}
+	vis := e.visibleLines()
+	if len(vis) >= 5 {
+		t.Fatalf("fold did not hide lines: %v", vis)
+	}
+	if !e.IsFolded(0) {
+		t.Fatal("fold state false")
+	}
+	e.Paint(graphics.NewCanvas(dev), graphics.NewRect(0, 0, 400, 160))
+	if !e.ToggleFold(0) || e.IsFolded(0) {
+		t.Fatal("unfold failed")
+	}
+}

@@ -16,7 +16,7 @@ timer-free widget set, not an embedding of those products.
 | Comment toggle | VS Code toggle line comment | Done for the common language families |
 | Word navigation / smart Home / document ends | VS Code cursor movement | Done |
 | Indent guides | VS Code guides | Done for visible indent levels |
-| Code folding | VS Code folding | Not yet |
+| Code folding | VS Code folding | Done for multi-line brace regions |
 | Word wrap | VS Code wrapping | Done, visual wrapping with click mapping |
 | Minimap | VS Code minimap | Done, optional `ShowMinimap` |
 | Command palette | VS Code quick command | Done: Ctrl+Shift+P |
