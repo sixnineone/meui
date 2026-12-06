@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.85] — 2026-12-06
+
+### Added
+- Accessibility nodes for FormFieldGroup, Skeleton and ScrollPane, completing
+  role/label metadata across the composite catalog.
+
 ## [0.5.84] — 2026-12-06
 
 ### Added

@@ -555,3 +555,7 @@ func asFloat(v interface{}) (float32, bool) {
 	}
 	return 0, false
 }
+
+func (sp *ScrollPane) AccessibilityNode() platform.AccessibilityNode {
+	return platform.AccessibilityNode{Role: "group", Label: "Scrollable content", Bounds: sp.FrameRect()}
+}

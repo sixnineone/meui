@@ -3,6 +3,7 @@ package widgets
 import (
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
 
@@ -49,4 +50,8 @@ func (s *Skeleton) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		}
 		catalogFill(canvas, graphics.NewRect(x, y, w, rh), rh/2, fill)
 	}
+}
+
+func (s *Skeleton) AccessibilityNode() platform.AccessibilityNode {
+	return platform.AccessibilityNode{Role: "progressbar", Label: "Loading", Bounds: s.FrameRect()}
 }

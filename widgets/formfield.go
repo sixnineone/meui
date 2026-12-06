@@ -5,6 +5,7 @@ import (
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
 
@@ -86,4 +87,8 @@ func (f *FormFieldGroup) Validate() bool {
 	f.Error = ""
 	f.MarkForRedraw()
 	return true
+}
+
+func (f *FormFieldGroup) AccessibilityNode() platform.AccessibilityNode {
+	return platform.AccessibilityNode{Role: "group", Label: f.Label, Hint: f.Help, Bounds: f.FrameRect(), Focusable: false}
 }
