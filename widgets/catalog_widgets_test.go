@@ -408,3 +408,26 @@ func TestSplitButtonPopup(t *testing.T) {
 		t.Fatalf("split selection=%d popup=%v", selected, sb.popupWidget)
 	}
 }
+
+func TestSplitButtonPopupHover(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 600, 400))
+	sb := NewSplitButton()
+	sb.Items = []string{"One", "Two"}
+	sb.SetFrameRect(graphics.NewRect(100, 50, 160, 32))
+	win.AddChild(sb)
+	sb.SetFrameRect(graphics.NewRect(100, 50, 160, 32))
+	sb.OnMouseDown(250, 66, 0)
+	sb.OnMouseUp(250, 66, 0)
+	if sb.popupWidget == nil {
+		t.Fatal("no popup")
+	}
+	sb.popupWidget.OnMouseMove(10, 14)
+	if sb.popupWidget.hover != 0 {
+		t.Fatalf("hover=%d", sb.popupWidget.hover)
+	}
+	sb.popupWidget.OnMouseMove(10, 44)
+	if sb.popupWidget.hover != 1 {
+		t.Fatalf("hover=%d", sb.popupWidget.hover)
+	}
+}

@@ -5,6 +5,11 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.88] — 2026-12-06
+
+### Fixed
+- SplitButton dropdown rows now track hover and paint a highlight.
+
 ## [0.5.87] — 2026-12-06
 
 ### Added

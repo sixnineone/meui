@@ -172,6 +172,7 @@ func NewMenuButton(text string) *MenuButton {
 type splitPopup struct {
 	meui.BaseWidget
 	owner *SplitButton
+	hover int
 }
 
 func (p *splitPopup) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
@@ -181,7 +182,21 @@ func (p *splitPopup) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	catalogStroke(canvas, rect, 4, th.BorderStrong, 1)
 	for i, item := range p.owner.Items {
 		r := graphics.NewRect(rect.X, rect.Y+2+float32(i)*28, rect.Width, 28)
+		if i == p.hover {
+			catalogFill(canvas, r, 3, th.Hovered)
+		}
 		catalogText(canvas, catalogEllipsis(f, item, r.Width-20), r.X+10, r.Y+(28-f.LineHeight())/2+f.Baseline(), f, th.TextPrimary)
+	}
+}
+
+func (p *splitPopup) OnMouseMove(x, y float32) {
+	i := int((y - 2) / 28)
+	if i < 0 || i >= len(p.owner.Items) {
+		i = -1
+	}
+	if i != p.hover {
+		p.hover = i
+		p.MarkForRedraw()
 	}
 }
 
@@ -238,7 +253,7 @@ func (s *SplitButton) openPopup() {
 	s.closePopup()
 	pt := s.PointToRoot(0, s.FrameRect().Height+2)
 	h := float32(len(s.Items))*28 + 6
-	popup := &splitPopup{BaseWidget: *meui.NewBaseWidget(), owner: s}
+	popup := &splitPopup{BaseWidget: *meui.NewBaseWidget(), owner: s, hover: -1}
 	popup.SetFrameRect(graphics.NewRect(pt.X, pt.Y, s.FrameRect().Width, h))
 	dismiss := &splitDismiss{BaseWidget: *meui.NewBaseWidget(), owner: s}
 	dismiss.SetFrameRect(graphics.NewRect(0, 0, w.FrameRect().Width, w.FrameRect().Height))
