@@ -10,14 +10,14 @@ Current stack:
 | `meui-sdl` | v0.1.6 | SDL3 window/input/IME/lifecycle/clipboard; no drawing |
 | `meui-render` | v0.2.7 | renderer-neutral `graphics.Device` adapter/factory |
 | `meui-render-gl` | v0.3.17 | OpenGL/GLES canvas, atlas, SDF and generated GLSL |
-| `meui-gl` | v0.5.19 | application-facing SDL3 + OpenGL adapter |
+| `meui-gl` | v0.5.21 | application-facing SDL3 + OpenGL adapter |
 | `meui-shaders` | v0.1.4 | canonical WGSL and generated backend artifacts |
 | `meui-render-sdlgpu` | v0.2.7 | SDL3 GPU Canvas backend (Vulkan/Metal/D3D12) |
 | `meui-mobile` | v0.4.4 | reusable mobile shell |
 | `meui-android` | v0.1.14 | Android host and platform services |
 | `meui-ios` | v0.1.3 | iOS bridge and Xcode/SDL3 host |
 | `meui-cli` | v0.1.22 | project manager, bundling, APK |
-| `meui-examples` | v0.1.77 | examples, harnesses, tools |
+| `meui-examples` | v0.1.93 | examples, harnesses, tools |
 
 `mobilegles` is a frozen compatibility module and is not in this stack.
 
