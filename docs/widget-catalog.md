@@ -62,7 +62,7 @@ Commands, navigation and forms:
 | `meui` | v0.5.87 |
 | `meui-widgets-data` | v0.2.0 |
 | `meui-widgets-dev` | v0.1.9 |
-| `meui-widgets-charts` | v0.1.7 |
+| `meui-widgets-charts` | v0.1.8 |
 | `meui-widgets-rich` | v0.1.7 |
 | `meui-widgets-demo` | v0.2.6 |
 
