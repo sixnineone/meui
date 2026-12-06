@@ -383,3 +383,28 @@ func TestMultiSelectPopupInsideScrollPane(t *testing.T) {
 		t.Fatalf("popup frame outside window: %+v", fr)
 	}
 }
+
+func TestSplitButtonPopup(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 600, 400))
+	sb := NewSplitButton()
+	sb.SetText("Deploy")
+	sb.Items = []string{"Staging", "Production"}
+	sb.SetFrameRect(graphics.NewRect(100, 50, 160, 32))
+	win.AddChild(sb)
+	sb.SetFrameRect(graphics.NewRect(100, 50, 160, 32))
+	sb.OnMouseDown(250, 66, 0)
+	sb.OnMouseUp(250, 66, 0)
+	if sb.popupWidget == nil || len(win.LayerManager.Layers) != 2 {
+		t.Fatalf("split popup=%v layers=%d", sb.popupWidget, len(win.LayerManager.Layers))
+	}
+	if fr := sb.popupWidget.FrameRect(); fr.Y < 80 || fr.X != 100 {
+		t.Fatalf("split popup frame=%+v", fr)
+	}
+	selected := -1
+	sb.OnSelect = func(i int) { selected = i }
+	sb.popupWidget.OnMouseDown(10, 14, 0)
+	if selected != 0 || sb.popupWidget != nil {
+		t.Fatalf("split selection=%d popup=%v", selected, sb.popupWidget)
+	}
+}

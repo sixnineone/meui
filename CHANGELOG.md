@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.87] — 2026-12-06
+
+### Added
+- SplitButton dropdown items and overlay menu. The primary half invokes
+  OnClick; the arrow opens a real layer menu and reports OnSelect.
+
 ## [0.5.86] — 2026-12-06
 
 ### Fixed
