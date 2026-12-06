@@ -77,7 +77,7 @@ input, asserts state and samples pixels in both software and live SDL/GL modes.
 `-all` stops at the first failure so the next widget is not attempted.
 
 ```bash
-cd publish/meui-widgets-tester
+cd tools/widgettester
 go run . -all
 go run . -live -all
 ```
