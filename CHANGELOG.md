@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.84] — 2026-12-06
+
+### Added
+- MultiSelectComboBox uses a real window-layer popup with a dismiss backdrop,
+  so options paint above every sibling and outside clicks/wheel close it.
+- Window-focus handoff for opened command palettes and popup dismissal.
+
 ## [0.5.83] — 2026-12-06
 
 ### Fixed

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
@@ -328,5 +329,28 @@ func TestCatalogOffsetMenusAndCards(t *testing.T) {
 	nc.OnMouseDown(500-12, 18, 0)
 	if len(nc.Notifications) != 0 {
 		t.Fatal("offset notification did not dismiss")
+	}
+}
+
+func TestMultiSelectOverlayPopup(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 600, 400))
+	ms := NewMultiSelectComboBox("A", "B")
+	ms.SetFrameRect(graphics.NewRect(40, 30, 240, 34))
+	win.AddChild(ms)
+	ms.OnMouseDown(20, 10, 0)
+	if ms.popupWidget == nil || ms.FrameRect().Height != 34 {
+		t.Fatalf("overlay missing or field expanded: %v h=%.0f", ms.popupWidget, ms.FrameRect().Height)
+	}
+	if len(win.LayerManager.Layers) != 2 {
+		t.Fatalf("layers=%d", len(win.LayerManager.Layers))
+	}
+	ms.popupWidget.OnMouseDown(10, 14, 0)
+	if len(ms.SelectedValues()) != 1 || ms.SelectedValues()[0] != "A" {
+		t.Fatalf("overlay selection=%v", ms.SelectedValues())
+	}
+	ms.closePopup()
+	if len(win.LayerManager.Layers) != 0 {
+		t.Fatalf("layers after close=%d", len(win.LayerManager.Layers))
 	}
 }
