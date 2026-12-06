@@ -1,25 +1,18 @@
 # Widget tester (inside meui)
 
-This is the all-catalog tester, kept as a **nested module** under `meui/tools`
-so the core `meui` module never depends on chart/data/dev/rich widgets.
+This nested module tests the **public core widgets** one at a time. It uses only
+`github.com/sixnineone/meui` and the public SDL/GL adapter.
 
-The dependency direction is:
-
-```text
-meui-widgets-*  ->  meui
-widgettester    ->  meui + all meui-widgets-*
-```
-
-Because widget modules import core, a tester that imports every widget cannot
-be part of the core module itself without an import cycle. The nested module
-keeps it in this repository while isolating the dependency.
+The private `meui-widgets-*` extensions are deliberately not imported here, so a
+checkout of the public `meui` repository can build the tester without private
+modules.
 
 ## Run
 
 ```bash
-cd meui/tools/widgettester
+cd tools/widgettester
 go run . -list
-go run . -case pie
+go run . -case splitbutton
 go run . -all
 ```
 
@@ -28,23 +21,17 @@ go run . -all
 Live SDL/GL mode:
 
 ```bash
-go run . -live -case pie
+go run . -live -case splitbutton
 go run . -live -all
 ```
 
 Failure screenshots:
 
 ```bash
-go run . -update -case spreadsheet
+go run . -update -case splitbutton
 ```
 
-## Local development
-
-`go.mod` has local `replace` directives pointing at sibling `publish/meui-*`
-checkouts. Remove them once the widget modules are published so the tester can
-be built from the Go proxy.
-
-## Adding a widget
+## Adding a core widget
 
 Add one `Case` in `cases.go`:
 
@@ -55,9 +42,6 @@ cases["mywidget"] = Case{
     Run: func(h *Harness) {
         h.click(40, 30)
         h.expect(/* expected state */, "message")
-    },
-    Visual: func(h *Harness, img image.Image) {
-        // pixel assertions
     },
 }
 ```

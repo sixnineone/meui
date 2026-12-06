@@ -3,12 +3,8 @@ module github.com/sixnineone/meui/tools/widgettester
 go 1.25.0
 
 require (
-	github.com/sixnineone/meui v0.5.88
+	github.com/sixnineone/meui v0.5.89
 	github.com/sixnineone/meui-gl v0.5.22
-	github.com/sixnineone/meui-widgets-charts v0.1.8
-	github.com/sixnineone/meui-widgets-data v0.2.0
-	github.com/sixnineone/meui-widgets-dev v0.1.9
-	github.com/sixnineone/meui-widgets-rich v0.1.7
 )
 
 require (
@@ -25,13 +21,3 @@ require (
 )
 
 replace github.com/sixnineone/meui => ../..
-
-replace github.com/sixnineone/meui-gl => ../../../../../publish/meui-gl
-
-replace github.com/sixnineone/meui-widgets-charts => ../../../../../publish/meui-widgets-charts
-
-replace github.com/sixnineone/meui-widgets-data => ../../../../../publish/meui-widgets-data
-
-replace github.com/sixnineone/meui-widgets-dev => ../../../../../publish/meui-widgets-dev
-
-replace github.com/sixnineone/meui-widgets-rich => ../../../../../publish/meui-widgets-rich

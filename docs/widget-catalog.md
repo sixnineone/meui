@@ -1,10 +1,9 @@
 # Widget catalog
 
-MeUI is split so apps only import what they use.
+The public `meui` repository is self-contained. It does not import or require
+the private widget extensions.
 
 ## Core (`github.com/sixnineone/meui/widgets`)
-
-Commands, navigation and forms:
 
 - `CommandPalette`
 - `BreadcrumbBar`
@@ -12,11 +11,11 @@ Commands, navigation and forms:
 - `RangeSlider`
 - `TagInput`
 - `Pagination`
-- `SplitButton`
-- `Banner`
+- `SplitButton` / `MenuButton`
+- `Banner` / `InfoBar`
 - `EmptyState`
 - `Skeleton`
-- `NotificationCenter`
+- `NotificationCenter` / `Toast`
 - `Stepper`
 - `DateRangePicker`
 - `MultiSelectComboBox`
@@ -24,57 +23,13 @@ Commands, navigation and forms:
 - `FormFieldGroup`
 - `ValidationSummary`
 
-## `github.com/sixnineone/meui-widgets-data`
-
-- `PropertyGrid`
-- `TreeTable`
-- `FilterBar`
-- `QueryBuilder`
-- `Spreadsheet`
-
-## `github.com/sixnineone/meui-widgets-dev`
-
-- `DiffViewer`
-- `LogViewer`
-- `FileTree`
-
-## `github.com/sixnineone/meui-widgets-charts`
-
-- `Sparkline`
-- `LineChart`
-- `AreaChart`
-- `PieChart`
-- `CandlestickChart`
-- `Heatmap`
-- `Gantt`
-- `GraphView`
-
-## `github.com/sixnineone/meui-widgets-rich`
-
-- `RichTextEditor`
-- `Kanban`
-- `Scheduler`
-
-## Versions
-
-| module | version |
-|---|---|
-| `meui` | v0.5.87 |
-| `meui-widgets-data` | v0.2.0 |
-| `meui-widgets-dev` | v0.1.9 |
-| `meui-widgets-charts` | v0.1.8 |
-| `meui-widgets-rich` | v0.1.7 |
-| `meui-widgets-demo` | v0.2.6 |
-
-The four widget modules and the demo are local git repositories under
-`publish/` on this machine; their remotes have not been created yet, so the Go
-proxy cannot resolve them until those repositories are pushed.
+These are the supported public widgets. They build with the core module alone.
 
 ## Tester
 
-`meui-widgets-tester` isolates one widget per case, drives real window-level
-input, asserts state and samples pixels in both software and live SDL/GL modes.
-`-all` stops at the first failure so the next widget is not attempted.
+The per-widget tester lives inside this repository as a nested module at
+[`tools/widgettester`](../tools/widgettester/README.md). It tests the core
+widgets one at a time and stops at the first failure.
 
 ```bash
 cd tools/widgettester
@@ -82,21 +37,15 @@ go run . -all
 go run . -live -all
 ```
 
-## Demo
+## Private extensions
 
-The catalog is showcased by the standalone
-[`meui-widgets-demo`](https://github.com/sixnineone/meui-widgets-demo) project,
-outside `meui-examples`, so the core examples module never depends on chart,
-data, devtool or rich widgets just to build.
+Data, developer, chart, rich-productivity and gallery widgets are kept in
+private/local modules while they are developed. They are **not** published from
+this repository and are not needed to build or test `meui`.
+
+A checkout of the public repository must always build with:
 
 ```bash
-cd publish/meui-widgets-demo
-go run .
+go build ./...
+go test ./...
 ```
-
-## Rule of thumb
-
-Core gets small, universally useful controls with no optional dependencies.
-Data-heavy, developer, chart and rich-productivity surfaces live in their own
-modules. Each module paints with the active theme, has no timer-driven repaint
-and can be imported independently.
