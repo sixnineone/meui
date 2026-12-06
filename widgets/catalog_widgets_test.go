@@ -354,3 +354,32 @@ func TestMultiSelectOverlayPopup(t *testing.T) {
 		t.Fatalf("layers after close=%d", len(win.LayerManager.Layers))
 	}
 }
+
+func TestMultiSelectPopupInsideScrollPane(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 700, 500))
+	page := meui.NewPanel()
+	page.SetFrameRect(graphics.NewRect(0, 0, 700, 500))
+	win.AddChild(page)
+	sp := NewScrollPane()
+	sp.SetFrameless(true)
+	sp.SetHitTestContent(true)
+	sp.SetFrameRect(graphics.NewRect(20, 20, 660, 460))
+	page.AddChild(sp)
+	content := meui.NewPanel()
+	content.SetFrameRect(graphics.NewRect(0, 0, 640, 900))
+	sp.SetContent(content)
+	sp.SetContentSize(640, 900)
+	ms := NewMultiSelectComboBox("A", "B")
+	ms.SetFrameRect(graphics.NewRect(300, 200, 240, 34))
+	content.AddChild(ms)
+	win.ValidateLayout()
+	ms.OnMouseDown(20, 10, 0)
+	if ms.popupWidget == nil || len(win.LayerManager.Layers) != 2 {
+		t.Fatalf("popup=%v layers=%d", ms.popupWidget, len(win.LayerManager.Layers))
+	}
+	fr := ms.popupWidget.FrameRect()
+	if fr.X < 0 || fr.Y < 0 || fr.X > 700 || fr.Y > 500 {
+		t.Fatalf("popup frame outside window: %+v", fr)
+	}
+}

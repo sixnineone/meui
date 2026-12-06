@@ -303,7 +303,9 @@ func (m *MultiSelectComboBox) openPopup() bool {
 	dismiss := &multiSelectDismiss{BaseWidget: *meui.NewBaseWidget(), owner: m}
 	dismiss.SetFrameRect(graphics.NewRect(0, 0, w.FrameRect().Width, w.FrameRect().Height))
 	m.popupDismissLayer = w.LayerManager.AddLayer(8999, dismiss)
+	m.popupDismissLayer.SetFrameRect(dismiss.FrameRect())
 	m.popupLayer = w.LayerManager.AddLayer(9000, popup)
+	m.popupLayer.SetFrameRect(popup.FrameRect())
 	m.popupWidget = popup
 	m.Open = true
 	m.SetFocused(true)

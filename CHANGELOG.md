@@ -5,6 +5,14 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.86] — 2026-12-06
+
+### Fixed
+- MultiSelectComboBox sets the overlay layer frame, so the menu opens under
+  the field instead of at the window origin.
+- Added `Window.DispatchMouseDown/Up/Move`, `DispatchKeyDown` and `DispatchRune`
+  for window-level UI automation.
+
 ## [0.5.85] — 2026-12-06
 
 ### Added

@@ -2187,3 +2187,37 @@ func bubblePoint(w Widget, x, y float32) graphics.Point {
 	}
 	return graphics.Point{X: x, Y: y}
 }
+
+// DispatchMouseDown routes a synthetic press through the same path as a
+// backend pointer event. It is intended for UI automation and tests; the
+// backend remains the normal source of input.
+func (w *Window) DispatchMouseDown(x, y float32, button int) bool {
+	return w.handleMouseDown(x, y, button)
+}
+
+// DispatchMouseUp routes a synthetic release.
+func (w *Window) DispatchMouseUp(x, y float32, button int) bool {
+	return w.handleMouseUp(x, y, button)
+}
+
+// DispatchMouseMove routes a synthetic pointer move.
+func (w *Window) DispatchMouseMove(x, y float32) {
+	w.handleMouseMove(x, y)
+}
+
+// DispatchKeyDown routes a synthetic key press.
+func (w *Window) DispatchKeyDown(key platform.KeyCode, mod platform.Modifiers) bool {
+	return w.handleKeyDown(key, mod)
+}
+
+// DispatchRune routes a synthetic text rune.
+func (w *Window) DispatchRune(r rune) bool {
+	if w.focusedChild != nil {
+		if th, ok := w.focusedChild.(interface{ OnCharacter(rune) }); ok {
+			th.OnCharacter(r)
+			w.panelToExpose.MarkForRedraw()
+			return true
+		}
+	}
+	return false
+}
