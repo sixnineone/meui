@@ -70,6 +70,18 @@ The four widget modules and the demo are local git repositories under
 `publish/` on this machine; their remotes have not been created yet, so the Go
 proxy cannot resolve them until those repositories are pushed.
 
+## Tester
+
+`meui-widgets-tester` isolates one widget per case, drives real window-level
+input, asserts state and samples pixels in both software and live SDL/GL modes.
+`-all` stops at the first failure so the next widget is not attempted.
+
+```bash
+cd publish/meui-widgets-tester
+go run . -all
+go run . -live -all
+```
+
 ## Demo
 
 The catalog is showcased by the standalone
