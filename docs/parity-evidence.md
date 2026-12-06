@@ -20,7 +20,7 @@ engine artifacts in this environment.
 | `meui-gl` | v0.5.21 |
 | `meui-render-sdlgpu` | v0.2.7 |
 | `meui-cli` | v0.1.22 |
-| `meui-examples` | v0.1.95 |
+| `meui-examples` | v0.1.96 |
 | `meui-android` | v0.1.14 |
 | `meui-ios` | v0.1.3 |
 | `meui-mobile` | v0.4.4 |

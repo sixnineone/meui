@@ -59,12 +59,12 @@ Commands, navigation and forms:
 
 | module | version |
 |---|---|
-| `meui` | v0.5.85 |
+| `meui` | v0.5.87 |
 | `meui-widgets-data` | v0.2.0 |
 | `meui-widgets-dev` | v0.1.9 |
 | `meui-widgets-charts` | v0.1.7 |
 | `meui-widgets-rich` | v0.1.7 |
-| `meui-widgets-demo` | v0.2.5 |
+| `meui-widgets-demo` | v0.2.6 |
 
 The four widget modules and the demo are local git repositories under
 `publish/` on this machine; their remotes have not been created yet, so the Go
