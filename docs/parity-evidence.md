@@ -23,7 +23,7 @@ engine artifacts in this environment.
 | `meui-examples` | v0.1.96 |
 | `meui-android` | v0.1.14 |
 | `meui-ios` | v0.1.3 |
-| `meui-mobile` | v0.4.4 |
+| `meui-mobile` | v0.4.5 |
 
 ## Measured locally
 
