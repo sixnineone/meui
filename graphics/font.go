@@ -1057,6 +1057,13 @@ func ListSystemFonts(extraDirs ...string) []SystemFontInfo {
 		dirs = append(dirs,
 			"/usr/share/fonts",
 			"/usr/local/share/fonts",
+			// Android system fonts. Roboto is the primary sans face, but the
+			// symbol/monochrome/fallback faces live alongside it and are the
+			// only source of glyphs for arrows, hearts and other UI symbols.
+			// Without these directories a missing glyph stayed a tofu box.
+			"/system/fonts",
+			"/product/fonts",
+			"/system_ext/fonts",
 		)
 		if home, err := os.UserHomeDir(); err == nil {
 			dirs = append(dirs,

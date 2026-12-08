@@ -34,7 +34,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | W6 | Chart zoom/pan | classified unsupported (scope) | chart APIs expose hover/select only; no zoom/pan viewport state. |
 | W7 | Popup/layer cancellation on touch | fixed v0.5.96 | `TestTouchCancelClearsPopupLayerPress`; LayerManager cancels all visible layer widgets |
 | W8 | Widget accessibility activation on Android | suspected | Java accessibility bridge compiled, not device-verified |
-| W9 | Hummock symbolic glyph fallback on Android | reproduced | stock Android font renders `⌂`, `◔`, `♡`, `Ⅱ` etc. as tofu boxes (see evidence screenshots); replace with drawn icons or bundled glyphs |
+| W9 | Hummock symbolic glyph fallback on Android | test v0.5.98 | system font scan now includes `/system/fonts`, `/product/fonts`, `/system_ext/fonts`; emulator screenshot verification pending |
 
 ## Mobile / Android
 
