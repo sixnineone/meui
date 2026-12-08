@@ -15,8 +15,8 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G2 | No touch slop before pan | fixed v0.5.91 | 8px slop in `ScrollPane.OnMouseMove` |
 | G3 | No pan-axis lock | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis` |
 | G4 | No fling momentum | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis`; 300 px/s start, 0.92/tick decay |
-| G5 | `TouchCancel` / Android back-edge leaves pressed state | suspected | no raw touch cancel reaches `Window` or scroll pane |
-| G6 | Nested scroll handoff | suspected | inner pane stops at edge; outer never takes over |
+| G5 | `TouchCancel` / Android back-edge leaves pressed state | partial v0.5.93 | `TestTouchCancelClearsPressWithoutClick`; Android SDL raw-touch wiring still absent |
+| G6 | Nested scroll handoff | fixed v0.5.93 | `TestNestedScrollHandsOffAtInnerEdge`; fling leftovers also hand off |
 | G7 | Long-press on Android/sdl3 | suspected | recognizer exists only in legacy `meui-gl/window` path |
 | G8 | Multi-touch / pinch | unsupported | not modelled; pointer IDs are absent |
 | G9 | Drag opt-outs | partial | slider, range slider and swipe row implemented; audit editor/table/map drags |
@@ -43,7 +43,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | A2 | Device install and touch test | pending | no adb device attached |
 | A3 | Android back gesture during scroll | suspected | depends on G5 |
 | A4 | Inertial fling on Android | fixed code v0.5.92; device pending | APKs rebuilt; needs device touch test |
-| A5 | Nested native scroll surfaces | suspected | depends on G6 |
+| A5 | Nested native scroll surfaces | fixed code v0.5.93; device pending | APKs rebuilt; needs device test |
 
 ## Commands
 

@@ -69,6 +69,13 @@ type PressOwner interface {
 	OwnsPressAt(x, y float32) bool
 }
 
+// PressCanceller is notified when the platform cancels a touch (the Android
+// back-edge gesture, a system dialog, or a lost window). It must clear pressed
+// state without firing a click. ScrollPane also stops a fling.
+type PressCanceller interface {
+	CancelPress()
+}
+
 type EventHandler interface {
 	OnMouseDown(x, y float32, button int) bool
 	OnMouseUp(x, y float32, button int) bool

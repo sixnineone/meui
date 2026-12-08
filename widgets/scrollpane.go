@@ -440,6 +440,19 @@ func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
 	return false
 }
 
+// CancelPress implements meui.PressCanceller. A platform touch cancel must
+// clear the child's pressed state and stop any running fling without firing a
+// click.
+func (sp *ScrollPane) CancelPress() {
+	sp.stopFling()
+	if sp.pressActive && !sp.panning && !sp.dragForward {
+		sp.cancelPress()
+	}
+	sp.pressActive = false
+	sp.panning = false
+	sp.dragForward = false
+}
+
 func (sp *ScrollPane) OnKeyDown(keyCode platform.KeyCode, mod platform.Modifiers) bool {
 	if sp.Content != nil {
 		if kh, ok := sp.Content.(interface {
@@ -494,8 +507,8 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 			}
 			sp.lastPanAt = now
 			sp.dragLastX, sp.dragLastY = x, y
-			offX, offY := sp.host.Offsets()
-			sp.host.SetOffsets(offX+dx, offY+dy)
+			usedX, usedY := sp.scrollBy(dx, dy)
+			sp.handoff(dx-usedX, dy-usedY)
 			return
 		}
 		if sp.dragForward {
@@ -537,14 +550,14 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 			sp.cancelPress()
 			// Apply the movement accumulated so far so the first pixel of the
 			// scroll is not lost; subsequent moves are incremental.
-			offX, offY := sp.host.Offsets()
 			dx, dy = sp.pressX-x, sp.pressY-y
 			if sp.panAxis == 1 {
 				dy = 0
 			} else if sp.panAxis == 2 {
 				dx = 0
 			}
-			sp.host.SetOffsets(offX+dx, offY+dy)
+			usedX, usedY := sp.scrollBy(dx, dy)
+			sp.handoff(dx-usedX, dy-usedY)
 			sp.dragLastX, sp.dragLastY = x, y
 			return
 		}
@@ -604,13 +617,15 @@ func (sp *ScrollPane) flingStep(gen int) {
 	if !sp.flingActive || sp.flingGen != gen {
 		return
 	}
-	offX, offY := sp.host.Offsets()
 	delta := sp.flingVel * dt
+	var dx, dy float32
 	if sp.flingAxis == 1 {
-		sp.host.SetOffsets(offX+delta, offY)
+		dx = delta
 	} else if sp.flingAxis == 2 {
-		sp.host.SetOffsets(offX, offY+delta)
+		dy = delta
 	}
+	usedX, usedY := sp.scrollBy(dx, dy)
+	sp.handoff(dx-usedX, dy-usedY)
 	sp.flingVel *= 0.92
 	if math.Abs(float64(sp.flingVel)) < 60 {
 		sp.stopFling()
@@ -618,6 +633,35 @@ func (sp *ScrollPane) flingStep(gen int) {
 		sp.scheduleFling(gen)
 	}
 	sp.MarkForRedraw()
+}
+
+// scrollBy applies an external pan delta and reports how much the pane could
+// actually consume after clamping. The remainder is handed to an enclosing
+// ScrollPane, which is what lets a nested list reach its edge and then move the
+// page behind it instead of dead-stopping.
+func (sp *ScrollPane) scrollBy(dx, dy float32) (float32, float32) {
+	beforeX, beforeY := sp.host.Offsets()
+	sp.host.SetOffsets(beforeX+dx, beforeY+dy)
+	afterX, afterY := sp.host.Offsets()
+	return afterX - beforeX, afterY - beforeY
+}
+
+func ancestorScrollPane(w meui.Widget) *ScrollPane {
+	for p := parentWidget(w); p != nil; p = parentWidget(p) {
+		if sp, ok := p.(*ScrollPane); ok {
+			return sp
+		}
+	}
+	return nil
+}
+
+func (sp *ScrollPane) handoff(dx, dy float32) {
+	if dx == 0 && dy == 0 {
+		return
+	}
+	if outer := ancestorScrollPane(sp); outer != nil {
+		outer.scrollBy(dx, dy)
+	}
 }
 
 func (sp *ScrollPane) OnMouseWheel(x, y float32, dx, dy float32) bool {

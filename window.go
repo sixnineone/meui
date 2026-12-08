@@ -289,6 +289,19 @@ func (w *Window) handleUpdateCursor(x, y float32) *platform.Cursor {
 	return nil
 }
 
+func (w *Window) cancelTouchCapture() {
+	if cw, ok := w.capture.(Widget); ok {
+		for p := Widget(cw); p != nil; p = parentOf(p) {
+			if pc, ok := p.(PressCanceller); ok {
+				pc.CancelPress()
+				break
+			}
+		}
+	}
+	w.capture = nil
+	w.mouseDownWidget = nil
+}
+
 // pressOwnerFor lets a container that implements PressOwner take the stream
 // instead of the deepest hit. The nearest owner wins, so a nested scroll pane
 // beats its outer pane. It is only used on touch-profile windows: desktop
@@ -2078,6 +2091,11 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 		w.lastModifiers = ev.Mods
 		return w.handleMouseUp(ev.Pos.X, ev.Pos.Y, ev.Button)
 
+	case platform.EventTouchCancel:
+		w.cancelTouchCapture()
+		w.MarkForRedraw()
+		return true
+
 	case platform.EventMouseMove:
 		w.lastModifiers = ev.Mods
 		w.handleMouseMove(ev.Pos.X, ev.Pos.Y)
@@ -2227,6 +2245,13 @@ func bubblePoint(w Widget, x, y float32) graphics.Point {
 // backend remains the normal source of input.
 func (w *Window) DispatchMouseDown(x, y float32, button int) bool {
 	return w.handleMouseDown(x, y, button)
+}
+
+// DispatchTouchCancel routes a synthetic touch cancellation through the same
+// path as a platform cancel. It is for automation and tests.
+func (w *Window) DispatchTouchCancel() bool {
+	ev := &platform.Event{Type: platform.EventTouchCancel}
+	return w.HandleEvent(ev)
 }
 
 // DispatchMouseUp routes a synthetic release.

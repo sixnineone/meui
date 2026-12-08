@@ -148,3 +148,91 @@ func TestScrollPaneStartsFlingAndLocksAxis(t *testing.T) {
 	}
 	sp.stopFling()
 }
+
+func TestNestedScrollHandsOffAtInnerEdge(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 400, 400))
+	win.SetTouchProfile(true)
+
+	innerContent := meui.NewPanel()
+	innerContent.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	inner := NewScrollPane()
+	inner.SetContent(innerContent)
+	inner.SetContentSize(300, 300)
+	inner.SetHitTestContent(true)
+
+	outerContent := meui.NewPanel()
+	outerContent.SetFrameRect(graphics.NewRect(0, 0, 300, 800))
+	outerContent.AddChild(inner)
+	outer := NewScrollPane()
+	outer.SetContent(outerContent)
+	outer.SetContentSize(300, 800)
+	outer.SetHitTestContent(true)
+
+	win.AddChild(outer)
+	win.ValidateLayout()
+	outer.SetFrameRect(graphics.NewRect(20, 20, 300, 300))
+	outer.SetContent(outerContent)
+	outerContent.SetFrameRect(graphics.NewRect(0, 0, 300, 800))
+	outer.SetContentSize(300, 800)
+	outer.ValidateLayout()
+	inner.SetFrameRect(graphics.NewRect(0, 0, 300, 200))
+	inner.SetContent(innerContent)
+	innerContent.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	inner.SetContentSize(300, 300)
+	inner.ValidateLayout()
+
+	// The inner list scrolls 100px to its edge; the remaining 100px must move
+	// the outer page.
+	win.DispatchMouseDown(100, 120, 0)
+	win.DispatchMouseMove(100, -80)
+	win.DispatchMouseUp(100, -80, 0)
+
+	_, innerY := inner.host.Offsets()
+	_, outerY := outer.host.Offsets()
+	if innerY < 50 {
+		t.Fatalf("inner did not scroll: %v", innerY)
+	}
+	if outerY == 0 {
+		t.Fatalf("outer did not receive the remainder: inner=%v outer=%v", innerY, outerY)
+	}
+}
+
+func TestTouchCancelClearsPressWithoutClick(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 400, 400))
+	win.SetTouchProfile(true)
+	content := meui.NewPanel()
+	content.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	btn := NewButton()
+	btn.SetText("Cancel me")
+	btn.SetFrameRect(graphics.NewRect(10, 10, 160, 48))
+	clicks := 0
+	btn.SetOnClicked(func() { clicks++ })
+	content.AddChild(btn)
+	sp := NewScrollPane()
+	sp.SetContent(content)
+	sp.SetContentSize(300, 300)
+	sp.SetHitTestContent(true)
+	win.AddChild(sp)
+	win.ValidateLayout()
+	sp.SetFrameRect(graphics.NewRect(20, 20, 300, 300))
+	sp.SetContent(content)
+	content.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	sp.SetContentSize(300, 300)
+	sp.ValidateLayout()
+	btn.SetFrameRect(graphics.NewRect(10, 10, 160, 48))
+
+	win.DispatchMouseDown(50, 50, 0)
+	if !btn.Pressed {
+		t.Fatal("button did not press")
+	}
+	win.DispatchTouchCancel()
+	if btn.Pressed {
+		t.Fatal("touch cancel left the button pressed")
+	}
+	win.DispatchMouseUp(50, 50, 0)
+	if clicks != 0 {
+		t.Fatalf("touch cancel fired a click: %d", clicks)
+	}
+}
