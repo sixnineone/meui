@@ -33,7 +33,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | W5 | Kanban drag ghost and auto-scroll | classified unsupported (scope) | card moves on drop; no ghost overlay or edge auto-scroll in `kanban.go`. |
 | W6 | Chart zoom/pan | classified unsupported (scope) | chart APIs expose hover/select only; no zoom/pan viewport state. |
 | W7 | Popup/layer cancellation on touch | fixed v0.5.96 | `TestTouchCancelClearsPopupLayerPress`; LayerManager cancels all visible layer widgets |
-| W8 | Widget accessibility activation on Android | fixed v0.5.99; device pending | action-aware channel only; focus/scroll no longer dispatch as activation; `TestAppPublishesAndDispatchesAccessibility` |
+| W8 | Widget accessibility activation on Android | fixed v0.6.0; device pending | action-aware channel only; clickable QML Panels expose button/activate; `TestAppPublishesAndDispatchesAccessibility`, `TestClickablePanelIsAnAccessibleButton` |
 | W9 | Hummock symbolic glyph fallback on Android | fixed v0.5.98 | Android font dirs are scanned; emulator shows real home/discover/play/heart/close glyphs (`emulator-evidence/hummock-library-fonts.png`) |
 
 ## Mobile / Android

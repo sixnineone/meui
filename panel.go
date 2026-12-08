@@ -129,6 +129,63 @@ func (p *Panel) SetFocusable(b bool) { p.focusable = b }
 
 // Focusable reports whether the panel can take the keyboard. A clickable box can:
 // a div with a click handler that a keyboard cannot reach is not a control.
+// AccessibilityNode gives a clickable QML Rectangle button semantics. A
+// plain Panel is a layout container and contributes no node; a clickable one
+// is actionable, so a screen reader must be able to reach it even when its
+// visible text lives in child Labels.
+func (p *Panel) AccessibilityNode() platform.AccessibilityNode {
+	n := p.BaseWidget.AccessibilityNode()
+	if !p.clickable && !n.Clickable {
+		return n
+	}
+	if n.Role == "" {
+		n.Role = "button"
+	}
+	if n.Label == "" {
+		n.Label = p.firstAccessibleLabel()
+	}
+	if !n.Clickable {
+		n.Clickable = true
+	}
+	if len(n.Actions) == 0 {
+		n.Actions = []platform.AccessibilityAction{platform.AccessibilityActivate}
+	}
+	return n
+}
+
+func (p *Panel) firstAccessibleLabel() string {
+	for _, child := range p.Children() {
+		if ap, ok := child.(interface {
+			AccessibilityNode() platform.AccessibilityNode
+		}); ok {
+			if label := ap.AccessibilityNode().Label; label != "" {
+				return label
+			}
+		}
+		if c, ok := child.(interface{ Children() []Widget }); ok {
+			for _, grandchild := range c.Children() {
+				if ap, ok := grandchild.(interface {
+					AccessibilityNode() platform.AccessibilityNode
+				}); ok {
+					if label := ap.AccessibilityNode().Label; label != "" {
+						return label
+					}
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// PerformAccessibilityAction activates a clickable Panel exactly as a pointer
+// click does.
+func (p *Panel) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if action != platform.AccessibilityActivate || !p.Enabled() || !p.clickable {
+		return false
+	}
+	return p.click.Activate(p.Enabled())
+}
+
 func (p *Panel) Focusable() bool { return p.focusable || p.clickable }
 
 // ── Box appearance ──────────────────────────────────────────────────────
