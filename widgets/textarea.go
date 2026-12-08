@@ -1863,3 +1863,9 @@ func (t *TextArea) Dispose() {
 func (t *TextArea) Focusable() bool {
 	return t.Enabled()
 }
+
+// WantsDrag keeps selection/caret drags inside a focused text area. The first
+// tap may still be page-owned; once focused, the editor owns the gesture.
+func (t *TextArea) WantsDrag(x, y float32) bool {
+	return t.Enabled() && t.Focused && t.ContainsPoint(x, y)
+}

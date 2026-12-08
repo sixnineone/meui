@@ -1888,3 +1888,10 @@ func shapedIndexAtX(font graphics.Font, text string, x float32) (int, bool) {
 	}
 	return font.ShapedIndexAtX(text, x)
 }
+
+// WantsDrag keeps caret/selection drags inside a focused field out of an
+// enclosing page scroll. An unfocused field still lets the pane own the first
+// tap, so tapping it focuses rather than being swallowed by the page.
+func (t *TextField) WantsDrag(x, y float32) bool {
+	return t.Enabled() && t.Focused && t.ContainsPoint(x, y)
+}

@@ -27,7 +27,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | ID | Area | Status | Evidence / next action |
 |---|---|---|---|
 | W1 | QML `clickable` panel taps through scroll | verified | QML `ScrollView` + clickable Rectangle test |
-| W2 | QML forms/text input inside scroll | suspected | text selection vs page pan conflict |
+| W2 | QML forms/text input inside scroll | fixed v0.5.94 | focused TextField/TextArea implement `WantsDrag`; `TestFocusedTextFieldKeepsSelectionDrag` |
 | W3 | RichTextEditor wrapping and vertical scroll | suspected | known limitation from widget work |
 | W4 | Spreadsheet formulas, frozen panes, column resize | suspected | not implemented |
 | W5 | Kanban drag ghost and auto-scroll | suspected | drag bar only |

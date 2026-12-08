@@ -236,3 +236,47 @@ func TestTouchCancelClearsPressWithoutClick(t *testing.T) {
 		t.Fatalf("touch cancel fired a click: %d", clicks)
 	}
 }
+
+func TestFocusedTextFieldKeepsSelectionDrag(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 400, 400))
+	win.SetTouchProfile(true)
+	content := meui.NewPanel()
+	content.SetFrameRect(graphics.NewRect(0, 0, 300, 800))
+	tf := NewTextField()
+	tf.SetText("hello world")
+	tf.SetFrameRect(graphics.NewRect(20, 20, 220, 44))
+	content.AddChild(tf)
+	sp := NewScrollPane()
+	sp.SetContent(content)
+	sp.SetContentSize(300, 800)
+	sp.SetHitTestContent(true)
+	win.AddChild(sp)
+	win.ValidateLayout()
+	sp.SetFrameRect(graphics.NewRect(20, 20, 300, 300))
+	sp.SetContent(content)
+	content.SetFrameRect(graphics.NewRect(0, 0, 300, 800))
+	sp.SetContentSize(300, 800)
+	sp.ValidateLayout()
+	tf.SetFrameRect(graphics.NewRect(20, 20, 220, 44))
+
+	// First tap focuses the field; the pane may own this gesture.
+	win.DispatchMouseDown(20+20+80, 20+20+22, 0)
+	win.DispatchMouseUp(20+20+80, 20+20+22, 0)
+	if !tf.Focused {
+		t.Fatal("tap did not focus the text field")
+	}
+
+	// Once focused, a drag selects and must not scroll the page.
+	before := tf.SelectEnd - tf.SelectStart
+	win.DispatchMouseDown(20+20+140, 20+20+22, 0)
+	win.DispatchMouseMove(20+20+30, 20+20+22)
+	win.DispatchMouseUp(20+20+30, 20+20+22, 0)
+	after := tf.SelectEnd - tf.SelectStart
+	if after <= before {
+		t.Fatalf("selection did not grow: before=%d after=%d", before, after)
+	}
+	if _, offY := sp.host.Offsets(); offY != 0 {
+		t.Fatalf("text selection scrolled the page: %v", offY)
+	}
+}
