@@ -223,6 +223,22 @@ func (lm *LayerManager) HandleMouseDown(x, y float32, button int) bool {
 	return false
 }
 
+// CancelPress clears pressed state on every layer widget without dismissing
+// the layer. It is the popup half of an OS touch cancel.
+func (lm *LayerManager) CancelPress() {
+	if lm == nil {
+		return
+	}
+	for _, l := range lm.Layers {
+		if l == nil || l.Widget == nil || !l.Visible {
+			continue
+		}
+		if pc, ok := l.Widget.(interface{ CancelPress() }); ok {
+			pc.CancelPress()
+		}
+	}
+}
+
 func (lm *LayerManager) HandleMouseUp(x, y float32, button int) bool {
 	layer := lm.HitTest(x, y)
 	if layer != nil && layer.Widget != nil {

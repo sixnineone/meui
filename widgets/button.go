@@ -277,6 +277,12 @@ func (b *Button) OnMouseUp(x, y float32, button int) bool {
 	if !b.Enabled() {
 		return false
 	}
+	// A release only activates a button that was actually armed by a press.
+	// Without this, a release delivered after a cancelled touch (or after a
+	// layer was dismissed) could fire an action the user never started.
+	if !wasPressed {
+		return false
+	}
 	if button == 0 && b.ContainsPoint(x, y) {
 		if b.GroupID != "" && !b.Selected {
 			b.SetSelected(true)

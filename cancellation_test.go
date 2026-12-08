@@ -61,3 +61,33 @@ func TestTouchCancelClearsQMLPanelPress(t *testing.T) {
 		t.Fatalf("touch cancel fired panel click: %d", clicks)
 	}
 }
+
+func TestTouchCancelClearsPopupLayerPress(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	win.SetTouchProfile(true)
+	panel := meui.NewPanel()
+	panel.SetFrameRect(graphics.NewRect(40, 40, 200, 120))
+	btn := widgets.NewButton()
+	btn.SetText("Popup")
+	btn.SetFrameRect(graphics.NewRect(20, 20, 140, 44))
+	clicks := 0
+	btn.SetOnClicked(func() { clicks++ })
+	panel.AddChild(btn)
+	layer := win.LayerManager.AddLayer(10, panel)
+	layer.SetFrameRect(panel.FrameRect())
+	win.MarkForRedraw()
+
+	win.DispatchMouseDown(40+20+20, 40+20+20, 0)
+	if !btn.Pressed {
+		t.Fatal("popup button did not receive press")
+	}
+	win.DispatchTouchCancel()
+	if btn.Pressed {
+		t.Fatal("popup button stayed pressed after cancel")
+	}
+	win.DispatchMouseUp(40+20+20, 40+20+20, 0)
+	if clicks != 0 {
+		t.Fatalf("popup cancel fired click: %d", clicks)
+	}
+}

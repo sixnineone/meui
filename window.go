@@ -290,6 +290,9 @@ func (w *Window) handleUpdateCursor(x, y float32) *platform.Cursor {
 }
 
 func (w *Window) cancelTouchCapture() {
+	if w.LayerManager != nil {
+		w.LayerManager.CancelPress()
+	}
 	if cw, ok := w.capture.(Widget); ok {
 		for p := Widget(cw); p != nil; p = parentOf(p) {
 			if pc, ok := p.(PressCanceller); ok {

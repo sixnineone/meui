@@ -32,7 +32,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | W4 | Spreadsheet formulas, frozen panes, column resize | classified unsupported (scope) | no formula evaluator/frozen-pane or resize state in `spreadsheet.go`; separate feature work. |
 | W5 | Kanban drag ghost and auto-scroll | classified unsupported (scope) | card moves on drop; no ghost overlay or edge auto-scroll in `kanban.go`. |
 | W6 | Chart zoom/pan | classified unsupported (scope) | chart APIs expose hover/select only; no zoom/pan viewport state. |
-| W7 | Popup/layer cancellation on touch | suspected | popups dismiss on click; touch cancel path unverified |
+| W7 | Popup/layer cancellation on touch | fixed v0.5.96 | `TestTouchCancelClearsPopupLayerPress`; LayerManager cancels all visible layer widgets |
 | W8 | Widget accessibility activation on Android | suspected | Java accessibility bridge compiled, not device-verified |
 
 ## Mobile / Android

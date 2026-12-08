@@ -776,6 +776,17 @@ func (c *BaseContainer) ClearChildren() {
 }
 
 // Children returns the child list.
+// CancelPress clears pressed state on every descendant that supports it.
+// Interaction states live in the child widgets, so a container's own cancel is
+// only half the job.
+func (c *BaseContainer) CancelPress() {
+	for _, child := range c.children {
+		if pc, ok := child.(interface{ CancelPress() }); ok {
+			pc.CancelPress()
+		}
+	}
+}
+
 func (c *BaseContainer) Children() []Widget {
 	return c.children
 }

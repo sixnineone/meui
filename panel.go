@@ -899,8 +899,10 @@ func (p *Panel) OnMouseWheel(x, y float32, dx, dy float32) bool {
 // OnCharacter is gone for the same reason: it handed every typed character to every text widget in
 // the panel.
 
-// CancelPress clears the panel's armed click after an OS touch cancel.
+// CancelPress clears the panel's armed click and any pressed descendant after
+// an OS touch cancel.
 func (p *Panel) CancelPress() {
+	p.BaseContainer.CancelPress()
 	if p.click.Cancel() {
 		p.pressAnim.Set(0, p.motion().Press)
 		p.MarkForRedraw()
