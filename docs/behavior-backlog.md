@@ -34,14 +34,14 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | W6 | Chart zoom/pan | classified unsupported (scope) | chart APIs expose hover/select only; no zoom/pan viewport state. |
 | W7 | Popup/layer cancellation on touch | fixed v0.5.96 | `TestTouchCancelClearsPopupLayerPress`; LayerManager cancels all visible layer widgets |
 | W8 | Widget accessibility activation on Android | suspected | Java accessibility bridge compiled, not device-verified |
-| W9 | Hummock symbolic glyph fallback on Android | test v0.5.98 | system font scan now includes `/system/fonts`, `/product/fonts`, `/system_ext/fonts`; emulator screenshot verification pending |
+| W9 | Hummock symbolic glyph fallback on Android | fixed v0.5.98 | Android font dirs are scanned; emulator shows real home/discover/play/heart/close glyphs (`emulator-evidence/hummock-library-fonts.png`) |
 
 ## Mobile / Android
 
 | ID | Area | Status | Evidence / next action |
 |---|---|---|---|
 | A1 | APK build | fixed | Hummock, phone, device-demo arm64 APKs built |
-| A2 | Device install and touch test | partial: x86_64 emulator verified | phone + Hummock installed; swipe scrolled the phone page; tapping a Hummock album opened its popup. Arm64 physical device still pending. |
+| A2 | Device install and touch test | partial: x86_64 emulator verified | phone + Hummock installed; swipe scrolled the phone page; tapping a Hummock album opened its popup; v0.5.98 font output verified. Arm64 physical device still pending. |
 | A3 | Android back gesture during scroll | fixed code meui-gl v0.5.23; device pending | APKs rebuilt; needs device back-gesture test |
 | A4 | Inertial fling on Android | fixed code v0.5.92; device pending | APKs rebuilt; needs device touch test |
 | A5 | Nested native scroll surfaces | fixed code v0.5.93; device pending | APKs rebuilt; needs device test |
