@@ -27,7 +27,23 @@ type ScrollPane struct {
 	// frameless paints no plate and no edge: the pane is a viewport onto its content,
 	// which is what a web page inside a shell wants (the page owns its background).
 	frameless bool
-	dragging  bool
+	// Press arbitration. A touch press is forwarded to the content so it can
+	// show pressed state, but the pane keeps the stream. Moving beyond slop
+	// cancels the content press and turns the gesture into a scroll; releasing
+	// below slop replays the release as a tap.
+	pressActive   bool
+	panning       bool
+	dragForward   bool
+	dragClaimed   bool
+	panAxis       int
+	pressX        float32
+	pressY        float32
+	pressContentX float32
+	pressContentY float32
+	pressButton   int
+	pressTarget   meui.Widget
+	dragLastX     float32
+	dragLastY     float32
 	// stickyY remembers each sticky descendant's position in the CONTENT's flow, so a
 	// pass can tell "at its natural place" from "pinned". The pane owns it rather than
 	// the widget: the widget's frame is what moves, so it cannot also be the record.
@@ -38,8 +54,6 @@ type ScrollPane struct {
 	// viewport, not a control. Off by default: the enterprise panes rely on the pane
 	// receiving presses for drag-scrolling, and the web ScrollView opts in.
 	hitTestContent bool
-	dragLastX      float32
-	dragLastY      float32
 	host           *ScrollbarHost
 }
 
@@ -248,40 +262,159 @@ func (sp *ScrollPane) OnMouseDown(x, y float32, button int) bool {
 		return true
 	}
 
-	// Content area - route to content and set up drag scrolling
-	if sp.Content != nil {
-		offX, offY := sp.host.Offsets()
-		localX := x + offX
-		localY := y + offY
-		contentFrame := sp.Content.FrameRect()
-		if localX >= 0 && localX <= contentFrame.Width && localY >= 0 && localY <= contentFrame.Height {
-			// Route click to content
-			contentHandled := false
-			if el, ok := sp.Content.(interface {
-				OnMouseDown(float32, float32, int) bool
-			}); ok {
-				contentHandled = el.OnMouseDown(localX, localY, button)
-			}
-			// Route focus to content if it's focusable
-			if fh, ok := sp.Content.(interface{ OnFocus() }); ok {
-				fh.OnFocus()
-			}
-			// Only set up drag scrolling if content didn't handle the click
-			if !contentHandled {
-				sp.dragging = true
-				sp.dragLastX = x
-				sp.dragLastY = y
+	if sp.Content == nil {
+		return false
+	}
+	offX, offY := sp.host.Offsets()
+	cx, cy := x+offX, y+offY
+	target := sp.contentTargetAt(cx, cy)
+	sp.pressActive = true
+	sp.panning = false
+	sp.dragForward = false
+	sp.dragClaimed = sp.targetWantsDrag(target, cx, cy)
+	sp.panAxis = 0
+	sp.pressX, sp.pressY = x, y
+	sp.pressContentX, sp.pressContentY = cx, cy
+	sp.pressButton = button
+	sp.pressTarget = target
+	sp.dragLastX, sp.dragLastY = x, y
+
+	// Forward the press so the content paints its pressed state. The pane still
+	// owns the stream: a later move beyond slop cancels this press.
+	if el, ok := sp.Content.(interface {
+		OnMouseDown(float32, float32, int) bool
+	}); ok {
+		el.OnMouseDown(cx, cy, button)
+	}
+	if fh, ok := sp.Content.(interface{ OnFocus() }); ok {
+		fh.OnFocus()
+	}
+	return true
+}
+
+// OwnsPressAt implements meui.PressOwner. It returns false when the hit target
+// is an explicit drag surface (slider, swipe row) so the window keeps that
+// widget as the pointer owner.
+func (sp *ScrollPane) OwnsPressAt(x, y float32) bool {
+	if sp == nil || !sp.Enabled() {
+		return false
+	}
+	offX, offY := sp.host.Offsets()
+	cx, cy := x+offX, y+offY
+	if sp.Content == nil {
+		return true
+	}
+	cf := sp.Content.FrameRect()
+	if cx < 0 || cy < 0 || cx > cf.Width || cy > cf.Height {
+		return true
+	}
+	target := sp.contentTargetAt(cx, cy)
+	return !sp.targetWantsDrag(target, cx, cy)
+}
+
+func (sp *ScrollPane) contentTargetAt(cx, cy float32) meui.Widget {
+	if sp.Content == nil {
+		return nil
+	}
+	if c, ok := sp.Content.(meui.Container); ok {
+		if h := c.PanelAt(cx, cy); h != nil && h != sp.Content {
+			return h
+		}
+	}
+	return sp.Content
+}
+
+func parentWidget(w meui.Widget) meui.Widget {
+	if p, ok := w.(interface{ Parent() meui.Widget }); ok {
+		return p.Parent()
+	}
+	return nil
+}
+
+func widgetLocal(w meui.Widget, rootX, rootY float32) (float32, float32) {
+	if p, ok := w.(interface {
+		PointFromRoot(float32, float32) graphics.Point
+	}); ok {
+		pt := p.PointFromRoot(rootX, rootY)
+		return pt.X, pt.Y
+	}
+	return rootX, rootY
+}
+
+func (sp *ScrollPane) targetWantsDrag(target meui.Widget, cx, cy float32) bool {
+	if target == nil || sp.Content == nil {
+		return false
+	}
+	// Convert the content point once to root space, then to each candidate's
+	// local space. WantsDrag is a local-coordinate contract.
+	rootX, rootY := cx, cy
+	if p, ok := sp.Content.(interface {
+		PointToRoot(float32, float32) graphics.Point
+	}); ok {
+		pt := p.PointToRoot(cx, cy)
+		rootX, rootY = pt.X, pt.Y
+	}
+	for p := target; p != nil; p = parentWidget(p) {
+		if d, ok := p.(meui.DragClaimant); ok {
+			lx, ly := widgetLocal(p, rootX, rootY)
+			if d.WantsDrag(lx, ly) {
 				return true
 			}
-			return contentHandled
+		}
+		if p == sp.Content {
+			break
 		}
 	}
 	return false
 }
 
+func (sp *ScrollPane) cancelPress() {
+	if sp.Content == nil {
+		return
+	}
+	// Walk from the deepest target outward. Most widgets reset their pressed
+	// flag before checking containment; the far-out point guarantees that no
+	// click is emitted.
+	for p := sp.pressTarget; p != nil; p = parentWidget(p) {
+		if el, ok := p.(interface {
+			OnMouseUp(float32, float32, int) bool
+		}); ok {
+			el.OnMouseUp(-1e6, -1e6, sp.pressButton)
+		}
+		if p == sp.Content {
+			break
+		}
+	}
+}
+
 func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
-	sp.dragging = false
 	sp.host.HandleMouseUp(x, y, button)
+	if sp.dragForward {
+		if el, ok := sp.Content.(interface {
+			OnMouseUp(float32, float32, int) bool
+		}); ok {
+			offX, offY := sp.host.Offsets()
+			el.OnMouseUp(x+offX, y+offY, button)
+		}
+		sp.pressActive = false
+		sp.dragForward = false
+		return true
+	}
+	if sp.panning {
+		sp.panning = false
+		sp.pressActive = false
+		return true
+	}
+	if sp.pressActive {
+		sp.pressActive = false
+		if el, ok := sp.Content.(interface {
+			OnMouseUp(float32, float32, int) bool
+		}); ok {
+			offX, offY := sp.host.Offsets()
+			el.OnMouseUp(x+offX, y+offY, button)
+		}
+		return true
+	}
 	if sp.Content != nil {
 		offX, offY := sp.host.Offsets()
 		if el, ok := sp.Content.(interface {
@@ -330,23 +463,91 @@ func (sp *ScrollPane) OnBlur() {
 
 func (sp *ScrollPane) OnMouseMove(x, y float32) {
 	sp.host.UpdateHover(x, y) // overlay pills reveal on strip hover
-	// Drag scrolling
-	if sp.dragging {
-		dx := sp.dragLastX - x
-		dy := sp.dragLastY - y
-		sp.dragLastX = x
-		sp.dragLastY = y
-		offX, offY := sp.host.Offsets()
-		sp.host.SetOffsets(offX+dx, offY+dy)
+
+	if sp.pressActive {
+		if sp.panning {
+			dx := sp.dragLastX - x
+			dy := sp.dragLastY - y
+			if sp.panAxis == 1 {
+				dy = 0
+			} else if sp.panAxis == 2 {
+				dx = 0
+			}
+			sp.dragLastX, sp.dragLastY = x, y
+			offX, offY := sp.host.Offsets()
+			sp.host.SetOffsets(offX+dx, offY+dy)
+			return
+		}
+		if sp.dragForward {
+			if sp.Content != nil {
+				offX, offY := sp.host.Offsets()
+				if el, ok := sp.Content.(interface {
+					OnMouseMove(float32, float32)
+				}); ok {
+					el.OnMouseMove(x+offX, y+offY)
+				}
+			}
+			return
+		}
+		dx := x - sp.pressX
+		dy := y - sp.pressY
+		const slop = float32(8)
+		if dx*dx+dy*dy > slop*slop {
+			if sp.dragClaimed {
+				sp.pressActive = false
+				sp.dragForward = true
+				if sp.Content != nil {
+					offX, offY := sp.host.Offsets()
+					if el, ok := sp.Content.(interface {
+						OnMouseMove(float32, float32)
+					}); ok {
+						el.OnMouseMove(x+offX, y+offY)
+					}
+				}
+				return
+			}
+			sp.panning = true
+			if dx*dx > dy*dy {
+				sp.panAxis = 1
+			} else {
+				sp.panAxis = 2
+			}
+			sp.cancelPress()
+			// Apply the movement accumulated so far so the first pixel of the
+			// scroll is not lost; subsequent moves are incremental.
+			offX, offY := sp.host.Offsets()
+			dx, dy = sp.pressX-x, sp.pressY-y
+			if sp.panAxis == 1 {
+				dy = 0
+			} else if sp.panAxis == 2 {
+				dx = 0
+			}
+			sp.host.SetOffsets(offX+dx, offY+dy)
+			sp.dragLastX, sp.dragLastY = x, y
+			return
+		}
+		// Below slop: keep forwarding movement so a child that needs hover or
+		// a small nudge still sees it; no scroll happens.
+		if sp.Content != nil {
+			offX, offY := sp.host.Offsets()
+			if el, ok := sp.Content.(interface {
+				OnMouseMove(float32, float32)
+			}); ok {
+				el.OnMouseMove(x+offX, y+offY)
+			}
+		}
 		return
 	}
 
-	sp.host.HandleMouseMove(x, y)
-
-	if sp.Content != nil {
-		offX, offY := sp.host.Offsets()
-		if el, ok := sp.Content.(interface{ OnMouseMove(float32, float32) }); ok {
-			el.OnMouseMove(x+offX, y+offY)
+	if !sp.panning {
+		// Existing hover/content routing.
+		if sp.Content != nil {
+			offX, offY := sp.host.Offsets()
+			if el, ok := sp.Content.(interface {
+				OnMouseMove(float32, float32)
+			}); ok {
+				el.OnMouseMove(x+offX, y+offY)
+			}
 		}
 	}
 }

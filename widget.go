@@ -52,6 +52,23 @@ type EventListener interface {
 	OnMouseMove(x, y float32)
 }
 
+// DragClaimant is a widget that needs a pointer drag for its own behaviour
+// (a slider, a swipe row, a splitter). A scroll container asks this before
+// stealing a press, so a vertical page scroll does not turn a slider drag into
+// scrolling.
+type DragClaimant interface {
+	WantsDrag(x, y float32) bool
+}
+
+// PressOwner is a container that wants to own the whole press stream inside its
+// bounds instead of letting the deepest child capture it. ScrollPane uses it to
+// defer a child click until the pointer is released without scrolling; the
+// Window asks the ancestors of the hit widget and lets the nearest owner claim
+// the press.
+type PressOwner interface {
+	OwnsPressAt(x, y float32) bool
+}
+
 type EventHandler interface {
 	OnMouseDown(x, y float32, button int) bool
 	OnMouseUp(x, y float32, button int) bool

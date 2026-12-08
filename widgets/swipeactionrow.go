@@ -473,3 +473,9 @@ func (s *SwipeActionRow) font() graphics.Font {
 
 var _ meui.EventListener = (*SwipeActionRow)(nil)
 var _ meui.HoverTarget = (*SwipeActionRow)(nil)
+
+// WantsDrag keeps a swipe row's horizontal gesture out of a vertical page
+// scroll. The ScrollPane checks this at press time.
+func (s *SwipeActionRow) WantsDrag(x, y float32) bool {
+	return s.Enabled() && s.ContainsPoint(x, y)
+}

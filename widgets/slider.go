@@ -555,3 +555,9 @@ func (s *Slider) SetBoundProperty(propName string, value interface{}) {
 func (s *Slider) Focusable() bool {
 	return s.Enabled()
 }
+
+// WantsDrag lets a ScrollPane keep the slider, not the page, as the pointer
+// owner when a drag starts on the thumb or track.
+func (s *Slider) WantsDrag(x, y float32) bool {
+	return s.Enabled() && s.ContainsPoint(x, y)
+}

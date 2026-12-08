@@ -178,3 +178,8 @@ func (r *RangeSlider) Focusable() bool { return r.Enabled() }
 func (r *RangeSlider) AccessibilityNode() platform.AccessibilityNode {
 	return platform.AccessibilityNode{Role: "slider", Label: fmt.Sprintf("%g to %g", r.Low, r.High), Bounds: r.FrameRect(), Focusable: true, Clickable: true}
 }
+
+// WantsDrag keeps range-thumb drags out of the enclosing scroll gesture.
+func (r *RangeSlider) WantsDrag(x, y float32) bool {
+	return r.Enabled() && r.ContainsPoint(x, y)
+}

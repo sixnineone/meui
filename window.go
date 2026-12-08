@@ -289,6 +289,34 @@ func (w *Window) handleUpdateCursor(x, y float32) *platform.Cursor {
 	return nil
 }
 
+// pressOwnerFor lets a container that implements PressOwner take the stream
+// instead of the deepest hit. The nearest owner wins, so a nested scroll pane
+// beats its outer pane. It is only used on touch-profile windows: desktop
+// click/drag behaviour stays exactly as it was.
+func pressOwnerFor(start Widget, x, y float32) Widget {
+	for p := Widget(start); p != nil; p = parentOf(p) {
+		owner, ok := p.(PressOwner)
+		if !ok {
+			continue
+		}
+		localX, localY := x, y
+		if pfr, ok := p.(interface {
+			PointFromRoot(float32, float32) graphics.Point
+		}); ok {
+			pt := pfr.PointFromRoot(x, y)
+			localX, localY = pt.X, pt.Y
+		}
+		if owner.OwnsPressAt(localX, localY) {
+			return p
+		}
+		// The NEAREST owner has first refusal. If it declines because the hit
+		// target is a drag surface, the target owns the gesture; an outer
+		// scroll pane must not steal it.
+		return start
+	}
+	return start
+}
+
 func (w *Window) handleMouseDrag(x, y float32, button int) bool {
 	eventDebug("drag at (%.0f,%.0f) capture=%T", x, y, w.capture)
 	// Route to layers first (popups, dropdowns, etc.)
@@ -385,16 +413,22 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 
 	child := w.hitTest(x, y)
 	if child != nil {
+		// Focus follows the widget the user aimed at, even when a scroll container
+		// takes ownership of the pointer below.
+		focusTarget := NearestFocusable(child)
+		if w.TouchProfile() {
+			child = pressOwnerFor(child, x, y)
+		}
 		w.Drag.RecordStart(x, y)
 		w.mouseDownWidget = child
 		w.hoveredChild = child
 		w.capture = child
 
-		if _, ok := child.(FocusHandler); ok {
+		if focusTarget != nil {
 			// The deepest hit is often a label or a cell INSIDE the control the user meant. Focus the
 			// nearest focusable ancestor so a framed field, a table or a chart takes the keyboard when
 			// the click lands on its face.
-			w.setFocus(NearestFocusable(child))
+			w.setFocus(focusTarget)
 		}
 
 		handled := false
