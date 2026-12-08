@@ -203,14 +203,9 @@ func (a *App) subscribeAccessibility(root *Window) {
 		return
 	}
 	a.accessibilitySubscribed = true
-	stop := acc.OnAction(func(id string) {
-		if a.dispatchAccessibility(id, platform.AccessibilityActivate) {
-			a.PublishAccessibility()
-		}
-	})
-	if stop != nil {
-		a.accessibilityStop = append(a.accessibilityStop, stop)
-	}
+	// Prefer the action-aware channel. Subscribing to both channels would
+	// dispatch "activate" twice: the Android bridge reports an activation on
+	// both, and a screen reader would see the button fire twice.
 	if rich, ok := acc.(platform.AccessibilityActionHandler); ok {
 		stop := rich.OnAccessibilityAction(func(id string, action platform.AccessibilityAction) {
 			if a.dispatchAccessibility(id, action) {
@@ -220,6 +215,15 @@ func (a *App) subscribeAccessibility(root *Window) {
 		if stop != nil {
 			a.accessibilityStop = append(a.accessibilityStop, stop)
 		}
+		return
+	}
+	stop := acc.OnAction(func(id string) {
+		if a.dispatchAccessibility(id, platform.AccessibilityActivate) {
+			a.PublishAccessibility()
+		}
+	})
+	if stop != nil {
+		a.accessibilityStop = append(a.accessibilityStop, stop)
 	}
 }
 

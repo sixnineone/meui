@@ -33,7 +33,10 @@ type actionWidget struct {
 	acted bool
 }
 
-func (w *actionWidget) PerformAccessibilityAction(platform.AccessibilityAction) bool {
+func (w *actionWidget) PerformAccessibilityAction(action platform.AccessibilityAction) bool {
+	if action != platform.AccessibilityActivate {
+		return false
+	}
 	w.acted = true
 	return true
 }
@@ -65,10 +68,17 @@ func TestAppPublishesAndDispatchesAccessibility(t *testing.T) {
 	if id == "" {
 		t.Fatalf("Run node missing from %#v", acc.nodes)
 	}
-	if acc.action == nil {
-		t.Fatal("app did not subscribe to activation")
+	if acc.rich == nil {
+		t.Fatal("app did not subscribe to the action-aware channel")
 	}
-	acc.action(id)
+	if acc.action != nil {
+		t.Fatal("app subscribed to the legacy channel as well, risking double activation")
+	}
+	acc.rich(id, platform.AccessibilityFocus)
+	if w.acted {
+		t.Fatal("focus action was dispatched as activation")
+	}
+	acc.rich(id, platform.AccessibilityActivate)
 	if !w.acted {
 		t.Fatal("activation was not routed to the widget")
 	}
