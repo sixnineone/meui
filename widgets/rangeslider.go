@@ -183,3 +183,11 @@ func (r *RangeSlider) AccessibilityNode() platform.AccessibilityNode {
 func (r *RangeSlider) WantsDrag(x, y float32) bool {
 	return r.Enabled() && r.ContainsPoint(x, y)
 }
+
+// CancelPress ends a dragged range thumb.
+func (r *RangeSlider) CancelPress() {
+	if r.active >= 0 {
+		r.active = -1
+		r.MarkForRedraw()
+	}
+}

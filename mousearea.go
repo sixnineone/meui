@@ -201,3 +201,10 @@ func (m *MouseArea) forwardState() {
 	p.SetHoveredState(m.Hovered())
 	p.SetPushed(m.click.Pressed())
 }
+
+// CancelPress clears the MouseArea's armed click after a touch cancel.
+func (m *MouseArea) CancelPress() {
+	if m.click.Cancel() {
+		m.MarkForRedraw()
+	}
+}

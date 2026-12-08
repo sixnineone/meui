@@ -15,7 +15,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G2 | No touch slop before pan | fixed v0.5.91 | 8px slop in `ScrollPane.OnMouseMove` |
 | G3 | No pan-axis lock | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis` |
 | G4 | No fling momentum | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis`; 300 px/s start, 0.92/tick decay |
-| G5 | `TouchCancel` / Android back-edge leaves pressed state | fixed v0.5.93 + meui-gl v0.5.23 | core cancel + `TestTouchCancelSuppressesMouseUpAndFling`; SDL `FINGER_CANCELED` mapped |
+| G5 | `TouchCancel` / Android back-edge leaves pressed state | fixed v0.5.95 + meui-gl v0.5.23 | core cancel, direct Button/Panel/MouseArea `CancelPress`, `TestTouchCancelClearsDirectButtonPress`, `TestTouchCancelSuppressesMouseUpAndFling` |
 | G6 | Nested scroll handoff | fixed v0.5.93 | `TestNestedScrollHandsOffAtInnerEdge`; fling leftovers also hand off |
 | G7 | Long-press on Android/sdl3 | fixed meui-gl v0.5.23 | `TestTouchLongPressIssuesRightClick`; Android touch path uses the recognizer |
 | G8 | Multi-touch / pinch | classified unsupported (scope) | touch path collapses to the primary finger; `meui/platform.Event` has no pointer-ID stream. Not a regression; needs a new multi-pointer input model. |

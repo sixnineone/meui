@@ -479,3 +479,12 @@ var _ meui.HoverTarget = (*SwipeActionRow)(nil)
 func (s *SwipeActionRow) WantsDrag(x, y float32) bool {
 	return s.Enabled() && s.ContainsPoint(x, y)
 }
+
+// CancelPress ends an in-progress swipe without opening or activating it.
+func (s *SwipeActionRow) CancelPress() {
+	if s.dragging || s.sliding {
+		s.dragging = false
+		s.sliding = false
+		s.MarkForRedraw()
+	}
+}

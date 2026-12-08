@@ -433,3 +433,11 @@ func (b *Button) Dispose() {
 func (b *Button) Focusable() bool {
 	return b.Enabled()
 }
+
+// CancelPress clears the button's pressed state without firing a click.
+func (b *Button) CancelPress() {
+	if b.Pressed {
+		b.Pressed = false
+		b.MarkForRedraw()
+	}
+}

@@ -561,3 +561,11 @@ func (s *Slider) Focusable() bool {
 func (s *Slider) WantsDrag(x, y float32) bool {
 	return s.Enabled() && s.ContainsPoint(x, y)
 }
+
+// CancelPress ends a dragged slider without changing its value.
+func (s *Slider) CancelPress() {
+	if s.Dragging {
+		s.Dragging = false
+		s.MarkForRedraw()
+	}
+}

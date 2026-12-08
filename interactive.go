@@ -54,3 +54,16 @@ func (c *ClickBehaviour) Activate(enabled bool) bool {
 	c.OnClick()
 	return true
 }
+
+// Cancel clears the press without firing the click. It is the touch-cancel
+// path: the OS took the gesture, so the surface must not act on it.
+func (c *ClickBehaviour) Cancel() bool {
+	if !c.pressed {
+		return false
+	}
+	c.pressed = false
+	if c.OnPress != nil {
+		c.OnPress(false)
+	}
+	return true
+}
