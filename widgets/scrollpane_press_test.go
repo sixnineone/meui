@@ -280,3 +280,34 @@ func TestFocusedTextFieldKeepsSelectionDrag(t *testing.T) {
 		t.Fatalf("text selection scrolled the page: %v", offY)
 	}
 }
+
+func TestNestedWheelHandsOffAtInnerEdge(t *testing.T) {
+	innerContent := meui.NewPanel()
+	innerContent.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	inner := NewScrollPane()
+	inner.SetContent(innerContent)
+	inner.SetContentSize(300, 300)
+	inner.SetFrameRect(graphics.NewRect(0, 0, 300, 200))
+
+	outerContent := meui.NewPanel()
+	outerContent.SetFrameRect(graphics.NewRect(0, 0, 300, 800))
+	outerContent.AddChild(inner)
+	outer := NewScrollPane()
+	outer.SetContent(outerContent)
+	outer.SetContentSize(300, 800)
+	outer.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	outerContent.SetFrameRect(graphics.NewRect(0, 0, 300, 800))
+	outerContent.AddChild(inner)
+	inner.SetParent(outerContent)
+	inner.SetFrameRect(graphics.NewRect(0, 0, 300, 200))
+	outer.ValidateLayout()
+	inner.ValidateLayout()
+	if outer.host == nil || inner.host == nil {
+		t.Fatal("hosts not initialized")
+	}
+	inner.host.SetOffsets(0, 100) // at the bottom edge
+	inner.OnMouseWheel(10, 10, 0, -120)
+	if _, outerY := outer.host.Offsets(); outerY == 0 {
+		t.Fatalf("wheel did not hand off to outer pane")
+	}
+}

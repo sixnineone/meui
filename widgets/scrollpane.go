@@ -669,7 +669,20 @@ func (sp *ScrollPane) OnMouseWheel(x, y float32, dx, dy float32) bool {
 		return false
 	}
 	sp.stopFling()
-	return sp.host.HandleWheel(dx, dy)
+	beforeX, beforeY := sp.host.Offsets()
+	handled := sp.host.HandleWheel(dx, dy)
+	afterX, afterY := sp.host.Offsets()
+	if handled && dx == 0 && dy != 0 && beforeY == afterY {
+		if outer := ancestorScrollPane(sp); outer != nil {
+			return outer.OnMouseWheel(x, y, dx, dy)
+		}
+	}
+	if handled && dy == 0 && dx != 0 && beforeX == afterX {
+		if outer := ancestorScrollPane(sp); outer != nil {
+			return outer.OnMouseWheel(x, y, dx, dy)
+		}
+	}
+	return handled
 }
 
 // SetHitTestContent makes the pane's content tree visible to hit testing, so a widget
