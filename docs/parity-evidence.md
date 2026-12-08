@@ -14,10 +14,10 @@ engine artifacts in this environment.
 | Module | Version |
 |---|---|
 | `meui` | v0.5.93 |
-| `meui-sdl` | v0.1.7 |
+| `meui-sdl` | v0.1.8 |
 | `meui-render` | v0.2.7 |
 | `meui-render-gl` | v0.3.20 |
-| `meui-gl` | v0.5.22 |
+| `meui-gl` | v0.5.23 |
 | `meui-render-sdlgpu` | v0.2.7 |
 | `meui-cli` | v0.1.22 |
 | `meui-examples` | v0.1.96 |
