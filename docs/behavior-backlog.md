@@ -18,7 +18,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G5 | `TouchCancel` / Android back-edge leaves pressed state | fixed v0.5.93 + meui-gl v0.5.23 | core cancel + `TestTouchCancelSuppressesMouseUpAndFling`; SDL `FINGER_CANCELED` mapped |
 | G6 | Nested scroll handoff | fixed v0.5.93 | `TestNestedScrollHandsOffAtInnerEdge`; fling leftovers also hand off |
 | G7 | Long-press on Android/sdl3 | fixed meui-gl v0.5.23 | `TestTouchLongPressIssuesRightClick`; Android touch path uses the recognizer |
-| G8 | Multi-touch / pinch | unsupported | not modelled; pointer IDs are absent |
+| G8 | Multi-touch / pinch | classified unsupported (scope) | touch path collapses to the primary finger; `meui/platform.Event` has no pointer-ID stream. Not a regression; needs a new multi-pointer input model. |
 | G9 | Drag opt-outs | partial | slider, range slider and swipe row implemented; audit editor/table/map drags |
 | G10 | Scrollbar touch targets | suspected | bars use pane hit routing; audit bar drag during nested press |
 
@@ -28,10 +28,10 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 |---|---|---|---|
 | W1 | QML `clickable` panel taps through scroll | verified | QML `ScrollView` + clickable Rectangle test |
 | W2 | QML forms/text input inside scroll | fixed v0.5.94 | focused TextField/TextArea implement `WantsDrag`; `TestFocusedTextFieldKeepsSelectionDrag` |
-| W3 | RichTextEditor wrapping and vertical scroll | suspected | known limitation from widget work |
-| W4 | Spreadsheet formulas, frozen panes, column resize | suspected | not implemented |
-| W5 | Kanban drag ghost and auto-scroll | suspected | drag bar only |
-| W6 | Chart zoom/pan | suspected | hover/select only |
+| W3 | RichTextEditor wrapping and vertical scroll | classified unsupported (scope) | `richtext.go` wraps only on `\n` and has no scroll offset; a new line layout is required. Evidence: `Paint` line loop, no scroll fields. |
+| W4 | Spreadsheet formulas, frozen panes, column resize | classified unsupported (scope) | no formula evaluator/frozen-pane or resize state in `spreadsheet.go`; separate feature work. |
+| W5 | Kanban drag ghost and auto-scroll | classified unsupported (scope) | card moves on drop; no ghost overlay or edge auto-scroll in `kanban.go`. |
+| W6 | Chart zoom/pan | classified unsupported (scope) | chart APIs expose hover/select only; no zoom/pan viewport state. |
 | W7 | Popup/layer cancellation on touch | suspected | popups dismiss on click; touch cancel path unverified |
 | W8 | Widget accessibility activation on Android | suspected | Java accessibility bridge compiled, not device-verified |
 
