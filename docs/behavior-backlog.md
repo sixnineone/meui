@@ -13,8 +13,8 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 |---|---|---|---|
 | G1 | Clickable child steals scroll | fixed v0.5.91 | `widgets/scrollpane_press_test.go`, QML `ScrollView` root test |
 | G2 | No touch slop before pan | fixed v0.5.91 | 8px slop in `ScrollPane.OnMouseMove` |
-| G3 | No pan-axis lock | fixed v0.5.91 | horizontal/vertical lock test pending |
-| G4 | No fling momentum | test | `ScrollPane` velocity tracker + inertial ticks |
+| G3 | No pan-axis lock | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis` |
+| G4 | No fling momentum | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis`; 300 px/s start, 0.92/tick decay |
 | G5 | `TouchCancel` / Android back-edge leaves pressed state | suspected | no raw touch cancel reaches `Window` or scroll pane |
 | G6 | Nested scroll handoff | suspected | inner pane stops at edge; outer never takes over |
 | G7 | Long-press on Android/sdl3 | suspected | recognizer exists only in legacy `meui-gl/window` path |

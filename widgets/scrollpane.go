@@ -1,6 +1,9 @@
 package widgets
 
 import (
+	"math"
+	"time"
+
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
@@ -44,6 +47,14 @@ type ScrollPane struct {
 	pressTarget   meui.Widget
 	dragLastX     float32
 	dragLastY     float32
+	// Inertial scrolling after a pan. A tick only mutates offsets after
+	// checking the generation, so a new press cancels an old fling.
+	flingActive bool
+	flingGen    int
+	flingVel    float32
+	flingAxis   int
+	lastPanAt   time.Time
+	velSmoothed float32
 	// stickyY remembers each sticky descendant's position in the CONTENT's flow, so a
 	// pass can tell "at its natural place" from "pinned". The pane owns it rather than
 	// the widget: the widget's frame is what moves, so it cannot also be the record.
@@ -278,6 +289,7 @@ func (sp *ScrollPane) OnMouseDown(x, y float32, button int) bool {
 	sp.pressButton = button
 	sp.pressTarget = target
 	sp.dragLastX, sp.dragLastY = x, y
+	sp.stopFling()
 
 	// Forward the press so the content paints its pressed state. The pane still
 	// owns the stream: a later move beyond slop cancels this press.
@@ -403,6 +415,8 @@ func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
 	if sp.panning {
 		sp.panning = false
 		sp.pressActive = false
+		sp.flingAxis = sp.panAxis
+		sp.startFling(sp.velSmoothed)
 		return true
 	}
 	if sp.pressActive {
@@ -473,6 +487,12 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 			} else if sp.panAxis == 2 {
 				dx = 0
 			}
+			now := time.Now()
+			if dt := now.Sub(sp.lastPanAt).Seconds(); dt > 0 && dt < 0.2 {
+				inst := (dx + dy) / float32(dt)
+				sp.velSmoothed = sp.velSmoothed*0.7 + inst*0.3
+			}
+			sp.lastPanAt = now
 			sp.dragLastX, sp.dragLastY = x, y
 			offX, offY := sp.host.Offsets()
 			sp.host.SetOffsets(offX+dx, offY+dy)
@@ -512,6 +532,8 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 			} else {
 				sp.panAxis = 2
 			}
+			sp.lastPanAt = time.Now()
+			sp.velSmoothed = 0
 			sp.cancelPress()
 			// Apply the movement accumulated so far so the first pixel of the
 			// scroll is not lost; subsequent moves are incremental.
@@ -552,10 +574,57 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 	}
 }
 
+func (sp *ScrollPane) stopFling() {
+	sp.flingActive = false
+	sp.flingGen++
+}
+
+func (sp *ScrollPane) startFling(vel float32) {
+	if math.Abs(float64(vel)) < 300 || sp.panAxis == 0 {
+		return
+	}
+	sp.flingActive = true
+	sp.flingVel = vel
+	sp.flingGen++
+	gen := sp.flingGen
+	sp.scheduleFling(gen)
+}
+
+func (sp *ScrollPane) scheduleFling(gen int) {
+	platform.InvokeTaskAfter(func() {
+		if !sp.flingActive || sp.flingGen != gen {
+			return
+		}
+		sp.flingStep(gen)
+	}, 16*time.Millisecond)
+}
+
+func (sp *ScrollPane) flingStep(gen int) {
+	const dt = float32(0.016)
+	if !sp.flingActive || sp.flingGen != gen {
+		return
+	}
+	offX, offY := sp.host.Offsets()
+	delta := sp.flingVel * dt
+	if sp.flingAxis == 1 {
+		sp.host.SetOffsets(offX+delta, offY)
+	} else if sp.flingAxis == 2 {
+		sp.host.SetOffsets(offX, offY+delta)
+	}
+	sp.flingVel *= 0.92
+	if math.Abs(float64(sp.flingVel)) < 60 {
+		sp.stopFling()
+	} else {
+		sp.scheduleFling(gen)
+	}
+	sp.MarkForRedraw()
+}
+
 func (sp *ScrollPane) OnMouseWheel(x, y float32, dx, dy float32) bool {
 	if !sp.Enabled() {
 		return false
 	}
+	sp.stopFling()
 	return sp.host.HandleWheel(dx, dy)
 }
 

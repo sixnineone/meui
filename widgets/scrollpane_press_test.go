@@ -2,6 +2,7 @@ package widgets
 
 import (
 	"testing"
+	"time"
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
@@ -98,4 +99,52 @@ func TestScrollPaneLeavesDragWidgetsAlone(t *testing.T) {
 	if offY != 0 {
 		t.Fatalf("pane scrolled during slider drag: offY=%v", offY)
 	}
+}
+
+func TestScrollPaneStartsFlingAndLocksAxis(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 400, 400))
+	win.SetTouchProfile(true)
+	content := meui.NewPanel()
+	content.SetFrameRect(graphics.NewRect(0, 0, 600, 800))
+	sp := NewScrollPane()
+	sp.SetContent(content)
+	sp.SetContentSize(600, 800)
+	sp.SetHitTestContent(true)
+	win.AddChild(sp)
+	win.ValidateLayout()
+	sp.SetFrameRect(graphics.NewRect(20, 20, 300, 300))
+	sp.SetContent(content)
+	content.SetFrameRect(graphics.NewRect(0, 0, 600, 800))
+	sp.SetContentSize(600, 800)
+	sp.ValidateLayout()
+
+	win.DispatchMouseDown(60, 120, 0)
+	win.DispatchMouseMove(60, 80)
+	time.Sleep(20 * time.Millisecond)
+	win.DispatchMouseMove(60, 20)
+	win.DispatchMouseUp(60, 20, 0)
+	if !sp.flingActive {
+		t.Fatalf("fast pan did not start a fling (vel=%v)", sp.flingVel)
+	}
+	if sp.flingAxis != 2 {
+		t.Fatalf("fling axis=%d, want vertical", sp.flingAxis)
+	}
+	_, before := sp.host.Offsets()
+	sp.flingStep(sp.flingGen)
+	_, after := sp.host.Offsets()
+	if after <= before {
+		t.Fatalf("fling did not advance: before=%v after=%v", before, after)
+	}
+	sp.stopFling()
+
+	// A horizontal drag must not move the vertical offset.
+	win.DispatchMouseDown(180, 60, 0)
+	win.DispatchMouseMove(20, 60)
+	win.DispatchMouseUp(20, 60, 0)
+	offX, _ := sp.host.Offsets()
+	if offX == 0 {
+		t.Fatalf("horizontal drag did not scroll horizontally")
+	}
+	sp.stopFling()
 }
