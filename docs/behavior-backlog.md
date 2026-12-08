@@ -15,9 +15,9 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G2 | No touch slop before pan | fixed v0.5.91 | 8px slop in `ScrollPane.OnMouseMove` |
 | G3 | No pan-axis lock | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis` |
 | G4 | No fling momentum | fixed v0.5.92 | `TestScrollPaneStartsFlingAndLocksAxis`; 300 px/s start, 0.92/tick decay |
-| G5 | `TouchCancel` / Android back-edge leaves pressed state | partial v0.5.93 | `TestTouchCancelClearsPressWithoutClick`; Android SDL raw-touch wiring still absent |
+| G5 | `TouchCancel` / Android back-edge leaves pressed state | fixed v0.5.93 + meui-gl v0.5.23 | core cancel + `TestTouchCancelSuppressesMouseUpAndFling`; SDL `FINGER_CANCELED` mapped |
 | G6 | Nested scroll handoff | fixed v0.5.93 | `TestNestedScrollHandsOffAtInnerEdge`; fling leftovers also hand off |
-| G7 | Long-press on Android/sdl3 | suspected | recognizer exists only in legacy `meui-gl/window` path |
+| G7 | Long-press on Android/sdl3 | fixed meui-gl v0.5.23 | `TestTouchLongPressIssuesRightClick`; Android touch path uses the recognizer |
 | G8 | Multi-touch / pinch | unsupported | not modelled; pointer IDs are absent |
 | G9 | Drag opt-outs | partial | slider, range slider and swipe row implemented; audit editor/table/map drags |
 | G10 | Scrollbar touch targets | suspected | bars use pane hit routing; audit bar drag during nested press |
@@ -41,7 +41,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 |---|---|---|---|
 | A1 | APK build | fixed | Hummock, phone, device-demo arm64 APKs built |
 | A2 | Device install and touch test | pending | no adb device attached |
-| A3 | Android back gesture during scroll | suspected | depends on G5 |
+| A3 | Android back gesture during scroll | fixed code meui-gl v0.5.23; device pending | APKs rebuilt; needs device back-gesture test |
 | A4 | Inertial fling on Android | fixed code v0.5.92; device pending | APKs rebuilt; needs device touch test |
 | A5 | Nested native scroll surfaces | fixed code v0.5.93; device pending | APKs rebuilt; needs device test |
 
