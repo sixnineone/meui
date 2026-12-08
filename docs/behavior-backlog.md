@@ -42,7 +42,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | A1 | APK build | fixed | Hummock, phone, device-demo arm64 APKs built |
 | A2 | Device install and touch test | pending | no adb device attached |
 | A3 | Android back gesture during scroll | suspected | depends on G5 |
-| A4 | Inertial fling on Android | suspected | depends on G4 |
+| A4 | Inertial fling on Android | fixed code v0.5.92; device pending | APKs rebuilt; needs device touch test |
 | A5 | Nested native scroll surfaces | suspected | depends on G6 |
 
 ## Commands
