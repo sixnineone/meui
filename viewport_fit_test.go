@@ -30,11 +30,11 @@ func TestViewportFitScalesAndMapsInput(t *testing.T) {
 	canvas := graphics.NewCanvas(graphics.NewTestDevice(200, 100))
 	win.Paint(canvas, graphics.NewRect(0, 0, 200, 100))
 
-	if win.fitScale <= 0 || win.fitScale >= 1 {
-		t.Fatalf("fit scale = %v, want a shrink to leave bottom breathing room", win.fitScale)
+	if win.fitScale <= 0 {
+		t.Fatalf("fit scale = %v", win.fitScale)
 	}
-	if win.fitY < 0 {
-		t.Fatalf("fit offset y = %v", win.fitY)
+	if win.fitX > 0 || win.fitY > 0 {
+		t.Fatalf("cover fit left a gutter: offset %v,%v", win.fitX, win.fitY)
 	}
 	// A tap in the middle of the actual surface maps to the middle of the
 	// design scene, not to raw window pixels.

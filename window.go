@@ -1261,29 +1261,27 @@ func (w *Window) SetViewportFit(designW, designH float32) {
 	w.MarkForRedraw()
 }
 
-// computeViewportFit recalculates the scale for the actual surface. Three
-// logical pixels are kept below the content so a custom screen never sits
-// flush against the gesture bar.
+// computeViewportFit recalculates the scale for the actual surface. The
+// design is scaled to COVER the surface: a custom scene must never leave a
+// letterbox gutter around the app. The clip in paintFitted keeps any overflow
+// outside the window rather than letting it overlap the system bars.
 func (w *Window) computeViewportFit(actual graphics.Rect) {
 	if w.fitW <= 0 || w.fitH <= 0 {
 		w.fitScale = 1
 		return
 	}
-	const bottomBreathe = float32(3)
-	availW := actual.Width
-	availH := actual.Height - bottomBreathe
-	if availW <= 0 || availH <= 0 {
+	if actual.Width <= 0 || actual.Height <= 0 {
 		w.fitScale = 1
 		return
 	}
-	scale := availW / w.fitW
-	if hs := availH / w.fitH; hs < scale {
+	scale := actual.Width / w.fitW
+	if hs := actual.Height / w.fitH; hs > scale {
 		scale = hs
 	}
 	w.fitActualW, w.fitActualH = actual.Width, actual.Height
 	w.fitScale = scale
 	w.fitX = (actual.Width - w.fitW*scale) / 2
-	w.fitY = (availH - w.fitH*scale) / 2
+	w.fitY = (actual.Height - w.fitH*scale) / 2
 }
 
 // ViewportFit reports the current fitted viewport scale and offset. It is zero

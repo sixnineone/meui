@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-09
+
+### Fixed
+- Fixed-design QML viewports now scale to COVER the surface instead of
+  letterboxing. This removes the white gutters on Hummock at the left, right
+  and bottom while retaining the clip that prevents overflow.
+
 ## [0.7.0] — 2026-12-09
 
 ### Added
