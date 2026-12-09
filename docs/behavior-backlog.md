@@ -20,6 +20,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G7 | Long-press on Android/sdl3 | fixed meui-gl v0.5.23 | `TestTouchLongPressIssuesRightClick`; Android touch path uses the recognizer |
 | G8 | Multi-touch / pinch | classified unsupported (scope) | touch path collapses to the primary finger; `meui/platform.Event` has no pointer-ID stream. Not a regression; needs a new multi-pointer input model. |
 | G9 | Drag opt-outs | partial | slider, range slider and swipe row implemented; audit editor/table/map drags |
+| G11 | Back navigation leaves a pointer captured | fixed v0.6.2 | `Window.EventBack` cancels touch capture; `TestBackCancelsArmedPress` |
 | G10 | Scrollbar touch targets | suspected | bars use pane hit routing; audit bar drag during nested press |
 
 ## QML and widgets

@@ -5,6 +5,7 @@ import (
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/widgets"
 )
 
@@ -89,5 +90,32 @@ func TestTouchCancelClearsPopupLayerPress(t *testing.T) {
 	win.DispatchMouseUp(40+20+20, 40+20+20, 0)
 	if clicks != 0 {
 		t.Fatalf("popup cancel fired click: %d", clicks)
+	}
+}
+
+func TestBackCancelsArmedPress(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	win.SetTouchProfile(true)
+	btn := widgets.NewButton()
+	btn.SetText("Back")
+	btn.SetFrameRect(graphics.NewRect(20, 20, 160, 48))
+	clicks := 0
+	btn.SetOnClicked(func() { clicks++ })
+	win.AddChild(btn)
+	win.ValidateLayout()
+	btn.SetFrameRect(graphics.NewRect(20, 20, 160, 48))
+
+	win.DispatchMouseDown(60, 40, 0)
+	if !btn.Pressed {
+		t.Fatal("button did not press")
+	}
+	win.HandleEvent(&platform.Event{Type: platform.EventBack})
+	if btn.Pressed {
+		t.Fatal("back left the button armed")
+	}
+	win.DispatchMouseUp(60, 40, 0)
+	if clicks != 0 {
+		t.Fatalf("back released into a click: %d", clicks)
 	}
 }

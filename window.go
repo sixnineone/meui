@@ -2077,6 +2077,9 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 	}
 	switch ev.Type {
 	case platform.EventBack:
+		// A navigation gesture while a finger is down must not leave a control
+		// armed or a scroll captured after the page changes.
+		w.cancelTouchCapture()
 		// Consumed only if the app handled it; false lets the adapter close the
 		// window, which is the platform's behaviour at the root of the stack.
 		if w.onBack != nil && w.onBack() {
