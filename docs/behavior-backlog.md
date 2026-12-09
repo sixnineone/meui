@@ -23,6 +23,9 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G11 | Back navigation leaves a pointer captured | fixed v0.6.2 | `Window.EventBack` cancels touch capture; `TestBackCancelsArmedPress` |
 | G12 | Touch cancel leaves scrollbar drag armed | fixed v0.6.5 | `ScrollPane.CancelPress` releases bar drags; `TestScrollPaneScrollbarDragIsNotStolenByPan` |
 | G10 | Scrollbar touch targets | fixed v0.6.3 | `ScrollPane.OnMouseMove` routes bar drags; `TestScrollPaneScrollbarDragIsNotStolenByPan` |
+| G13 | A touch drag on a list started a drag-and-drop reorder instead of a scroll | fixed v0.6.7; emulator | `TestListViewTouchDragNeverStartsReorder`; Android ListView now scrolls (debug move/offset trace + `emulator-evidence/device-demo-list-gesture-*.png`) |
+| G14 | List rows selected on press/drag | fixed v0.6.6 | `ListView` defers selection to release and ignores drags; `TestListViewTapSelectsOnlyOnRelease`, `TestWindowListViewGestureOwnership` |
+| G15 | No list fling after lifting | fixed v0.6.6 | ListView velocity + 0.92/tick fling and page handoff; `TestListViewFlingContinuesAfterRelease` |
 
 ## QML and widgets
 
@@ -38,6 +41,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | W8 | Widget accessibility activation on Android | fixed v0.6.0; emulator tree verified | TalkBack exposes Buy/Sell/Start lesson as `android.widget.Button`, `clickable=true`; action-aware dispatch tested; a real screen-reader double-tap was not exercised. |
 | W10 | QML `Button` rejected by `Scene.OnClick` | fixed v0.6.1 | `Scene.OnClick` now wires `widgets.Button`; `TestSceneOnClickWorksForButton` |
 | W11 | Three-line ListItem text overflowed into next row | fixed v0.6.4 | row clips to its bounds and clamps the wrapped secondary to available lines; `TestThreeLineListItemClipsAndClampsSecondary`; emulator before/after |
+| W12 | Soft keyboard opened for non-text controls | fixed v0.6.6 | `Window.TextInputArea` requires `WantsTextInput()`; editors opt in, tables only while editing, non-editable combos never; `TestKeyboardOnlyForEditableTextWidgets` |
 | W9 | Hummock symbolic glyph fallback on Android | fixed v0.5.98 | Android font dirs are scanned; emulator shows real home/discover/play/heart/close glyphs (`emulator-evidence/hummock-library-fonts.png`) |
 
 ## Mobile / Android
@@ -50,6 +54,8 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | A4 | Inertial fling on Android | fixed code + tests; hardware timing unavailable | core fling test; emulator is software-rendered and too slow to measure release velocity. |
 | A5 | Nested native scroll surfaces | fixed code + tests | pan/fling/wheel handoff tests; no separate native nested surface exists in the APKs. |
 | A6 | Phone shell not bound to platform window | fixed | Android and desktop phone hosts now call `phone.Bind(wnd)`; Kit bottom sheet/alert/sheet actions work; `TestKitSheetRequiresAndUsesBoundWindow`; emulator screenshot `phone-bottom-sheet.png` |
+| A7 | Hummock QML overflowed right/bottom and drew a fake status bar | fixed v0.6.6 + meui-mobile v0.4.8; emulator | `Window.SetViewportFit` uniformly fits a fixed QML design; `TestViewportFitScalesAndMapsInput`, `TestHummockFitsSmallerSurface`; fake status bar removed; `emulator-evidence/hummock-fit-no-status-360x800.png` |
+| A8 | Bottom chrome sat flush against the gesture bar | fixed v0.6.6 | 3px bottom breathing room in `mobile.Shell` and the fitted viewport; mobile layout tests updated |
 
 ## Commands
 
@@ -67,14 +73,14 @@ adb install -r dist/device-demo.apk
 ```
 
 
-## Final verification (v0.6.5)
+## Final verification (v0.6.7)
 
 - Core: `go test ./...` passes.
-- Core widget tester live: 17/17.
-- Private widget catalog live: 36/36.
-- `meui-examples` suite: passes, including the phone bind and active-page accessibility tests.
-- `meui-mobile` Hummock tests: pass against local core.
-- x86_64 emulator APKs: all three launch; phone scroll/tap/sheet, Hummock popup/fonts, device-demo list were exercised.
-- Arm64 APKs are built and signed; no arm64 physical device was attached.
+- `meui-mobile` Hummock tests: pass against core v0.6.6; `TestHummockFitsSmallerSurface` covers the 360x800 fit.
+- x86_64 emulator:
+  - Hummock launches with the custom QML scene fitted and the simulated status bar removed (`emulator-evidence/hummock-fit-no-status-360x800.png`).
+  - device-demo Perf list scrolls from a touch drag and continues with a fling (`emulator-evidence/device-demo-list-gesture-*.png`); the emulator is software-rendered, so timing is not a performance measurement.
+- APKs are built separately: `dist/*.apk` are arm64-v8a, `dist-x86_64/*.apk` are x86_64; hashes are in each README.
+- No arm64 physical device was attached, so the physical-device report remains verified by emulator + headless tests, not on the exact hardware.
 
 Remaining items are device-verification limitations, not untriaged behavioural defects.
