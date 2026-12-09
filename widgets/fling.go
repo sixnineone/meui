@@ -24,7 +24,7 @@ func flingDistanceLimit(w meui.Widget, viewport float32) float32 {
 	if h <= 0 {
 		return 0
 	}
-	return h * 0.65
+	return h * 0.5
 }
 
 // flingVelocityIsFresh rejects the stale velocity left behind when a finger

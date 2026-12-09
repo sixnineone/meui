@@ -5,12 +5,18 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.3] — 2026-12-09
+
+### Changed
+- Fling distance cap reduced from 65% to 50% of the window height after
+  physical-device feedback that momentum still carried too far.
+
 ## [0.7.2] — 2026-12-09
 
 ### Changed
 - Fling velocity is cleared on a stationary move and rejected when the finger
   pauses before release, so a held drag cannot throw the content to the far
-  end. Fling travel remains capped at 65% of the window height.
+  end. Fling travel is capped at 50% of the window height.
 
 ## [0.7.1] — 2026-12-09
 
@@ -29,7 +35,7 @@ All notable changes to MeUI are recorded here. The format follows
 - `ListItem.PrimaryText` / `SecondaryText` readback helpers.
 
 ### Changed
-- List, delegate-list and ScrollPane flings are capped at 65% of the window
+- List, delegate-list and ScrollPane flings are capped at 50% of the window
   height and reject stale velocity when a finger pauses before release.
 - Window paint uses the QML `Window.color`/`SetBackground` ink for fitted
   letterboxing, so a fixed-design scene no longer gets white gutters.

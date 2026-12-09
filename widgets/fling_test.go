@@ -36,7 +36,7 @@ func TestListViewFlingIsCapped(t *testing.T) {
 	if l.flingTravel > limit+0.01 {
 		t.Fatalf("fling traveled %.1f, limit %.1f", l.flingTravel, limit)
 	}
-	if limit > l.FrameRect().Height*0.75+0.01 {
+	if limit > l.FrameRect().Height*0.55+0.01 {
 		t.Fatalf("fling limit %.1f exceeds 75%% of the viewport %.1f", limit, l.FrameRect().Height)
 	}
 }
