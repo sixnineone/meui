@@ -319,6 +319,10 @@ func (l *ListItem) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	canvas.Save()
 	canvas.Translate(rect.X, rect.Y)
 	bounds := graphics.NewRect(0, 0, rect.Width, rect.Height)
+	// A three-line row's secondary label may need more lines than the row's
+	// explicit height allows. Clip the row, otherwise wrapped text paints over
+	// the next list item.
+	canvas.ClipRect(bounds, pathop.Intersect, false)
 
 	// The background by state: selected first, because a selected row that is also hovered must
 	// still read as selected.
@@ -366,7 +370,13 @@ func (l *ListItem) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		l.paintText(canvas, graphics.NewRect(tr.X, tr.Y+ListItemPad, tr.Width, line), primary, font, primaryInk, true)
 		wrap := l.secondaryLabel
 		wrap.SetWrapMode(WrapWordWrap)
-		wrap.SetFrameRect(graphics.NewRect(tr.X, tr.Y+ListItemPad+line, tr.Width, tr.Height-2*ListItemPad-line))
+		avail := tr.Height - 2*ListItemPad - line
+		maxLines := int(avail / line)
+		if maxLines < 1 {
+			maxLines = 1
+		}
+		wrap.SetMaxLines(maxLines)
+		wrap.SetFrameRect(graphics.NewRect(tr.X, tr.Y+ListItemPad+line, tr.Width, avail))
 		wrap.Paint(canvas, wrap.FrameRect())
 	default:
 		block := line * 2
