@@ -19,9 +19,9 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G6 | Nested scroll handoff | fixed v0.5.97 | pan/fling + wheel tests: `TestNestedScrollHandsOffAtInnerEdge`, `TestNestedWheelHandsOffAtInnerEdge` |
 | G7 | Long-press on Android/sdl3 | fixed meui-gl v0.5.23 | `TestTouchLongPressIssuesRightClick`; Android touch path uses the recognizer |
 | G8 | Multi-touch / pinch | classified unsupported (scope) | touch path collapses to the primary finger; `meui/platform.Event` has no pointer-ID stream. Not a regression; needs a new multi-pointer input model. |
-| G9 | Drag opt-outs | partial | slider, range slider and swipe row implemented; audit editor/table/map drags |
+| G9 | Drag opt-outs | classified (scope) | explicit internal drags opt out: slider, range slider, swipe row, focused text editors. Table/tree/chart only have click/selection semantics, not an internal drag contract. |
 | G11 | Back navigation leaves a pointer captured | fixed v0.6.2 | `Window.EventBack` cancels touch capture; `TestBackCancelsArmedPress` |
-| G10 | Scrollbar touch targets | suspected | bars use pane hit routing; audit bar drag during nested press |
+| G10 | Scrollbar touch targets | fixed v0.6.3 | `ScrollPane.OnMouseMove` routes bar drags; `TestScrollPaneScrollbarDragIsNotStolenByPan` |
 
 ## QML and widgets
 

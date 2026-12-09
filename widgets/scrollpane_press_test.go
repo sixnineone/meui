@@ -311,3 +311,33 @@ func TestNestedWheelHandsOffAtInnerEdge(t *testing.T) {
 		t.Fatalf("wheel did not hand off to outer pane")
 	}
 }
+
+func TestScrollPaneScrollbarDragIsNotStolenByPan(t *testing.T) {
+	content := meui.NewPanel()
+	content.SetFrameRect(graphics.NewRect(0, 0, 300, 800))
+	sp := NewScrollPane()
+	sp.SetContent(content)
+	sp.SetContentSize(300, 800)
+	sp.SetFrameRect(graphics.NewRect(0, 0, 300, 300))
+	sp.ValidateLayout()
+	sp.host.SetOffsets(0, 0)
+	v, _, _ := sp.host.BarRects()
+	if v.Width == 0 || v.Height == 0 {
+		t.Skip("vertical scrollbar not shown")
+	}
+	thumb := sp.host.VScroll.thumbRect()
+	if thumb.Width == 0 || thumb.Height == 0 {
+		t.Skip("vertical scrollbar thumb not visible")
+	}
+	pressX, pressY := v.X+thumb.X+thumb.Width/2, v.Y+thumb.Y+thumb.Height/2
+	if !sp.OnMouseDown(pressX, pressY, 0) {
+		t.Fatal("press on the scrollbar thumb was not accepted")
+	}
+	_, before := sp.host.Offsets()
+	sp.OnMouseMove(pressX, pressY+80)
+	sp.OnMouseUp(pressX, pressY+80, 0)
+	_, after := sp.host.Offsets()
+	if after <= before {
+		t.Fatalf("scrollbar drag did not move content: before=%v after=%v", before, after)
+	}
+}

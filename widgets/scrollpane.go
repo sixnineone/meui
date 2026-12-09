@@ -490,6 +490,9 @@ func (sp *ScrollPane) OnBlur() {
 
 func (sp *ScrollPane) OnMouseMove(x, y float32) {
 	sp.host.UpdateHover(x, y) // overlay pills reveal on strip hover
+	// A press on a bar is routed by OnMouseDown; the drag half has to be
+	// routed here or the thumb never follows the pointer.
+	sp.host.HandleMouseMove(x, y)
 
 	if sp.pressActive {
 		if sp.panning {
