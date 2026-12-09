@@ -340,4 +340,15 @@ func TestScrollPaneScrollbarDragIsNotStolenByPan(t *testing.T) {
 	if after <= before {
 		t.Fatalf("scrollbar drag did not move content: before=%v after=%v", before, after)
 	}
+
+	// A platform touch cancel during a thumb drag must release the bar.
+	thumb = sp.host.VScroll.thumbRect()
+	pressX, pressY = v.X+thumb.X+thumb.Width/2, v.Y+thumb.Y+thumb.Height/2
+	if !sp.OnMouseDown(pressX, pressY, 0) || !sp.host.VScroll.dragging {
+		t.Fatal("scrollbar did not arm for the cancel check")
+	}
+	sp.CancelPress()
+	if sp.host.VScroll.dragging {
+		t.Fatal("touch cancel left the scrollbar dragging")
+	}
 }

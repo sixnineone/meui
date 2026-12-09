@@ -445,6 +445,9 @@ func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
 // click.
 func (sp *ScrollPane) CancelPress() {
 	sp.stopFling()
+	// A platform cancel during a scrollbar drag must release the bar too, or
+	// the next pointer move keeps scrubbing the list.
+	sp.host.HandleMouseUp(0, 0, 0)
 	if sp.pressActive && !sp.panning && !sp.dragForward {
 		sp.cancelPress()
 	}

@@ -21,6 +21,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | G8 | Multi-touch / pinch | classified unsupported (scope) | touch path collapses to the primary finger; `meui/platform.Event` has no pointer-ID stream. Not a regression; needs a new multi-pointer input model. |
 | G9 | Drag opt-outs | classified (scope) | explicit internal drags opt out: slider, range slider, swipe row, focused text editors. Table/tree/chart only have click/selection semantics, not an internal drag contract. |
 | G11 | Back navigation leaves a pointer captured | fixed v0.6.2 | `Window.EventBack` cancels touch capture; `TestBackCancelsArmedPress` |
+| G12 | Touch cancel leaves scrollbar drag armed | fixed v0.6.5 | `ScrollPane.CancelPress` releases bar drags; `TestScrollPaneScrollbarDragIsNotStolenByPan` |
 | G10 | Scrollbar touch targets | fixed v0.6.3 | `ScrollPane.OnMouseMove` routes bar drags; `TestScrollPaneScrollbarDragIsNotStolenByPan` |
 
 ## QML and widgets
