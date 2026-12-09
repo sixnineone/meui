@@ -6,6 +6,7 @@ import (
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
 )
 
 func newTouchListView(t *testing.T) *ListView {
@@ -151,5 +152,33 @@ func TestWindowListViewGestureOwnership(t *testing.T) {
 	win.DispatchMouseUp(100, 50, 0)
 	if list.SelectedIndex < 0 {
 		t.Fatal("a tap on the list did not select a row")
+	}
+}
+
+func TestListViewTouchDragNeverStartsReorder(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 300, 400))
+	win.SetTouchProfile(true)
+	list := NewListView()
+	list.SetFrameRect(graphics.NewRect(0, 0, 300, 400))
+	list.ItemHeight = 30
+	for i := 0; i < 20; i++ {
+		list.AddItem("row")
+	}
+	win.AddChild(list)
+	win.ValidateLayout()
+	list.SetFrameRect(graphics.NewRect(0, 0, 300, 400))
+	list.host.SetExtents(300, 600, 300, 400)
+	list.host.SetOffsets(0, 0)
+
+	win.DispatchMouseDown(150, 300, 0)
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseDrag, Pos: graphics.NewPoint(150, 200), Button: 0})
+	win.DispatchMouseUp(150, 200, 0)
+	list.stopListFling()
+	if win.Drag.Active {
+		t.Fatal("touch drag started a drag-and-drop reorder")
+	}
+	if _, offY := list.host.Offsets(); offY <= 0 {
+		t.Fatal("touch drag did not scroll the list")
 	}
 }

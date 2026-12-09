@@ -317,6 +317,12 @@ func (l *ListView) SetOnItemsReordered(handler func([]string)) *ListView {
 // ── Drag-and-drop (item reorder) ────────────────────────────────
 
 func (l *ListView) OnDragStart(x, y float32) *meui.DragData {
+	// On a touch surface a drag on the list is a scroll, never a reorder.
+	// The drag manager tests every DragSource before the pressed widget sees a
+	// move, so returning nil here is what lets a phone scroll a list.
+	if win := l.Window(); win != nil && win.TouchProfile() {
+		return nil
+	}
 	// Don't start drag if scrollbar is being dragged
 	if l.VScroll.dragging {
 		return nil
@@ -500,6 +506,8 @@ func (l *ListView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 
 	// Only render items in the visible range (perf for large lists)
 	startItem, endItem := l.visibleItemRange(rect)
+	if l.ScrollOffset > 0 {
+	}
 	for i := startItem; i < endItem; i++ {
 		item := l.Items[i]
 		itemRect := graphics.NewRect(rect.X, innerY+float32(i)*l.ItemHeight, itemW, l.ItemHeight)
@@ -634,6 +642,8 @@ func (l *ListView) handoffList(dy float32) {
 }
 
 func (l *ListView) OnMouseMove(x, y float32) {
+	if l.pressActive || l.panning {
+	}
 	if !l.Enabled() {
 		return
 	}
