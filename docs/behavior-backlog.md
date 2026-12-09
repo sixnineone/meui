@@ -45,6 +45,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | A3 | Android back gesture during scroll | fixed code meui-gl v0.5.23; device pending | APKs rebuilt; needs device back-gesture test |
 | A4 | Inertial fling on Android | fixed code v0.5.92; device pending | APKs rebuilt; needs device touch test |
 | A5 | Nested native scroll surfaces | fixed code v0.5.93; device pending | APKs rebuilt; needs device test |
+| A6 | Phone shell not bound to platform window | fixed | Android and desktop phone hosts now call `phone.Bind(wnd)`; Kit bottom sheet/alert/sheet actions work; emulator screenshot `phone-bottom-sheet.png` |
 
 ## Commands
 
