@@ -294,6 +294,9 @@ func parseProperties(obj *Object, qml string, start int) (int, error) {
 				}
 
 				prop := parsePropertyValue(name, value)
+				if po := parsePropertyObject(name, value); po.Object != nil {
+					prop = po
+				}
 				if prop.Name != "" {
 					prop.Line, prop.Col = sourcePos(qml, start)
 					obj.Properties = append(obj.Properties, prop)
@@ -702,6 +705,9 @@ func parseNestedObject(line string) (*Object, error) {
 			obj.ID = strings.Trim(value, "\"")
 		}
 		prop := parsePropertyValue(ident, value)
+		if po := parsePropertyObject(ident, value); po.Object != nil {
+			prop = po
+		}
 		if prop.Name != "" {
 			obj.Properties = append(obj.Properties, prop)
 		}
@@ -871,6 +877,28 @@ func parsePropertyValue(name, value string) Property {
 		prop.Value = parseNumberOrString(value)
 	}
 
+	return prop
+}
+
+// parsePropertyObject parses the `name: Type { ... }` value form. A nested
+// object used to be swallowed as a string because the leading `name:` made
+// it look like a non-object line; delegate templates need the real AST.
+func parsePropertyObject(name, value string) Property {
+	prop := Property{Name: name}
+	value = strings.TrimSpace(value)
+	open := strings.Index(value, "{")
+	if open <= 0 {
+		return prop
+	}
+	typeName := strings.TrimSpace(value[:open])
+	if typeName == "" || strings.ContainsAny(typeName, ":[\n;") || !isValidIdent(typeName) {
+		return prop
+	}
+	child, err := parseNestedObject(value)
+	if err != nil || child == nil {
+		return prop
+	}
+	prop.Object = child
 	return prop
 }
 

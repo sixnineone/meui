@@ -1762,6 +1762,9 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	// Draw background (theme-driven — was hardcoded RGB(50,50,50))
 	bgPaint := graphics.NewPaint()
 	bgPaint.SetColor(theme.DefaultTheme.Background)
+	if c, ok := w.background.(graphics.Color); ok {
+		bgPaint.SetColor(c)
+	}
 	canvas.DrawRect(rect, bgPaint)
 
 	if w.fitW > 0 && w.fitH > 0 {

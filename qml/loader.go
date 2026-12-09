@@ -43,8 +43,12 @@ type Object struct {
 type Property struct {
 	Name  string
 	Value interface{}
-	Line  int // source line number (1-based)
-	Col   int // source column (0-based)
+	// Object is set for the `name: Type { ... }` form. It is a nested
+	// object template rather than a scalar property value (delegate, header,
+	// footer, etc.).
+	Object *Object
+	Line   int // source line number (1-based)
+	Col    int // source column (0-based)
 }
 
 type BindingContext struct {
@@ -711,6 +715,13 @@ func buildObjectWithBindings(obj *Object, ctx *BindingContext, registry *BoundWi
 	// Guard: if this QML Object was already built, return the existing widget
 	if existing := getWidgetFromObject(obj); existing != nil {
 		return existing, nil
+	}
+	// A ListView with a delegate is the model/delegate view, not the
+	// string-only ListView. Keep the old path untouched for compatibility.
+	if obj.Type == "ListView" {
+		if delegate := listDelegateObject(obj); delegate != nil {
+			return buildDelegateListViewWithBindings(obj, delegate, ctx, registry), nil
+		}
 	}
 
 	var widget meui.Widget
@@ -1845,6 +1856,12 @@ func buildScrollViewWithBindings(obj *Object, ctx *BindingContext, registry *Bou
 		ctx.RegisterObject(obj)
 	}
 	for _, child := range obj.Children {
+		if child.Type == "Repeater" {
+			for _, row := range buildRepeaterChildren(child, ctx, registry) {
+				sp.AddChild(row)
+			}
+			continue
+		}
 		if childWidget, err := buildObjectWithBindings(child, ctx, registry); err == nil && childWidget != nil {
 			sp.AddChild(childWidget)
 		}
@@ -1954,6 +1971,10 @@ func buildWindow(obj *Object) *meui.Window {
 				win.SetHeight(float32(v))
 			case int64:
 				win.SetHeight(float32(v))
+			}
+		case "color":
+			if s, ok := prop.Value.(string); ok {
+				win.SetBackground(graphics.Ink(parseColor(s)))
 			}
 		}
 	}
@@ -2440,6 +2461,12 @@ func buildLayoutWithBindings(obj *Object, ctx *BindingContext, registry *BoundWi
 		ctx.RegisterObject(obj)
 	}
 	for _, child := range obj.Children {
+		if child.Type == "Repeater" {
+			for _, row := range buildRepeaterChildren(child, ctx, registry) {
+				panel.AddChild(row)
+			}
+			continue
+		}
 		if childWidget, err := buildObjectWithBindings(child, ctx, registry); err == nil && childWidget != nil {
 			if _, isCM := childWidget.(*widgets.ContextMenu); isCM {
 				continue
@@ -2462,6 +2489,12 @@ func buildPanelWithBindings(obj *Object, ctx *BindingContext, registry *BoundWid
 		ctx.RegisterObject(obj)
 	}
 	for _, child := range obj.Children {
+		if child.Type == "Repeater" {
+			for _, row := range buildRepeaterChildren(child, ctx, registry) {
+				panel.AddChild(row)
+			}
+			continue
+		}
 		if childWidget, err := buildObjectWithBindings(child, ctx, registry); err == nil && childWidget != nil {
 			if _, isCM := childWidget.(*widgets.ContextMenu); isCM {
 				continue

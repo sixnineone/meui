@@ -464,3 +464,20 @@ func (l *ListItem) font() graphics.Font {
 
 var _ meui.EventListener = (*ListItem)(nil)
 var _ meui.HoverTarget = (*ListItem)(nil)
+
+// PrimaryText returns the row's main text (useful to tests and to hosts that
+// need to read a label back without reaching into the label tree).
+func (l *ListItem) PrimaryText() string {
+	if l == nil || l.primaryLabel == nil {
+		return ""
+	}
+	return l.primaryLabel.Text
+}
+
+// SecondaryText returns the optional second line.
+func (l *ListItem) SecondaryText() string {
+	if l == nil || l.secondaryLabel == nil {
+		return ""
+	}
+	return l.secondaryLabel.Text
+}

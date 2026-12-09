@@ -53,6 +53,8 @@ type ScrollPane struct {
 	flingGen    int
 	flingVel    float32
 	flingAxis   int
+	flingTravel float32
+	flingLimit  float32
 	lastPanAt   time.Time
 	velSmoothed float32
 	// stickyY remembers each sticky descendant's position in the CONTENT's flow, so a
@@ -507,9 +509,15 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 				dx = 0
 			}
 			now := time.Now()
-			if dt := now.Sub(sp.lastPanAt).Seconds(); dt > 0 && dt < 0.2 {
-				inst := (dx + dy) / float32(dt)
-				sp.velSmoothed = sp.velSmoothed*0.7 + inst*0.3
+			if dt := now.Sub(sp.lastPanAt).Seconds(); dt > 0 {
+				if dt < 0.15 {
+					inst := (dx + dy) / float32(dt)
+					sp.velSmoothed = sp.velSmoothed*0.7 + inst*0.3
+				} else {
+					// A pause means the finger stopped; lifting after it must
+					// not throw with the old velocity.
+					sp.velSmoothed = 0
+				}
 			}
 			sp.lastPanAt = now
 			sp.dragLastX, sp.dragLastY = x, y
@@ -599,11 +607,13 @@ func (sp *ScrollPane) stopFling() {
 }
 
 func (sp *ScrollPane) startFling(vel float32) {
-	if math.Abs(float64(vel)) < 300 || sp.panAxis == 0 {
+	if math.Abs(float64(vel)) < 300 || sp.panAxis == 0 || !flingVelocityIsFresh(sp.lastPanAt) {
 		return
 	}
 	sp.flingActive = true
 	sp.flingVel = vel
+	sp.flingTravel = 0
+	sp.flingLimit = flingDistanceLimit(sp, sp.FrameRect().Height)
 	sp.flingGen++
 	gen := sp.flingGen
 	sp.scheduleFling(gen)
@@ -623,7 +633,11 @@ func (sp *ScrollPane) flingStep(gen int) {
 	if !sp.flingActive || sp.flingGen != gen {
 		return
 	}
-	delta := sp.flingVel * dt
+	delta := clampFlingDelta(sp.flingVel*dt, sp.flingLimit-sp.flingTravel)
+	if delta == 0 {
+		sp.stopFling()
+		return
+	}
 	var dx, dy float32
 	if sp.flingAxis == 1 {
 		dx = delta
@@ -632,8 +646,9 @@ func (sp *ScrollPane) flingStep(gen int) {
 	}
 	usedX, usedY := sp.scrollBy(dx, dy)
 	sp.handoff(dx-usedX, dy-usedY)
+	sp.flingTravel += float32(math.Abs(float64(dx)) + math.Abs(float64(dy)))
 	sp.flingVel *= 0.92
-	if math.Abs(float64(sp.flingVel)) < 60 {
+	if math.Abs(float64(sp.flingVel)) < 60 || sp.flingTravel >= sp.flingLimit {
 		sp.stopFling()
 	} else {
 		sp.scheduleFling(gen)

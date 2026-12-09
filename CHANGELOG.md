@@ -5,6 +5,37 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-09
+
+### Added
+- QML `ListView` model/delegate support: one `delegate: Type { ... }` template
+  repeated per model record, with `model.<field>` bindings and
+  `DelegateListView`'s lazy visible-row window.
+- `Repeater` for static model/delegate repetition into a parent layout.
+- `ListItem.PrimaryText` / `SecondaryText` readback helpers.
+
+### Changed
+- List, delegate-list and ScrollPane flings are capped at 65% of the window
+  height and reject stale velocity when a finger pauses before release.
+- Window paint uses the QML `Window.color`/`SetBackground` ink for fitted
+  letterboxing, so a fixed-design scene no longer gets white gutters.
+
+## [0.6.7] — 2026-12-09
+
+### Fixed
+- A touch drag on a ListView is treated as a scroll, not a drag-and-drop
+  reorder. The drag manager was consuming the move stream before the list
+  could pan.
+
+## [0.6.6] — 2026-12-09
+
+### Fixed
+- Soft-keyboard activation now requires an explicit `WantsTextInput()` opt-in.
+- ListView owns touch drags, selects on release, flings, and hands off to an
+  enclosing page at its edges.
+- Added `Window.SetViewportFit` for fixed-design QML screens, with 3px bottom
+  breathing room, plus 3px bottom breathing room in the mobile Shell.
+
 ## [0.5.88] — 2026-12-06
 
 ### Fixed

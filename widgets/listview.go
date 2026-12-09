@@ -62,6 +62,8 @@ type ListView struct {
 	flingActive bool
 	flingGen    int
 	flingVel    float32
+	flingTravel float32
+	flingLimit  float32
 }
 
 // listRowHeight reads the active theme's row metric (30px fallback for
@@ -642,8 +644,6 @@ func (l *ListView) handoffList(dy float32) {
 }
 
 func (l *ListView) OnMouseMove(x, y float32) {
-	if l.pressActive || l.panning {
-	}
 	if !l.Enabled() {
 		return
 	}
@@ -652,9 +652,13 @@ func (l *ListView) OnMouseMove(x, y float32) {
 		if l.panning {
 			dy := l.dragLastY - y
 			now := time.Now()
-			if dt := now.Sub(l.lastPanAt).Seconds(); dt > 0 && dt < 0.2 {
-				inst := dy / float32(dt)
-				l.velSmoothed = l.velSmoothed*0.7 + inst*0.3
+			if dt := now.Sub(l.lastPanAt).Seconds(); dt > 0 {
+				if dt < 0.15 {
+					inst := dy / float32(dt)
+					l.velSmoothed = l.velSmoothed*0.7 + inst*0.3
+				} else {
+					l.velSmoothed = 0
+				}
 			}
 			l.lastPanAt = now
 			l.dragLastX, l.dragLastY = x, y
@@ -788,11 +792,13 @@ func (l *ListView) stopListFling() {
 }
 
 func (l *ListView) startListFling(vel float32) {
-	if math.Abs(float64(vel)) < 300 {
+	if math.Abs(float64(vel)) < 300 || !flingVelocityIsFresh(l.lastPanAt) {
 		return
 	}
 	l.flingActive = true
 	l.flingVel = vel
+	l.flingTravel = 0
+	l.flingLimit = flingDistanceLimit(l, l.FrameRect().Height)
 	l.flingGen++
 	gen := l.flingGen
 	l.scheduleListFling(gen)
@@ -812,12 +818,17 @@ func (l *ListView) listFlingStep(gen int) {
 	if !l.flingActive || l.flingGen != gen {
 		return
 	}
-	delta := l.flingVel * dt
+	delta := clampFlingDelta(l.flingVel*dt, l.flingLimit-l.flingTravel)
+	if delta == 0 {
+		l.stopListFling()
+		return
+	}
 	usedX, usedY := l.scrollListBy(delta)
 	_ = usedX
 	l.handoffList(delta - usedY)
+	l.flingTravel += float32(math.Abs(float64(delta)))
 	l.flingVel *= 0.92
-	if math.Abs(float64(l.flingVel)) < 60 {
+	if math.Abs(float64(l.flingVel)) < 60 || l.flingTravel >= l.flingLimit {
 		l.stopListFling()
 	} else {
 		l.scheduleListFling(gen)

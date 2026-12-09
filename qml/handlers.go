@@ -312,6 +312,10 @@ func registerComplexHandlers() {
 				lv.SetItems(items)
 				return
 			}
+			if lv, ok := w.(*widgets.DelegateListView); ok {
+				lv.SetModel(arr)
+				return
+			}
 			if tr, ok := w.(*widgets.Tree); ok {
 				if os.Getenv("MEUI_LAYOUT_DEBUG") != "" {
 					fmt.Printf("[tree model] entries=%d type=%T\n", len(arr), val)
