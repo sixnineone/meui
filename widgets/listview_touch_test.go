@@ -182,3 +182,18 @@ func TestListViewTouchDragNeverStartsReorder(t *testing.T) {
 		t.Fatal("touch drag did not scroll the list")
 	}
 }
+
+func TestListViewTapsDoNotAccumulateWithoutModifiers(t *testing.T) {
+	l := newTouchListView(t)
+	l.MultiSelect = true
+	l.OnMouseDown(100, 10, 0)
+	l.OnMouseUp(100, 10, 0)
+	l.OnMouseDown(100, 130, 0)
+	l.OnMouseUp(100, 130, 0)
+	if len(l.selectedIndices) != 1 {
+		t.Fatalf("plain taps accumulated selection: %v", l.selectedIndices)
+	}
+	if !l.selectedIndices[4] {
+		t.Fatalf("last tap did not replace selection: %v", l.selectedIndices)
+	}
+}
