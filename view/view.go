@@ -160,6 +160,9 @@ func (s *Scene) OnClick(id string, fn func()) bool {
 	case *meui.MouseArea:
 		v.OnClicked = fn
 		return true
+	case *widgets.Button:
+		v.SetOnClicked(fn)
+		return true
 	}
 	log.Printf("view: %s: %q (%T) is not clickable; use clickable: true or a MouseArea", s.sceneName(), id, w)
 	return false

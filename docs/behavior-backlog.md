@@ -34,6 +34,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | W6 | Chart zoom/pan | classified unsupported (scope) | chart APIs expose hover/select only; no zoom/pan viewport state. |
 | W7 | Popup/layer cancellation on touch | fixed v0.5.96 | `TestTouchCancelClearsPopupLayerPress`; LayerManager cancels all visible layer widgets |
 | W8 | Widget accessibility activation on Android | fixed v0.6.0; emulator tree verified | TalkBack exposes Buy/Sell/Start lesson as `android.widget.Button`, `clickable=true`; action-aware dispatch tested; physical device pending |
+| W10 | QML `Button` rejected by `Scene.OnClick` | fixed v0.6.1 | `Scene.OnClick` now wires `widgets.Button`; `TestSceneOnClickWorksForButton` |
 | W9 | Hummock symbolic glyph fallback on Android | fixed v0.5.98 | Android font dirs are scanned; emulator shows real home/discover/play/heart/close glyphs (`emulator-evidence/hummock-library-fonts.png`) |
 
 ## Mobile / Android

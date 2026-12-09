@@ -32,7 +32,6 @@ Window {
         width: 200
         height: 80
         color: "#FF0000"
-        clickable: true
       }
     }
   }
