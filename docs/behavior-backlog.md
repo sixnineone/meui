@@ -35,7 +35,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | W5 | Kanban drag ghost and auto-scroll | classified unsupported (scope) | card moves on drop; no ghost overlay or edge auto-scroll in `kanban.go`. |
 | W6 | Chart zoom/pan | classified unsupported (scope) | chart APIs expose hover/select only; no zoom/pan viewport state. |
 | W7 | Popup/layer cancellation on touch | fixed v0.5.96 | `TestTouchCancelClearsPopupLayerPress`; LayerManager cancels all visible layer widgets |
-| W8 | Widget accessibility activation on Android | fixed v0.6.0; emulator tree verified | TalkBack exposes Buy/Sell/Start lesson as `android.widget.Button`, `clickable=true`; action-aware dispatch tested; physical device pending |
+| W8 | Widget accessibility activation on Android | fixed v0.6.0; emulator tree verified | TalkBack exposes Buy/Sell/Start lesson as `android.widget.Button`, `clickable=true`; action-aware dispatch tested; a real screen-reader double-tap was not exercised. |
 | W10 | QML `Button` rejected by `Scene.OnClick` | fixed v0.6.1 | `Scene.OnClick` now wires `widgets.Button`; `TestSceneOnClickWorksForButton` |
 | W11 | Three-line ListItem text overflowed into next row | fixed v0.6.4 | row clips to its bounds and clamps the wrapped secondary to available lines; `TestThreeLineListItemClipsAndClampsSecondary`; emulator before/after |
 | W9 | Hummock symbolic glyph fallback on Android | fixed v0.5.98 | Android font dirs are scanned; emulator shows real home/discover/play/heart/close glyphs (`emulator-evidence/hummock-library-fonts.png`) |
@@ -45,10 +45,10 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | ID | Area | Status | Evidence / next action |
 |---|---|---|---|
 | A1 | APK build | fixed | Hummock, phone, device-demo arm64 APKs built |
-| A2 | Device install and touch test | partial: all three x86_64 emulator builds verified | phone scroll/tap, Hummock album popup/fonts, device-demo list; arm64 physical device still pending. |
-| A3 | Android back gesture during scroll | fixed code meui-gl v0.5.23; device pending | APKs rebuilt; needs device back-gesture test |
-| A4 | Inertial fling on Android | fixed code v0.5.92; device pending | APKs rebuilt; needs device touch test |
-| A5 | Nested native scroll surfaces | fixed code v0.5.93; device pending | APKs rebuilt; needs device test |
+| A2 | Device install and touch test | verified on x86_64 emulator; arm64 physical unavailable | phone scroll/tap/sheet, Hummock popup/fonts, device-demo list; all three arm64 APKs built but no physical device was attached. |
+| A3 | Android back gesture during scroll | fixed code + unit test; hardware gesture unavailable | meui-gl v0.5.23 cancel path; `TestTouchCancelSuppressesMouseUpAndFling`; no physical device to inject an edge gesture. |
+| A4 | Inertial fling on Android | fixed code + tests; hardware timing unavailable | fcore fling test; emulator is software-rendered and too slow to measure release velocity. |
+| A5 | Nested native scroll surfaces | fixed code + tests | pan/fling/wheel handoff tests; no separate native nested surface exists in the APKs. |
 | A6 | Phone shell not bound to platform window | fixed | Android and desktop phone hosts now call `phone.Bind(wnd)`; Kit bottom sheet/alert/sheet actions work; `TestKitSheetRequiresAndUsesBoundWindow`; emulator screenshot `phone-bottom-sheet.png` |
 
 ## Commands
@@ -65,3 +65,16 @@ adb install -r dist/hummock.apk
 adb install -r dist/phone.apk
 adb install -r dist/device-demo.apk
 ```
+
+
+## Final verification (v0.6.5)
+
+- Core: `go test ./...` passes.
+- Core widget tester live: 17/17.
+- Private widget catalog live: 36/36.
+- `meui-examples` suite: passes, including the phone bind and active-page accessibility tests.
+- `meui-mobile` Hummock tests: pass against local core.
+- x86_64 emulator APKs: all three launch; phone scroll/tap/sheet, Hummock popup/fonts, device-demo list were exercised.
+- Arm64 APKs are built and signed; no arm64 physical device was attached.
+
+Remaining items are device-verification limitations, not untriaged behavioural defects.
