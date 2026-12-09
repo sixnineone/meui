@@ -47,7 +47,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | A1 | APK build | fixed | Hummock, phone, device-demo arm64 APKs built |
 | A2 | Device install and touch test | verified on x86_64 emulator; arm64 physical unavailable | phone scroll/tap/sheet, Hummock popup/fonts, device-demo list; all three arm64 APKs built but no physical device was attached. |
 | A3 | Android back gesture during scroll | fixed code + unit test; hardware gesture unavailable | meui-gl v0.5.23 cancel path; `TestTouchCancelSuppressesMouseUpAndFling`; no physical device to inject an edge gesture. |
-| A4 | Inertial fling on Android | fixed code + tests; hardware timing unavailable | fcore fling test; emulator is software-rendered and too slow to measure release velocity. |
+| A4 | Inertial fling on Android | fixed code + tests; hardware timing unavailable | core fling test; emulator is software-rendered and too slow to measure release velocity. |
 | A5 | Nested native scroll surfaces | fixed code + tests | pan/fling/wheel handoff tests; no separate native nested surface exists in the APKs. |
 | A6 | Phone shell not bound to platform window | fixed | Android and desktop phone hosts now call `phone.Bind(wnd)`; Kit bottom sheet/alert/sheet actions work; `TestKitSheetRequiresAndUsesBoundWindow`; emulator screenshot `phone-bottom-sheet.png` |
 
