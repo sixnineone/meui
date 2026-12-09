@@ -44,7 +44,7 @@ Status: `suspected` → `reproduced` → `test` → `fixed` → `verified`.
 | ID | Area | Status | Evidence / next action |
 |---|---|---|---|
 | A1 | APK build | fixed | Hummock, phone, device-demo arm64 APKs built |
-| A2 | Device install and touch test | partial: x86_64 emulator verified | phone + Hummock installed; swipe scrolled the phone page; tapping a Hummock album opened its popup; v0.5.98 font output verified. Arm64 physical device still pending. |
+| A2 | Device install and touch test | partial: all three x86_64 emulator builds verified | phone scroll/tap, Hummock album popup/fonts, device-demo list; arm64 physical device still pending. |
 | A3 | Android back gesture during scroll | fixed code meui-gl v0.5.23; device pending | APKs rebuilt; needs device back-gesture test |
 | A4 | Inertial fling on Android | fixed code v0.5.92; device pending | APKs rebuilt; needs device touch test |
 | A5 | Nested native scroll surfaces | fixed code v0.5.93; device pending | APKs rebuilt; needs device test |
