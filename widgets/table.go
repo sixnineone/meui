@@ -1218,3 +1218,6 @@ func (t *Table) SetBoundProperty(propName string, value interface{}) {
 	}
 	t.cache.Invalidate()
 }
+
+// WantsTextInput is true only while a table cell is in edit mode.
+func (t *Table) WantsTextInput() bool { return t.Enabled() && t.editing }

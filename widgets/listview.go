@@ -2,6 +2,9 @@ package widgets
 
 import (
 	"fmt"
+	"math"
+	"time"
+
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/graphics/enums/paintstyle"
@@ -42,6 +45,23 @@ type ListView struct {
 	VScroll         *ScrollBar
 	itemTexts       []*graphics.Text // cached *graphics.Text per item (for emoji fallback)
 	textCacheVer    uint64           // theme.ThemeVersion() at last itemTexts build
+
+	// Touch arbitration. A row is selected on RELEASE, not on press, so a drag
+	// that scrolls the list never changes selection. The list owns the press
+	// stream itself, which lets a page scroll start on a list.
+	pressActive bool
+	panning     bool
+	pressX      float32
+	pressY      float32
+	pressIndex  int
+	pressCheck  bool
+	dragLastX   float32
+	dragLastY   float32
+	lastPanAt   time.Time
+	velSmoothed float32
+	flingActive bool
+	flingGen    int
+	flingVel    float32
 }
 
 // listRowHeight reads the active theme's row metric (30px fallback for
@@ -562,77 +582,98 @@ func (l *ListView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	canvas.Restore()
 }
 
+// OwnsPressAt makes a ListView the pointer owner for a touch that starts on
+// it. Otherwise the list would be a passive child of a page scroll and a drag
+// starting on a row would move the page, not the list.
+func (l *ListView) OwnsPressAt(x, y float32) bool {
+	return l.Enabled() && l.ContainsPoint(x, y)
+}
+
 func (l *ListView) OnMouseDown(x, y float32, button int) bool {
 	if !l.Enabled() {
 		return false
 	}
-	// Check scrollbar hit (local frame: x/y below are widget-local)
 	frame := l.FrameRect()
 	if l.host.HandleMouseDown(frame.Width, frame.Height, x, y, button) {
 		return true
 	}
-	adjustedY := y + l.ScrollOffset
-	index := int(adjustedY / l.ItemHeight)
-	if index >= 0 && index < len(l.Items) {
-		// Checkbox click (leftmost 20px)
-		if l.CheckableItems && x >= 0 && x < 20 {
-			checked := !l.ItemChecked[index]
-			l.ItemChecked[index] = checked
-			l.MarkForRedraw()
-			if l.OnCheckChanged != nil {
-				l.OnCheckChanged(index, l.Items[index], checked)
-			}
-			return true
+	l.stopListFling()
+	l.pressActive = true
+	l.panning = false
+	l.pressX, l.pressY = x, y
+	l.pressCheck = false
+	l.pressIndex = -1
+	if l.ItemHeight > 0 {
+		adjustedY := y + l.ScrollOffset
+		index := int(adjustedY / l.ItemHeight)
+		if index >= 0 && index < len(l.Items) {
+			l.pressIndex = index
+			l.pressCheck = l.CheckableItems && x >= 0 && x < 20
 		}
-
-		if l.MultiSelect {
-			mod := l.Modifiers()
-			if mod.ControlDown() {
-				if l.selectedIndices[index] {
-					delete(l.selectedIndices, index)
-				} else {
-					l.selectedIndices[index] = true
-					l.shiftAnchor = index
-				}
-			} else if mod.ShiftDown() {
-				start := l.shiftAnchor
-				end := index
-				if start > end {
-					start, end = end, start
-				}
-				l.selectedIndices = make(map[int]bool)
-				for i := start; i <= end; i++ {
-					l.selectedIndices[i] = true
-				}
-			} else {
-				l.selectedIndices = make(map[int]bool)
-				l.selectedIndices[index] = true
-				l.shiftAnchor = index
-			}
-			l.SelectedIndex = index
-		} else {
-			l.SelectedIndex = index
-		}
-		l.MarkForRedraw()
-		if l.OnItemSelected != nil {
-			l.OnItemSelected(index, l.Items[index])
-		}
-		return true
 	}
-	return false
+	l.dragLastX, l.dragLastY = x, y
+	l.lastPanAt = time.Now()
+	l.velSmoothed = 0
+	return true
+}
+
+func (l *ListView) scrollListBy(dy float32) (float32, float32) {
+	offX, offY := l.host.Offsets()
+	l.host.SetOffsets(offX, offY+dy)
+	nx, ny := l.host.Offsets()
+	return nx - offX, ny - offY
+}
+
+func (l *ListView) handoffList(dy float32) {
+	if dy == 0 {
+		return
+	}
+	if outer := ancestorScrollPane(l); outer != nil {
+		outer.scrollBy(0, dy)
+	}
 }
 
 func (l *ListView) OnMouseMove(x, y float32) {
 	if !l.Enabled() {
 		return
 	}
-	l.host.UpdateHover(x, y) // overlay pills reveal on strip hover
-	// Route to scrollbar during drag
+	l.host.UpdateHover(x, y)
+	if l.pressActive {
+		if l.panning {
+			dy := l.dragLastY - y
+			now := time.Now()
+			if dt := now.Sub(l.lastPanAt).Seconds(); dt > 0 && dt < 0.2 {
+				inst := dy / float32(dt)
+				l.velSmoothed = l.velSmoothed*0.7 + inst*0.3
+			}
+			l.lastPanAt = now
+			l.dragLastX, l.dragLastY = x, y
+			usedX, usedY := l.scrollListBy(dy)
+			_ = usedX
+			l.handoffList(dy - usedY)
+			return
+		}
+		dx := x - l.pressX
+		dy := y - l.pressY
+		const slop = float32(8)
+		if dx*dx+dy*dy > slop*slop {
+			l.panning = true
+			l.pressIndex = -1
+			l.lastPanAt = time.Now()
+			l.velSmoothed = 0
+			// Apply the movement accumulated so far.
+			usedX, usedY := l.scrollListBy(l.pressY - y)
+			_ = usedX
+			l.handoffList((l.pressY - y) - usedY)
+			l.dragLastY = y
+			l.dragLastX = x
+			return
+		}
+	}
 	if l.VScroll.dragging {
 		l.host.HandleMouseMove(x, y)
 		return
 	}
-	// Ignore hover in scrollbar zone
 	fw := l.FrameRect().Width
 	if l.host.VisibleV() && x >= fw-l.host.BarSize {
 		if l.HoveredIndex != -1 {
@@ -654,12 +695,124 @@ func (l *ListView) OnMouseMove(x, y float32) {
 }
 
 func (l *ListView) OnMouseUp(x, y float32, button int) bool {
-	// Always end scrollbar drag even if mouse is outside the scrollbar zone
 	if l.VScroll.dragging {
 		l.host.HandleMouseUp(x, y, button)
 		return true
 	}
-	return false
+	if l.panning {
+		l.panning = false
+		l.pressActive = false
+		l.startListFling(l.velSmoothed)
+		return true
+	}
+	if !l.pressActive {
+		return false
+	}
+	l.pressActive = false
+	if l.pressIndex < 0 || !l.ContainsPoint(x, y) {
+		return true
+	}
+	index := l.pressIndex
+	if l.pressCheck {
+		checked := !l.ItemChecked[index]
+		l.ItemChecked[index] = checked
+		l.MarkForRedraw()
+		if l.OnCheckChanged != nil {
+			l.OnCheckChanged(index, l.Items[index], checked)
+		}
+		return true
+	}
+	l.selectRow(index, l.Modifiers())
+	return true
+}
+
+func (l *ListView) selectRow(index int, mod platform.Modifiers) {
+	if index < 0 || index >= len(l.Items) {
+		return
+	}
+	if l.MultiSelect {
+		if mod.ControlDown() {
+			if l.selectedIndices[index] {
+				delete(l.selectedIndices, index)
+			} else {
+				l.selectedIndices[index] = true
+				l.shiftAnchor = index
+			}
+		} else if mod.ShiftDown() {
+			start := l.shiftAnchor
+			end := index
+			if start > end {
+				start, end = end, start
+			}
+			l.selectedIndices = make(map[int]bool)
+			for i := start; i <= end; i++ {
+				l.selectedIndices[i] = true
+			}
+		} else {
+			l.selectedIndices = make(map[int]bool)
+			l.selectedIndices[index] = true
+			l.shiftAnchor = index
+		}
+		l.SelectedIndex = index
+	} else {
+		l.SelectedIndex = index
+	}
+	l.MarkForRedraw()
+	if l.OnItemSelected != nil {
+		l.OnItemSelected(index, l.Items[index])
+	}
+}
+
+func (l *ListView) CancelPress() {
+	l.stopListFling()
+	l.pressActive = false
+	l.panning = false
+	if l.VScroll.dragging {
+		l.host.HandleMouseUp(0, 0, 0)
+	}
+}
+
+func (l *ListView) stopListFling() {
+	l.flingActive = false
+	l.flingGen++
+}
+
+func (l *ListView) startListFling(vel float32) {
+	if math.Abs(float64(vel)) < 300 {
+		return
+	}
+	l.flingActive = true
+	l.flingVel = vel
+	l.flingGen++
+	gen := l.flingGen
+	l.scheduleListFling(gen)
+}
+
+func (l *ListView) scheduleListFling(gen int) {
+	platform.InvokeTaskAfter(func() {
+		if !l.flingActive || l.flingGen != gen {
+			return
+		}
+		l.listFlingStep(gen)
+	}, 16*time.Millisecond)
+}
+
+func (l *ListView) listFlingStep(gen int) {
+	const dt = float32(0.016)
+	if !l.flingActive || l.flingGen != gen {
+		return
+	}
+	delta := l.flingVel * dt
+	usedX, usedY := l.scrollListBy(delta)
+	_ = usedX
+	l.handoffList(delta - usedY)
+	l.flingVel *= 0.92
+	if math.Abs(float64(l.flingVel)) < 60 {
+		l.stopListFling()
+	} else {
+		l.scheduleListFling(gen)
+	}
+	l.MarkForRedraw()
 }
 
 func (l *ListView) SetBoundProperty(propName string, value interface{}) {

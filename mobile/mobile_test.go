@@ -30,18 +30,18 @@ func build(t *testing.T, style Style, w, h int, ins platform.Insets) *Shell {
 
 func TestPhoneShellLayout(t *testing.T) {
 	s := build(t, Android, 360, 640, platform.Insets{})
-	if got := s.ContentRect(); got.Width != 360 || got.Height != 520 {
-		t.Fatalf("content = %.0fx%.0f, want 360x520", got.Width, got.Height)
+	if got := s.ContentRect(); got.Width != 360 || got.Height != 517 {
+		t.Fatalf("content = %.0fx%.0f, want 360x517", got.Width, got.Height)
 	}
-	if got := s.Pages()[0].FrameRect(); got.Y != 56 || got.Height != 520 {
-		t.Fatalf("page = %+v, want y=56 h=520", got)
+	if got := s.Pages()[0].FrameRect(); got.Y != 56 || got.Height != 517 {
+		t.Fatalf("page = %+v, want y=56 h=517", got)
 	}
 }
 
 func TestSafeArea(t *testing.T) {
 	s := build(t, Android, 360, 640, platform.Insets{Top: 24, Right: 16, Bottom: 20, Left: 16})
-	if got := s.ContentRect(); got.Width != 328 || got.Height != 476 {
-		t.Fatalf("content = %.0fx%.0f, want 328x476", got.Width, got.Height)
+	if got := s.ContentRect(); got.Width != 328 || got.Height != 473 {
+		t.Fatalf("content = %.0fx%.0f, want 328x473", got.Width, got.Height)
 	}
 	if got := s.Pages()[0].FrameRect(); got.X != 16 || got.Y != 80 {
 		t.Fatalf("page = %+v, want x=16 y=80", got)
@@ -60,8 +60,8 @@ func TestTabletRail(t *testing.T) {
 
 func TestIOSLargeTitle(t *testing.T) {
 	s := build(t, IOS, 360, 640, platform.Insets{})
-	if got := s.ContentRect().Height; got != 460 {
-		t.Fatalf("iOS content height = %.0f, want 460", got)
+	if got := s.ContentRect().Height; got != 457 {
+		t.Fatalf("iOS content height = %.0f, want 457", got)
 	}
 	if got := s.Pages()[0].FrameRect().Y; got != 116 {
 		t.Fatalf("iOS page y = %.0f, want 116", got)
@@ -132,16 +132,16 @@ func TestBackPopsPages(t *testing.T) {
 func TestKeyboardAvoidance(t *testing.T) {
 	s := build(t, Android, 360, 640, platform.Insets{})
 	s.SetInsets(platform.Insets{Keyboard: 200})
-	if got := s.ContentRect().Height; got != 320 {
-		t.Fatalf("content height with keyboard = %.0f, want 320", got)
+	if got := s.ContentRect().Height; got != 317 {
+		t.Fatalf("content height with keyboard = %.0f, want 317", got)
 	}
 	if got := s.KeyboardInset(); got != 200 {
 		t.Fatalf("keyboard inset = %.0f, want 200", got)
 	}
 	s.SetKeyboardAvoidance(false)
 	s.ValidateLayout()
-	if got := s.ContentRect().Height; got != 520 {
-		t.Fatalf("content height after disabling avoidance = %.0f, want 520", got)
+	if got := s.ContentRect().Height; got != 517 {
+		t.Fatalf("content height after disabling avoidance = %.0f, want 517", got)
 	}
 }
 

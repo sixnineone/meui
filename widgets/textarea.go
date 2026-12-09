@@ -1869,3 +1869,6 @@ func (t *TextArea) Focusable() bool {
 func (t *TextArea) WantsDrag(x, y float32) bool {
 	return t.Enabled() && t.Focused && t.ContainsPoint(x, y)
 }
+
+// WantsTextInput tells the platform this focused area needs the soft keyboard.
+func (t *TextArea) WantsTextInput() bool { return t.Enabled() && !t.ReadOnly }

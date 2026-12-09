@@ -251,3 +251,6 @@ func (c *CommandPalette) Focusable() bool { return c.open }
 func (c *CommandPalette) AccessibilityNode() platform.AccessibilityNode {
 	return platform.AccessibilityNode{Role: "dialog", Label: "Command palette", Bounds: c.panelRect(), Focusable: true}
 }
+
+// WantsTextInput is true while the command palette search is open.
+func (c *CommandPalette) WantsTextInput() bool { return c.open }

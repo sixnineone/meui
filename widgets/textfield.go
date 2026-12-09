@@ -1895,3 +1895,6 @@ func shapedIndexAtX(font graphics.Font, text string, x float32) (int, bool) {
 func (t *TextField) WantsDrag(x, y float32) bool {
 	return t.Enabled() && t.Focused && t.ContainsPoint(x, y)
 }
+
+// WantsTextInput tells the platform this focused field needs the soft keyboard.
+func (t *TextField) WantsTextInput() bool { return t.Enabled() && !t.ReadOnly }

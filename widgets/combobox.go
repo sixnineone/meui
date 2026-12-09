@@ -914,3 +914,6 @@ func (c *ComboBox) OnFocus() {
 func (c *ComboBox) OnBlur() {
 	c.BaseWidget.OnBlur()
 }
+
+// WantsTextInput is true only for editable/filterable combos.
+func (c *ComboBox) WantsTextInput() bool { return c.Enabled() && c.Editable }

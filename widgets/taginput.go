@@ -186,3 +186,6 @@ func (t *TagInput) Focusable() bool { return t.Enabled() }
 func (t *TagInput) AccessibilityNode() platform.AccessibilityNode {
 	return platform.AccessibilityNode{Role: "textbox", Label: strings.Join(t.tags, ", "), Value: t.input, Bounds: t.FrameRect(), Focusable: true}
 }
+
+// WantsTextInput reports whether the tag input is accepting typed text.
+func (t *TagInput) WantsTextInput() bool { return t.Enabled() && t.Focused() }

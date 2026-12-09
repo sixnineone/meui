@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/graphics/enums/pathop"
 	"github.com/sixnineone/meui/platform"
 	"github.com/sixnineone/meui/theme"
 )
@@ -86,6 +87,14 @@ type Window struct {
 
 	contentOriginX, contentOriginY float32
 	focusCycleIdx                  int
+
+	// Fit viewport: a QML scene designed at fitW×fitH is uniformly scaled
+	// into the actual surface, preserving aspect ratio and leaving breathing
+	// room at the bottom. Input is mapped back into design coordinates.
+	fitW, fitH             float32
+	fitScale               float32
+	fitX, fitY             float32
+	fitActualW, fitActualH float32
 
 	// The touch floor is PER WINDOW. touchProfileSet records that this window has an opinion
 	// (manual, or derived from its form factor by App.AddWindow); touchProfileAuto records that the
@@ -1239,6 +1248,60 @@ func (w *Window) SetPadding(padding float32) *Window {
 	return w
 }
 
+// SetViewportFit makes this window a fixed-design viewport. The scene keeps
+// its authored coordinates and is uniformly scaled and centred in the real
+// surface. Use it for a custom, absolutely-positioned QML screen; responsive
+// shells do not need it.
+func (w *Window) SetViewportFit(designW, designH float32) {
+	if designW <= 0 || designH <= 0 {
+		return
+	}
+	w.fitW, w.fitH = designW, designH
+	w.fitScale = 1
+	w.MarkForRedraw()
+}
+
+// computeViewportFit recalculates the scale for the actual surface. Three
+// logical pixels are kept below the content so a custom screen never sits
+// flush against the gesture bar.
+func (w *Window) computeViewportFit(actual graphics.Rect) {
+	if w.fitW <= 0 || w.fitH <= 0 {
+		w.fitScale = 1
+		return
+	}
+	const bottomBreathe = float32(3)
+	availW := actual.Width
+	availH := actual.Height - bottomBreathe
+	if availW <= 0 || availH <= 0 {
+		w.fitScale = 1
+		return
+	}
+	scale := availW / w.fitW
+	if hs := availH / w.fitH; hs < scale {
+		scale = hs
+	}
+	w.fitActualW, w.fitActualH = actual.Width, actual.Height
+	w.fitScale = scale
+	w.fitX = (actual.Width - w.fitW*scale) / 2
+	w.fitY = (availH - w.fitH*scale) / 2
+}
+
+// ViewportFit reports the current fitted viewport scale and offset. It is zero
+// for a normal, non-fitted window.
+func (w *Window) ViewportFit() (scale, x, y float32) {
+	if w.fitW <= 0 {
+		return 0, 0, 0
+	}
+	return w.fitScale, w.fitX, w.fitY
+}
+
+func (w *Window) contentPoint(x, y float32) (float32, float32) {
+	if w.fitW <= 0 || w.fitScale <= 0 || w.fitScale == 1 {
+		return x, y
+	}
+	return (x - w.fitX) / w.fitScale, (y - w.fitY) / w.fitScale
+}
+
 // SetFrameRect overrides BaseWidget to trigger layout on resize.
 func (w *Window) SetFrameRect(rect graphics.Rect) {
 	w.BaseWidget.SetFrameRect(rect)
@@ -1329,15 +1392,17 @@ func flipVertical(pix []uint32, w, h int32) []uint32 {
 // can answer alone. A backend polls this and calls platform.Window.SetTextInput
 // when it changes.
 //
-// "Editing text" is the same test the rune path uses — the focused widget accepts
-// OnCharacter — so the keyboard cannot appear for a widget that would then ignore
-// what was typed.
+// Accepting a rune is not the same as being a text editor: tables, spinners
+// and scroll panes also consume characters, and treating those as text inputs
+// raised the Android keyboard on a non-text control. The widget must opt in and
+// say it is currently editable.
 func (w *Window) TextInputArea() (bool, graphics.Rect) {
 	child := w.focusedChild
 	if child == nil {
 		return false, graphics.Rect{}
 	}
-	if _, ok := child.(interface{ OnCharacter(rune) }); !ok {
+	ti, ok := child.(interface{ WantsTextInput() bool })
+	if !ok || !ti.WantsTextInput() {
 		return false, graphics.Rect{}
 	}
 	fr := child.FrameRect()
@@ -1351,7 +1416,11 @@ func (w *Window) TextInputArea() (bool, graphics.Rect) {
 	}
 	// Content space -> window space: add where the content begins. On mobile
 	// there is no title bar, so this is (0,0) and the two spaces coincide.
-	return true, graphics.NewRect(x+w.contentOriginX, y+w.contentOriginY, fr.Width, fr.Height)
+	area := graphics.NewRect(x+w.contentOriginX, y+w.contentOriginY, fr.Width, fr.Height)
+	if w.fitW > 0 && w.fitScale > 0 && w.fitScale != 1 {
+		area = graphics.NewRect(area.X*w.fitScale+w.fitX, area.Y*w.fitScale+w.fitY, area.Width*w.fitScale, area.Height*w.fitScale)
+	}
+	return true, area
 }
 
 // ── Modal Popup System ───────────────────────────────────────────
@@ -1695,6 +1764,16 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	bgPaint.SetColor(theme.DefaultTheme.Background)
 	canvas.DrawRect(rect, bgPaint)
 
+	if w.fitW > 0 && w.fitH > 0 {
+		w.paintFitted(canvas, rect)
+		return
+	}
+	w.paintContent(canvas, rect)
+}
+
+// paintContent paints the design-sized content tree and overlays. It is shared
+// by the ordinary path and the fitted viewport path.
+func (w *Window) paintContent(canvas *graphics.Canvas, rect graphics.Rect) {
 	// Update children's frame rects to fill the window (without triggering redraw)
 	for _, child := range w.children {
 		if child != nil {
@@ -1746,6 +1825,22 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		orect := graphics.NewRect(GlobalOverlay.X, GlobalOverlay.Y, GlobalOverlay.W, GlobalOverlay.H)
 		canvas.DrawImageInRect(GlobalOverlay.Image, orect, nil, nil)
 	}
+}
+
+// paintFitted paints a fixed-design QML scene scaled into the real surface.
+func (w *Window) paintFitted(canvas *graphics.Canvas, actual graphics.Rect) {
+	w.computeViewportFit(actual)
+	if w.NeedsLayout() || w.childrenNeedLayout() {
+		w.ValidateLayout()
+	}
+	w.x, w.y = 0, 0
+	w.width, w.height = w.fitW, w.fitH
+	canvas.Save()
+	canvas.ClipRect(actual, pathop.Intersect, false)
+	canvas.Translate(w.fitX, w.fitY)
+	canvas.Scale(w.fitScale, w.fitScale)
+	w.paintContent(canvas, graphics.NewRect(0, 0, w.fitW, w.fitH))
+	canvas.Restore()
 }
 
 // ShowContextMenuPositioned shows a registered context menu at the given position.
@@ -2058,6 +2153,7 @@ func (w *Window) DismissContextMenu(id string) {
 // CursorAt implements meuishim.CursorSource — the hover cursor for the
 // widget under (x, y), via the standard hit-test walk.
 func (w *Window) CursorAt(x, y float32) *platform.Cursor {
+	x, y = w.contentPoint(x, y)
 	return w.handleUpdateCursor(x, y)
 }
 
@@ -2091,11 +2187,13 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 	case platform.EventMouseDown:
 		w.lastModifiers = ev.Mods
 		w.lastClickCount = ev.ClickCount
-		return w.handleMouseDown(ev.Pos.X, ev.Pos.Y, ev.Button)
+		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		return w.handleMouseDown(x, y, ev.Button)
 
 	case platform.EventMouseUp:
 		w.lastModifiers = ev.Mods
-		return w.handleMouseUp(ev.Pos.X, ev.Pos.Y, ev.Button)
+		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		return w.handleMouseUp(x, y, ev.Button)
 
 	case platform.EventTouchCancel:
 		w.cancelTouchCapture()
@@ -2104,16 +2202,19 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 
 	case platform.EventMouseMove:
 		w.lastModifiers = ev.Mods
-		w.handleMouseMove(ev.Pos.X, ev.Pos.Y)
+		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		w.handleMouseMove(x, y)
 		return false
 
 	case platform.EventMouseDrag:
 		w.lastModifiers = ev.Mods
-		return w.handleMouseDrag(ev.Pos.X, ev.Pos.Y, ev.Button)
+		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		return w.handleMouseDrag(x, y, ev.Button)
 
 	case platform.EventMouseWheel:
 		w.lastModifiers = ev.Mods
-		return w.handleMouseWheel(ev.Pos.X, ev.Pos.Y, ev.DeltaX, ev.DeltaY)
+		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		return w.handleMouseWheel(x, y, ev.DeltaX, ev.DeltaY)
 
 	case platform.EventKeyDown:
 		w.lastModifiers = ev.Mods

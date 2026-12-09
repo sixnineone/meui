@@ -13,7 +13,7 @@ engine artifacts in this environment.
 
 | Module | Version |
 |---|---|
-| `meui` | v0.6.5 |
+| `meui` | v0.6.6 |
 | `meui-sdl` | v0.1.8 |
 | `meui-render` | v0.2.7 |
 | `meui-render-gl` | v0.3.20 |

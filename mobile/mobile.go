@@ -789,8 +789,12 @@ func (s *Shell) ValidateLayout() {
 		left, right = s.insets.Left, s.insets.Right
 		top, bottom = s.insets.Top, s.insets.Bottom
 	}
+	// Keep three logical pixels between the bottom chrome/content and the
+	// screen edge; flush navigation is hard to hit and looks clipped against
+	// gesture bars.
+	const bottomBreathe = float32(3)
 	w := f.Width - left - right
-	h := f.Height - top - bottom
+	h := f.Height - top - bottom - bottomBreathe
 	if w < 0 {
 		w = 0
 	}

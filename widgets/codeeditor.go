@@ -1154,3 +1154,6 @@ func (e *CodeEditor) Dispose() {
 	e.OnCursorChanged = nil
 	e.BaseWidget.Dispose()
 }
+
+// WantsTextInput tells the platform this focused editor needs the soft keyboard.
+func (e *CodeEditor) WantsTextInput() bool { return e.Enabled() && !e.ReadOnly }
