@@ -5,6 +5,13 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.2] — 2026-12-09
+
+### Changed
+- Fling velocity is cleared on a stationary move and rejected when the finger
+  pauses before release, so a held drag cannot throw the content to the far
+  end. Fling travel remains capped at 65% of the window height.
+
 ## [0.7.1] — 2026-12-09
 
 ### Fixed

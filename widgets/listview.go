@@ -652,6 +652,9 @@ func (l *ListView) OnMouseMove(x, y float32) {
 		if l.panning {
 			dy := l.dragLastY - y
 			now := time.Now()
+			if dy == 0 {
+				l.velSmoothed = 0
+			}
 			if dt := now.Sub(l.lastPanAt).Seconds(); dt > 0 {
 				if dt < 0.15 {
 					inst := dy / float32(dt)

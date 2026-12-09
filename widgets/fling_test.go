@@ -74,3 +74,25 @@ func TestListViewLowerVelocityTravelsLess(t *testing.T) {
 		t.Fatalf("fast fling traveled %.1f, slow %.1f", fast, slow)
 	}
 }
+
+func TestScrollPaneFlingIsCapped(t *testing.T) {
+	content := meui.NewPanel()
+	content.SetFrameRect(graphics.NewRect(0, 0, 200, 2000))
+	sp := NewScrollPane()
+	sp.SetContent(content)
+	sp.SetContentSize(200, 2000)
+	sp.SetFrameRect(graphics.NewRect(0, 0, 200, 200))
+	sp.ValidateLayout()
+	sp.panAxis = 2
+	sp.lastPanAt = time.Now()
+	sp.startFling(200000)
+	for i := 0; i < 2000 && sp.flingActive; i++ {
+		sp.flingStep(sp.flingGen)
+	}
+	if sp.flingTravel > sp.flingLimit+0.01 {
+		t.Fatalf("page fling traveled %.1f, limit %.1f", sp.flingTravel, sp.flingLimit)
+	}
+	if sp.flingLimit > 200*0.75+0.01 {
+		t.Fatalf("page fling limit %.1f exceeds 75%% of the viewport", sp.flingLimit)
+	}
+}

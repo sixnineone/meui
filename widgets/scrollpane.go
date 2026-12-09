@@ -509,6 +509,9 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 				dx = 0
 			}
 			now := time.Now()
+			if dy == 0 && dx == 0 {
+				sp.velSmoothed = 0
+			}
 			if dt := now.Sub(sp.lastPanAt).Seconds(); dt > 0 {
 				if dt < 0.15 {
 					inst := (dx + dy) / float32(dt)

@@ -64,6 +64,12 @@ func TestQMLDelegateListViewBuildsModelRows(t *testing.T) {
 	if selected != 1 {
 		t.Fatalf("selected = %d, want 1", selected)
 	}
+	rows = lv.Children()
+	if len(rows) > 1 {
+		if second, ok := rows[1].(*widgets.ListItem); ok && !second.Selected() {
+			t.Fatal("delegate row was not marked selected")
+		}
+	}
 }
 
 func TestQMLDelegateNestedBindingsAndVirtualization(t *testing.T) {
