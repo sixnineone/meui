@@ -88,7 +88,9 @@ Legend:
   10.4ms at ~170fps uncapped**, screenshot byte-identical. Full tables:
   `meui-examples/examples/perfbench/RESULTS.txt`. Next: purego GL-state
   crossings (~30% cgocall), freetype shaping, `SDFBatchTexturedQuads`
-  expansion, `os.Getenv` in the scissor path. Legacy Skia baseline still open.
+  expansion, `os.Getenv` in the scissor path. Round 7 (`v0.3.27`/`v0.8.5`): ASCII array caches merged across
+resolve/glyph/index/coverage; paint p50 0.76ms. Legacy Skia
+baseline still open.
 - `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop.
   `FRAME-2` adds opt-in `MEUI_VSYNC=1`; the default pacer yields to swap when
   vsync is explicit, avoiding double-throttling.
