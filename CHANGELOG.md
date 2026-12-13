@@ -29,6 +29,11 @@ All notable changes to MeUI are recorded here. The format follows
   `Behavior on <prop> {}` (space in the type head).
 
 ### Fixed
+- **Switch/RadioButton toggled on press**: both committed on mouse-down,
+  so a scroll starting on the control flipped it. They now arm on press
+  and commit on release-inside (CheckBox/ListItem semantics), with
+  CancelPress disarming. Tests: TestSwitchTogglesOnReleaseInsideOnly,
+  TestRadioSelectsOnReleaseInsideOnly.
 - **Soft keyboard never appeared on Android**: three stacked faults.
   (1) SDL was started at window creation with a zero text-input rect;
   Android refused the 0x0 dummy edit and SDL marked the keyboard
