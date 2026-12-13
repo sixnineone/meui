@@ -76,10 +76,10 @@ adb install -r dist/device-demo.apk
 ```
 
 
-## Final verification (v0.7.3)
+## Final verification (v0.8.0 + media player)
 
 - Core: `go test ./...` passes.
-- `meui-mobile` Hummock tests: pass against core v0.7.3; `TestHummockFitsSmallerSurface` covers the 360x800 cover fit.
+- `meui-mobile` Hummock tests: pass against core v0.8.0; `TestHummockFitsSmallerSurface` covers the 360x800 cover fit.
 - QML delegate tests cover model records, nested `model.<field>` bindings, lazy visible rows, selection and `Repeater`.
 - x86_64 emulator:
   - Hummock covers the surface with no letterbox gutters (`emulator-evidence/hummock-cover-no-gutters.png`); the removed simulated status bar stays gone.
@@ -88,3 +88,13 @@ adb install -r dist/device-demo.apk
 - No arm64 physical device was attached, so physical verification remains emulator + headless tests for the exact hardware.
 
 Remaining items are device-verification limitations, not untriaged behavioural defects.
+
+- Media backend: `platform.MediaPlayer` seam (`meui v0.8.0`) with Android
+  MediaPlayer (audio) / VideoView (video) in `meui-android v0.2.0`. Hummock
+  streams 15 Jamendo/Openverse CC tracks plus Sintel/Big Buck Bunny trailers
+  from W3C (CC BY), with embedded cover art, delegate Library/Up Next lists,
+  seek/play/pause/next/prev and live position. Audio verified on the x86_64
+  emulator (prepared + advancing position, `emulator-evidence/hummock-media-playing.png`);
+  H.264 video prepares and plays its audio on the emulator, whose software
+  codecs report no video decoder, so the video surface needs the physical
+  device to confirm pixels.
