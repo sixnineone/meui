@@ -363,24 +363,25 @@ type arenaMember struct {
 func (m *arenaMember) AcceptGesture(kind GestureKind) {}
 
 // RejectGesture implements GestureMember: a lost TAP releases the armed
-// press on the tapped widget (far-out mouse-up, the established cancel
-// idiom). A lost PAN must NOT touch the scroll owner: the pan member is
-// the owner itself and rejection here means "another recognizer won" —
-// calling its full CancelPress (which zeroes pressActive/panning and
-// stops its fling) was the v0.9.0 device regression: every scroll died
-// on the first move. Pan/long-press rejection therefore only repaints.
+// press on the tapped leaf widget (far-out mouse-up, the established
+// cancel idiom). It must NEVER do that to a PressOwner: on a scroll
+// list the tap member and the pan member wrap the SAME widget, so the
+// far-out up cleared pressActive before the winning move was delivered
+// — the device scroll regression (presses worked, lists never moved).
+// For an owner, pan winning simply means "keep the stream"; the owner
+// cancels its own tap selection from its slop logic on the move itself.
+// A lost PAN likewise only repaints: calling the owner's full
+// CancelPress zeroes its live press/pan state and stops its fling.
 func (m *arenaMember) RejectGesture(kind GestureKind) {
 	if m.win == nil {
 		return
 	}
 	if kind == GestureTap {
-		if el, ok := m.w.(EventListener); ok {
-			el.OnMouseUp(-1e6, -1e6, 0)
-		}
-		if pc, ok := m.w.(PressCanceller); ok {
-			// Tap targets are leaves (buttons/cards); only cancel when
-			// the target is not itself a scroll owner mid-pan.
-			if _, isOwner := m.w.(PressOwner); !isOwner {
+		if _, isOwner := m.w.(PressOwner); !isOwner {
+			if el, ok := m.w.(EventListener); ok {
+				el.OnMouseUp(-1e6, -1e6, 0)
+			}
+			if pc, ok := m.w.(PressCanceller); ok {
 				pc.CancelPress()
 			}
 		}

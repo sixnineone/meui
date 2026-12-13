@@ -2,9 +2,11 @@ package widgets
 
 import (
 	"testing"
+	"time"
 
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
+	"github.com/sixnineone/meui/platform"
 )
 
 func delegateTestList(n int) *DelegateListView {
@@ -64,6 +66,43 @@ func TestDelegateListViewDragDoesNotSelect(t *testing.T) {
 	}
 	if _, offY := l.host.Offsets(); offY <= 0 {
 		t.Fatal("drag did not scroll")
+	}
+}
+
+// TestDelegateListViewWindowTouchScroll drives the exact device path:
+// platform mouse-down/move/up through Window.HandleEvent on a touch
+// profile. The arena rejects the tap member when pan wins past slop;
+// because tap and pan wrap the same list, that rejection must not send
+// the list a fake mouse-up (which cleared pressActive and killed every
+// scroll: presses worked, lists never moved).
+func TestDelegateListViewWindowTouchScroll(t *testing.T) {
+	win := meui.NewWindow()
+	win.SetFrameRect(graphics.NewRect(0, 0, 200, 100))
+	win.SetTouchProfile(true)
+	l := delegateTestList(50)
+	win.AddChild(l)
+	win.ValidateLayout()
+	l.SetFrameRect(graphics.NewRect(0, 0, 200, 100))
+	l.Paint(graphics.NewCanvas(graphics.NewTestDevice(200, 100)), graphics.NewRect(0, 0, 200, 100))
+
+	at := time.Now()
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseDown, Pos: graphics.Point{X: 100, Y: 80}, Button: 0, PointerID: 3, When: at})
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseMove, Pos: graphics.Point{X: 100, Y: 50}, PointerID: 3, When: at.Add(16 * time.Millisecond)})
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseMove, Pos: graphics.Point{X: 100, Y: 20}, PointerID: 3, When: at.Add(32 * time.Millisecond)})
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseUp, Pos: graphics.Point{X: 100, Y: 20}, Button: 0, PointerID: 3, When: at.Add(48 * time.Millisecond)})
+	l.stopFling()
+	if l.SelectedIndex != -1 {
+		t.Fatalf("touch scroll selected row %d", l.SelectedIndex)
+	}
+	if _, offY := l.host.Offsets(); offY <= 0 {
+		t.Fatalf("touch scroll through Window.HandleEvent did not move the list: offY=%v", offY)
+	}
+
+	// A tap still selects (arena sweep must not eat a stationary release).
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseDown, Pos: graphics.Point{X: 100, Y: 30}, Button: 0, PointerID: 4, When: at.Add(time.Second)})
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseUp, Pos: graphics.Point{X: 100, Y: 30}, Button: 0, PointerID: 4, When: at.Add(time.Second + 16*time.Millisecond)})
+	if l.SelectedIndex < 0 {
+		t.Fatal("tap through Window.HandleEvent did not select")
 	}
 }
 

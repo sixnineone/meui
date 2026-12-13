@@ -36,6 +36,13 @@ All notable changes to MeUI are recorded here. The format follows
   scrolled. Arena now closes only on the slop-crossing move (eager pan
   win) or at pointer-up sweep, and tap rejection no longer cancels
   scroll owners. Regression test `TestArenaMoveDoesNotKillPan`.
+- **Second scroll regression (device retest)**: when pan won, rejecting
+  the tap member still sent the list a far-out `OnMouseUp`, clearing
+  `pressActive` before the winning move arrived. Tap rejection is now
+  skipped entirely for `PressOwner` widgets (both the fake up and
+  `CancelPress`); owners cancel their own tap selection in their slop
+  logic. Regression test `TestDelegateListViewWindowTouchScroll`, which
+  drives the real `Window.HandleEvent` touch path.
 
 - `App.AddWindow` seeds the backend framebuffer clear colour from the
   scene window's background (QML `Window.color`): SDL windows hardcoded
