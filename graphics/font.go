@@ -40,6 +40,10 @@ type FontImpl struct {
 	shaperOnce sync.Once
 	shaper     *textshape.Shaper
 	shaperErr  error
+
+	// kernCache memoises (prev,cur) kern pairs for this face+em.
+	kernMu    sync.RWMutex
+	kernCache map[[2]truetype.Index]fixed.Int26_6
 }
 
 // fontFitCache caches em fitting per face/size (reference font-cache parity).
@@ -320,7 +324,7 @@ func (f *FontImpl) TextWidth(text string) float32 {
 		}
 		idx := face.Index(r)
 		if hasPrev {
-			dx += float64(face.Kern(scale, prev, idx)) / 64
+			dx += float64(f.kernFor(scale, face, prev, idx)) / 64
 		}
 		adv := face.HMetric(scale, idx).AdvanceWidth
 		// The renderer's atlas advances by whole pixels, rounded to nearest.
@@ -335,6 +339,27 @@ func (f *FontImpl) TextWidth(text string) float32 {
 		out++
 	}
 	return out
+}
+
+// kernFor returns face.Kern(scale,a,b), memoised on this FontImpl.
+func (f *FontImpl) kernFor(scale fixed.Int26_6, face *truetype.Font, a, b truetype.Index) fixed.Int26_6 {
+	key := [2]truetype.Index{a, b}
+	f.kernMu.RLock()
+	if f.kernCache != nil {
+		if v, ok := f.kernCache[key]; ok {
+			f.kernMu.RUnlock()
+			return v
+		}
+	}
+	f.kernMu.RUnlock()
+	v := face.Kern(scale, a, b)
+	f.kernMu.Lock()
+	if f.kernCache == nil {
+		f.kernCache = make(map[[2]truetype.Index]fixed.Int26_6)
+	}
+	f.kernCache[key] = v
+	f.kernMu.Unlock()
+	return v
 }
 
 // ForText returns a Font that can draw every rune in text. The primary face is

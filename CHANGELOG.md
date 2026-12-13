@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+### Performance
+- `graphics.FontImpl.TextWidth` memoises kern pairs per font/face, removing
+  repeated freetype kern-table walks from label measurement on every frame
+  (desktop parity bench: ~310fps wall with render-gl v0.3.22 fixes).
+
+
 ### Fixed
 - `listRowHeight` now accepts QML integer values (the parser yields `int`, not
   `float64`), so authored delegate heights are honoured instead of silently
