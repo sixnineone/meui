@@ -5,6 +5,12 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `DelegateListView` now clips every delegate row to its own rect, so a
+  delegate whose artwork or text overflows its row height cannot bleed into
+  the next row (the reported overlapping covers in a media library).
+
+
 ## [0.8.0] — 2026-12-13
 
 ### Added

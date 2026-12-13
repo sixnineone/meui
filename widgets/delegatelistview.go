@@ -256,6 +256,7 @@ func (l *DelegateListView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		}
 		canvas.Save()
 		canvas.Translate(0, y)
+		canvas.ClipRect(graphics.NewRect(0, 0, rect.Width, l.RowHeight), pathop.Intersect, false)
 		row.Paint(canvas, graphics.NewRect(0, 0, rect.Width, l.RowHeight))
 		canvas.Restore()
 	}
