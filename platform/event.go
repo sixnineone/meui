@@ -75,6 +75,13 @@ type Event struct {
 	DeltaY     float32 `json:"dy,omitempty"`
 	W          int32   `json:"w,omitempty"`
 	H          int32   `json:"h,omitempty"`
+	// PointerID distinguishes simultaneous pointers (touch fingers).
+	// 0 is the primary/synthesized pointer (mouse or first touch).
+	PointerID int `json:"pid,omitempty"`
+	// When is the event's timestamp (platform receive time). Velocity
+	// estimation and arena timeouts read it; zero means "now" at the
+	// sink. Not part of the wire format (record/replay synthesises it).
+	When time.Time `json:"-"`
 
 	// Action is set on EventKeyDown when the key+modifiers match a
 	// binding in the global keymap (meui/keymap). The WINDOW offers these
@@ -84,8 +91,6 @@ type Event struct {
 	// window-level ones (close, exit-fullscreen) when nothing took the key.
 	// Multiple actions may share a key — see keymap.Map.MatchAll.
 	Actions []string `json:"actions,omitempty"`
-
-	// When      time.Time `json:"-"` — set by the recorder, not part of the wire format
 }
 
 // Sink receives platform input events. HandleEvent returns true when the

@@ -262,6 +262,23 @@ func (p *Panel) SetClipChildren(b bool) *Panel {
 	return p
 }
 
+// Opacity returns the panel's own paint opacity (0..1); 0 means unset (=1).
+func (p *Panel) Opacity() float32 {
+	if p.opacity <= 0 {
+		return 1
+	}
+	return p.opacity
+}
+
+// BackgroundColorValue returns the solid background colour when the
+// panel's background is a solid ink; false otherwise (gradient/token).
+func (p *Panel) BackgroundColorValue() (graphics.Color, bool) {
+	if c, ok := p.background.(graphics.Color); ok {
+		return c, true
+	}
+	return 0, false
+}
+
 // SetOpacity sets the panel's own paint opacity (0..1). It applies to the panel's
 // fill, border, shadow and state wash; children keep their own opacity.
 func (p *Panel) SetOpacity(a float32) *Panel {

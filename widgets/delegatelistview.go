@@ -53,6 +53,9 @@ type DelegateListView struct {
 	flingVel    float32
 	flingTravel float32
 	flingLimit  float32
+	pan         meui.PanRecognizer
+	fling       meui.Fling
+	tickOff     func()
 }
 
 // NewDelegateListView returns an empty delegate list.
@@ -301,6 +304,7 @@ func (l *DelegateListView) OnMouseDown(x, y float32, button int) bool {
 	l.pressX, l.pressY = x, y
 	l.pressIndex = l.indexAt(y)
 	l.dragLastY = y
+	l.pan.Reset(x, y, time.Now())
 	l.lastPanAt = time.Now()
 	l.velSmoothed = 0
 	return true
@@ -336,6 +340,9 @@ func (l *DelegateListView) OnMouseMove(x, y float32) {
 			if dx*dx+dy*dy > 64 {
 				l.panning = true
 				l.pressIndex = -1
+				l.pan.Axis = 2
+				l.pan.Active = true
+				l.pan.LastX, l.pan.LastY = x, y
 				l.lastPanAt = time.Now()
 				l.velSmoothed = 0
 				usedX, usedY := l.scrollBy(l.pressY - y)
@@ -346,19 +353,8 @@ func (l *DelegateListView) OnMouseMove(x, y float32) {
 			}
 		}
 		if l.panning {
-			dy := l.dragLastY - y
 			now := time.Now()
-			if dy == 0 {
-				l.velSmoothed = 0
-			}
-			if dt := now.Sub(l.lastPanAt).Seconds(); dt > 0 {
-				if dt < 0.15 {
-					inst := dy / float32(dt)
-					l.velSmoothed = l.velSmoothed*0.7 + inst*0.3
-				} else {
-					l.velSmoothed = 0
-				}
-			}
+			_, _, dy := l.pan.Update(x, y, now, meui.TouchSlop)
 			l.lastPanAt = now
 			l.dragLastY = y
 			usedX, usedY := l.scrollBy(dy)
@@ -376,7 +372,9 @@ func (l *DelegateListView) OnMouseUp(x, y float32, button int) bool {
 	if l.panning {
 		l.panning = false
 		l.pressActive = false
-		l.startFling(l.velSmoothed)
+		_, vy := l.pan.Velocity()
+		l.velSmoothed = vy
+		l.startFling(vy)
 		return true
 	}
 	if !l.pressActive {
@@ -439,6 +437,11 @@ func (l *DelegateListView) CancelPress() {
 func (l *DelegateListView) stopFling() {
 	l.flingActive = false
 	l.flingGen++
+	l.fling.Stop()
+	if l.tickOff != nil {
+		l.tickOff()
+		l.tickOff = nil
+	}
 }
 
 func (l *DelegateListView) startFling(vel float32) {
@@ -450,43 +453,39 @@ func (l *DelegateListView) startFling(vel float32) {
 	l.flingTravel = 0
 	l.flingLimit = flingDistanceLimit(l, l.FrameRect().Height)
 	l.flingGen++
-	gen := l.flingGen
-	l.scheduleFling(gen)
-}
-
-func (l *DelegateListView) scheduleFling(gen int) {
-	platform.InvokeTaskAfter(func() {
-		if !l.flingActive || l.flingGen != gen {
-			return
-		}
-		l.flingStep(gen)
-	}, 16*time.Millisecond)
+	l.fling.Start(-vel, meui.DefaultFlingConfig(l.FrameRect().Height))
+	if l.tickOff == nil {
+		l.tickOff = meui.DefaultTicker.Subscribe(l.flingTick)
+	}
+	meui.EnsureTickerFrame()
 }
 
 func (l *DelegateListView) flingStep(gen int) {
-	const dt = float32(0.016)
-	if !l.flingActive || l.flingGen != gen {
+	if gen != l.flingGen {
 		return
 	}
-	delta := clampFlingDelta(l.flingVel*dt, l.flingLimit-l.flingTravel)
-	if delta == 0 {
+	l.flingTick(16 * time.Millisecond)
+}
+
+func (l *DelegateListView) flingTick(dt time.Duration) {
+	if !l.flingActive {
+		return
+	}
+	delta := l.fling.Step(dt)
+	l.flingVel = l.fling.Velocity()
+	if delta == 0 || !l.fling.Active() {
 		l.stopFling()
+		l.MarkForRedraw()
 		return
 	}
 	usedX, usedY := l.scrollBy(delta)
 	_ = usedX
 	l.handoff(delta - usedY)
 	l.flingTravel += float32(math.Abs(float64(delta)))
-	l.flingVel *= 0.92
-	if math.Abs(float64(l.flingVel)) < 60 || l.flingTravel >= l.flingLimit {
-		l.stopFling()
-	} else {
-		l.scheduleFling(gen)
-	}
 	l.MarkForRedraw()
 }
 
-// ScrollToIndex brings an item into view and selects it.
+// ScrollToIndex// ScrollToIndex brings an item into view and selects it.
 func (l *DelegateListView) ScrollToIndex(index int) *DelegateListView {
 	if index < 0 || index >= len(l.Items) {
 		return l

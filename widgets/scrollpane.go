@@ -57,6 +57,12 @@ type ScrollPane struct {
 	flingLimit  float32
 	lastPanAt   time.Time
 	velSmoothed float32
+	// Unified gesture state (arena overhaul): shared pan recognizer +
+	// frame-clock fling. The legacy fields above stay for the drag-
+	// forward path; velocity now comes from the recognizer's tracker.
+	pan     meui.PanRecognizer
+	fling   meui.Fling
+	tickOff func()
 	// stickyY remembers each sticky descendant's position in the CONTENT's flow, so a
 	// pass can tell "at its natural place" from "pinned". The pane owns it rather than
 	// the widget: the widget's frame is what moves, so it cannot also be the record.
@@ -286,6 +292,7 @@ func (sp *ScrollPane) OnMouseDown(x, y float32, button int) bool {
 	sp.dragForward = false
 	sp.dragClaimed = sp.targetWantsDrag(target, cx, cy)
 	sp.panAxis = 0
+	sp.pan.Reset(x, y, time.Now())
 	sp.pressX, sp.pressY = x, y
 	sp.pressContentX, sp.pressContentY = cx, cy
 	sp.pressButton = button
@@ -418,7 +425,14 @@ func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
 		sp.panning = false
 		sp.pressActive = false
 		sp.flingAxis = sp.panAxis
-		sp.startFling(sp.velSmoothed)
+		vx, vy := sp.pan.Velocity()
+		vel := vx
+		if sp.panAxis == 2 {
+			vel = vy
+		} else if sp.panAxis == 1 {
+			vel = vx
+		}
+		sp.startFling(vel)
 		return true
 	}
 	if sp.pressActive {
@@ -501,27 +515,8 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 
 	if sp.pressActive {
 		if sp.panning {
-			dx := sp.dragLastX - x
-			dy := sp.dragLastY - y
-			if sp.panAxis == 1 {
-				dy = 0
-			} else if sp.panAxis == 2 {
-				dx = 0
-			}
 			now := time.Now()
-			if dy == 0 && dx == 0 {
-				sp.velSmoothed = 0
-			}
-			if dt := now.Sub(sp.lastPanAt).Seconds(); dt > 0 {
-				if dt < 0.15 {
-					inst := (dx + dy) / float32(dt)
-					sp.velSmoothed = sp.velSmoothed*0.7 + inst*0.3
-				} else {
-					// A pause means the finger stopped; lifting after it must
-					// not throw with the old velocity.
-					sp.velSmoothed = 0
-				}
-			}
+			_, dx, dy := sp.pan.Update(x, y, now, meui.TouchSlop)
 			sp.lastPanAt = now
 			sp.dragLastX, sp.dragLastY = x, y
 			usedX, usedY := sp.scrollBy(dx, dy)
@@ -562,6 +557,9 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 			} else {
 				sp.panAxis = 2
 			}
+			sp.pan.Axis = sp.panAxis
+			sp.pan.Active = true
+			sp.pan.LastX, sp.pan.LastY = x, y
 			sp.lastPanAt = time.Now()
 			sp.velSmoothed = 0
 			sp.cancelPress()
@@ -607,6 +605,11 @@ func (sp *ScrollPane) OnMouseMove(x, y float32) {
 func (sp *ScrollPane) stopFling() {
 	sp.flingActive = false
 	sp.flingGen++
+	sp.fling.Stop()
+	if sp.tickOff != nil {
+		sp.tickOff()
+		sp.tickOff = nil
+	}
 }
 
 func (sp *ScrollPane) startFling(vel float32) {
@@ -618,27 +621,33 @@ func (sp *ScrollPane) startFling(vel float32) {
 	sp.flingTravel = 0
 	sp.flingLimit = flingDistanceLimit(sp, sp.FrameRect().Height)
 	sp.flingGen++
-	gen := sp.flingGen
-	sp.scheduleFling(gen)
+	// Unified physics: frame-clock exponential decay, travel-capped.
+	// Sign: tracker velocity is finger-space (down/right positive);
+	// content scrolls opposite, matching the old velSmoothed sign.
+	sp.fling.Start(-vel, meui.DefaultFlingConfig(sp.FrameRect().Height))
+	if sp.tickOff == nil {
+		sp.tickOff = meui.DefaultTicker.Subscribe(sp.flingTick)
+	}
+	meui.EnsureTickerFrame()
 }
 
-func (sp *ScrollPane) scheduleFling(gen int) {
-	platform.InvokeTaskAfter(func() {
-		if !sp.flingActive || sp.flingGen != gen {
-			return
-		}
-		sp.flingStep(gen)
-	}, 16*time.Millisecond)
-}
-
+// flingStep advances one 16ms frame (test/legacy shim over flingTick).
 func (sp *ScrollPane) flingStep(gen int) {
-	const dt = float32(0.016)
-	if !sp.flingActive || sp.flingGen != gen {
+	if gen != sp.flingGen {
 		return
 	}
-	delta := clampFlingDelta(sp.flingVel*dt, sp.flingLimit-sp.flingTravel)
-	if delta == 0 {
+	sp.flingTick(16 * time.Millisecond)
+}
+
+func (sp *ScrollPane) flingTick(dt time.Duration) {
+	if !sp.flingActive {
+		return
+	}
+	delta := sp.fling.Step(dt)
+	sp.flingVel = sp.fling.Velocity()
+	if delta == 0 || !sp.fling.Active() {
 		sp.stopFling()
+		sp.MarkForRedraw()
 		return
 	}
 	var dx, dy float32
@@ -650,12 +659,6 @@ func (sp *ScrollPane) flingStep(gen int) {
 	usedX, usedY := sp.scrollBy(dx, dy)
 	sp.handoff(dx-usedX, dy-usedY)
 	sp.flingTravel += float32(math.Abs(float64(dx)) + math.Abs(float64(dy)))
-	sp.flingVel *= 0.92
-	if math.Abs(float64(sp.flingVel)) < 60 || sp.flingTravel >= sp.flingLimit {
-		sp.stopFling()
-	} else {
-		sp.scheduleFling(gen)
-	}
 	sp.MarkForRedraw()
 }
 

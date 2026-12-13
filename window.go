@@ -33,6 +33,12 @@ type Window struct {
 	opacity         float32
 	mouseDownWidget Widget
 	hoveredChild    Widget
+	// Gesture arena (touch profile). One negotiation per pointer; the
+	// primary synthesized pointer is 0, real touch ids map through.
+	arena    *GestureArenaManager
+	velTrk   map[int]*VelocityTracker
+	pressAt  map[int]time.Time
+	pressPos map[int]graphics.Point
 	// onResize is the app's hook for the window's CONTENT size changing. It fires
 	// only when the size actually changes, from the resize event — not from every
 	// SetFrameRect (the paint path and the chrome both call that).
@@ -340,6 +346,115 @@ func pressOwnerFor(start Widget, x, y float32) Widget {
 		return start
 	}
 	return start
+}
+
+// ensureArena lazily creates the gesture arena + trackers.
+func (w *Window) ensureArena() {
+	if w.arena == nil {
+		w.arena = NewGestureArenaManager()
+	}
+	if w.velTrk == nil {
+		w.velTrk = make(map[int]*VelocityTracker)
+	}
+	if w.pressAt == nil {
+		w.pressAt = make(map[int]time.Time)
+	}
+	if w.pressPos == nil {
+		w.pressPos = make(map[int]graphics.Point)
+	}
+}
+
+func (w *Window) trackerFor(id int) *VelocityTracker {
+	w.ensureArena()
+	tr := w.velTrk[id]
+	if tr == nil {
+		tr = &VelocityTracker{}
+		w.velTrk[id] = tr
+	}
+	return tr
+}
+
+// beginArenaPress opens a negotiation for a touch pointer: the hit
+// widget proposes a tap member and (on touch profile, when a press
+// owner or drag claimant is involved) a pan member. Long-press joins
+// when the hit exposes GestureRecognizerSource with that kind. The
+// pointer-down itself still flows through the existing capture path —
+// the arena only decides cancellation and tap-vs-pan, it does not
+// replace delivery. That layering is deliberate: every widget that
+// works today keeps working; the arena adds the one missing piece,
+// uniform arbitration when several recognizers could claim the stream.
+func (w *Window) beginArenaPress(pointer int, hit Widget, x, y float32, t time.Time) {
+	if hit == nil || !w.TouchProfile() {
+		return
+	}
+	w.ensureArena()
+	tr := w.trackerFor(pointer)
+	tr.Reset()
+	tr.AddPosition(t, x, y)
+	w.pressAt[pointer] = t
+	w.pressPos[pointer] = graphics.Point{X: x, Y: y}
+	// Tap member on the hit widget (deferred activation arbitration).
+	w.arena.Add(pointer, &arenaMember{w: hit, kind: GestureTap, win: w}, GestureTap)
+	// Pan member when the hit (or its nearest press-owner ancestor) is a
+	// scroll container: it wins eagerly past slop, rejecting the tap.
+	for p := Widget(hit); p != nil; p = parentOf(p) {
+		if _, ok := p.(PressOwner); ok {
+			w.arena.Add(pointer, &arenaMember{w: p, kind: GesturePan, win: w}, GesturePan)
+			break
+		}
+	}
+	if src, ok := hit.(GestureRecognizerSource); ok {
+		for _, pr := range src.ProposeGestures() {
+			w.arena.Add(pointer, pr.Member, pr.Kind)
+		}
+	}
+}
+
+// arenaMove feeds a move: records velocity, and once displacement
+// crosses slop the pan member wins eagerly (tap rejected -> pressed
+// state cancelled exactly once, by the arena, not by each widget).
+func (w *Window) arenaMove(pointer int, x, y float32, t time.Time) {
+	if w.arena == nil || !w.TouchProfile() {
+		return
+	}
+	w.trackerFor(pointer).AddPosition(t, x, y)
+	st, ok := w.arena.arenas[pointer]
+	if !ok || st.resolved {
+		return
+	}
+	down := w.pressPos[pointer]
+	dx, dy := x-down.X, y-down.Y
+	if dx*dx+dy*dy > TouchSlop*TouchSlop {
+		// Pan member (if any) claims eagerly.
+		for i, m := range st.members {
+			if st.kinds[i] == GesturePan {
+				w.arena.Resolve(pointer, m, GesturePan, true)
+				break
+			}
+		}
+	}
+	w.arena.Close(pointer)
+}
+
+// arenaUp closes and sweeps the negotiation after the release has been
+// delivered: tap (if still standing) wins by default; a held arena
+// (long-press recognizer) defers via Hold/Release.
+func (w *Window) arenaUp(pointer int) {
+	if w.arena == nil {
+		return
+	}
+	w.arena.Close(pointer)
+	w.arena.Sweep(pointer)
+	delete(w.pressAt, pointer)
+	delete(w.pressPos, pointer)
+}
+
+// PointerVelocity returns the tracked velocity for a pointer (px/s).
+// Scroll widgets that migrated to the shared tracker read release
+// velocity here instead of their own EMA.
+func (w *Window) PointerVelocity(pointer int) (float32, float32) {
+	w.ensureArena()
+	return w.trackerFor(pointer).Velocity()
 }
 
 func (w *Window) handleMouseDrag(x, y float32, button int) bool {
@@ -1772,6 +1887,10 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if w != nil && canvas != nil {
 		w.lastDevice = canvas.Device()
 	}
+	// Frame clock first: animations/flings integrate with the real
+	// frame delta before this frame paints, so motion lands on the
+	// vsync that presents it (Flutter Ticker / Choreographer order).
+	driveTicker()
 	auditPaintWindow(w, w, 0)
 	// Lay out anything that has been marked, BEFORE painting it.
 	//
@@ -2235,12 +2354,23 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 		w.lastModifiers = ev.Mods
 		w.lastClickCount = ev.ClickCount
 		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
-		return w.handleMouseDown(x, y, ev.Button)
+		handled := w.handleMouseDown(x, y, ev.Button)
+		if w.TouchProfile() {
+			at := ev.When
+			if at.IsZero() {
+				at = time.Now()
+			}
+			hit := w.mouseDownWidget
+			w.beginArenaPress(ev.PointerID, hit, x, y, at)
+		}
+		return handled
 
 	case platform.EventMouseUp:
 		w.lastModifiers = ev.Mods
 		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
-		return w.handleMouseUp(x, y, ev.Button)
+		handled := w.handleMouseUp(x, y, ev.Button)
+		w.arenaUp(ev.PointerID)
+		return handled
 
 	case platform.EventTouchCancel:
 		w.cancelTouchCapture()
@@ -2250,12 +2380,26 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 	case platform.EventMouseMove:
 		w.lastModifiers = ev.Mods
 		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		at := ev.When
+		if at.IsZero() {
+			at = time.Now()
+		}
+		if w.pressAt != nil {
+			if _, down := w.pressAt[ev.PointerID]; down {
+				w.arenaMove(ev.PointerID, x, y, at)
+			}
+		}
 		w.handleMouseMove(x, y)
 		return false
 
 	case platform.EventMouseDrag:
 		w.lastModifiers = ev.Mods
 		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		at := ev.When
+		if at.IsZero() {
+			at = time.Now()
+		}
+		w.arenaMove(ev.PointerID, x, y, at)
 		return w.handleMouseDrag(x, y, ev.Button)
 
 	case platform.EventMouseWheel:

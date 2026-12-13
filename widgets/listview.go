@@ -64,6 +64,9 @@ type ListView struct {
 	flingVel    float32
 	flingTravel float32
 	flingLimit  float32
+	pan         meui.PanRecognizer
+	fling       meui.Fling
+	tickOff     func()
 }
 
 // listRowHeight reads the active theme's row metric (30px fallback for
@@ -622,6 +625,7 @@ func (l *ListView) OnMouseDown(x, y float32, button int) bool {
 		}
 	}
 	l.dragLastX, l.dragLastY = x, y
+	l.pan.Reset(x, y, time.Now())
 	l.lastPanAt = time.Now()
 	l.velSmoothed = 0
 	return true
@@ -650,19 +654,8 @@ func (l *ListView) OnMouseMove(x, y float32) {
 	l.host.UpdateHover(x, y)
 	if l.pressActive {
 		if l.panning {
-			dy := l.dragLastY - y
 			now := time.Now()
-			if dy == 0 {
-				l.velSmoothed = 0
-			}
-			if dt := now.Sub(l.lastPanAt).Seconds(); dt > 0 {
-				if dt < 0.15 {
-					inst := dy / float32(dt)
-					l.velSmoothed = l.velSmoothed*0.7 + inst*0.3
-				} else {
-					l.velSmoothed = 0
-				}
-			}
+			_, _, dy := l.pan.Update(x, y, now, meui.TouchSlop)
 			l.lastPanAt = now
 			l.dragLastX, l.dragLastY = x, y
 			usedX, usedY := l.scrollListBy(dy)
@@ -676,6 +669,9 @@ func (l *ListView) OnMouseMove(x, y float32) {
 		if dx*dx+dy*dy > slop*slop {
 			l.panning = true
 			l.pressIndex = -1
+			l.pan.Axis = 2
+			l.pan.Active = true
+			l.pan.LastX, l.pan.LastY = x, y
 			l.lastPanAt = time.Now()
 			l.velSmoothed = 0
 			// Apply the movement accumulated so far.
@@ -719,7 +715,9 @@ func (l *ListView) OnMouseUp(x, y float32, button int) bool {
 	if l.panning {
 		l.panning = false
 		l.pressActive = false
-		l.startListFling(l.velSmoothed)
+		_, vy := l.pan.Velocity()
+		l.velSmoothed = vy
+		l.startListFling(vy)
 		return true
 	}
 	if !l.pressActive {
@@ -792,6 +790,11 @@ func (l *ListView) CancelPress() {
 func (l *ListView) stopListFling() {
 	l.flingActive = false
 	l.flingGen++
+	l.fling.Stop()
+	if l.tickOff != nil {
+		l.tickOff()
+		l.tickOff = nil
+	}
 }
 
 func (l *ListView) startListFling(vel float32) {
@@ -803,39 +806,35 @@ func (l *ListView) startListFling(vel float32) {
 	l.flingTravel = 0
 	l.flingLimit = flingDistanceLimit(l, l.FrameRect().Height)
 	l.flingGen++
-	gen := l.flingGen
-	l.scheduleListFling(gen)
-}
-
-func (l *ListView) scheduleListFling(gen int) {
-	platform.InvokeTaskAfter(func() {
-		if !l.flingActive || l.flingGen != gen {
-			return
-		}
-		l.listFlingStep(gen)
-	}, 16*time.Millisecond)
+	l.fling.Start(-vel, meui.DefaultFlingConfig(l.FrameRect().Height))
+	if l.tickOff == nil {
+		l.tickOff = meui.DefaultTicker.Subscribe(l.listFlingTick)
+	}
+	meui.EnsureTickerFrame()
 }
 
 func (l *ListView) listFlingStep(gen int) {
-	const dt = float32(0.016)
-	if !l.flingActive || l.flingGen != gen {
+	if gen != l.flingGen {
 		return
 	}
-	delta := clampFlingDelta(l.flingVel*dt, l.flingLimit-l.flingTravel)
-	if delta == 0 {
+	l.listFlingTick(16 * time.Millisecond)
+}
+
+func (l *ListView) listFlingTick(dt time.Duration) {
+	if !l.flingActive {
+		return
+	}
+	delta := l.fling.Step(dt)
+	l.flingVel = l.fling.Velocity()
+	if delta == 0 || !l.fling.Active() {
 		l.stopListFling()
+		l.MarkForRedraw()
 		return
 	}
 	usedX, usedY := l.scrollListBy(delta)
 	_ = usedX
 	l.handoffList(delta - usedY)
 	l.flingTravel += float32(math.Abs(float64(delta)))
-	l.flingVel *= 0.92
-	if math.Abs(float64(l.flingVel)) < 60 || l.flingTravel >= l.flingLimit {
-		l.stopListFling()
-	} else {
-		l.scheduleListFling(gen)
-	}
 	l.MarkForRedraw()
 }
 

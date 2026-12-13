@@ -141,6 +141,17 @@ type BaseWidget struct {
 	widthExplicit  bool
 	heightExplicit bool
 
+	// Qt-QML item transforms (animation_qml.go): scale about
+	// transformOrigin (fraction of own size, default centre 0.5/0.5),
+	// rotation in degrees. Applied in PaintChildren; hit testing uses
+	// the untransformed frame (documented divergence from Qt, whose
+	// mapToItem hit path honours transforms — visual-only here).
+	scaleFactor float32
+	rotation    float32
+	originXF    float32 // 0..1 fraction of width
+	originYF    float32 // 0..1 fraction of height
+	hasOrigin   bool
+
 	onMouseDown    func(x, y float32, button int)
 	onMouseUp      func(x, y float32, button int)
 	onMouseMove    func(x, y float32)
@@ -269,6 +280,46 @@ func (w *BaseWidget) SetY(y float32) *BaseWidget {
 	w.y = y
 	w.MarkForRedraw()
 	return w
+}
+
+// ScaleFactor returns the item scale (1 = none).
+func (w *BaseWidget) ScaleFactor() float32 {
+	if w.scaleFactor == 0 {
+		return 1
+	}
+	return w.scaleFactor
+}
+
+// SetScaleFactor sets the item scale factor (Qt `scale`).
+func (w *BaseWidget) SetScaleFactor(v float32) *BaseWidget {
+	w.scaleFactor = v
+	w.MarkForRedraw()
+	return w
+}
+
+// Rotation returns the item rotation in degrees.
+func (w *BaseWidget) Rotation() float32 { return w.rotation }
+
+// SetRotation sets the item rotation in degrees (Qt `rotation`).
+func (w *BaseWidget) SetRotation(deg float32) *BaseWidget {
+	w.rotation = deg
+	w.MarkForRedraw()
+	return w
+}
+
+// SetTransformOrigin sets the pivot as fractions of own size.
+func (w *BaseWidget) SetTransformOrigin(fx, fy float32) *BaseWidget {
+	w.originXF, w.originYF, w.hasOrigin = fx, fy, true
+	w.MarkForRedraw()
+	return w
+}
+
+// TransformOrigin returns the pivot fractions (default centre).
+func (w *BaseWidget) TransformOrigin() (float32, float32) {
+	if !w.hasOrigin {
+		return 0.5, 0.5
+	}
+	return w.originXF, w.originYF
 }
 
 func (w *BaseWidget) SetWidth(width float32) *BaseWidget {
@@ -968,6 +1019,31 @@ func (c *BaseContainer) PaintChildren(canvas *graphics.Canvas) {
 		}
 		canvas.Save()
 		canvas.Translate(cf.X, cf.Y)
+		// Qt-QML item transform (scale/rotation about the origin
+		// fraction). Identity transforms skip the matrix entirely, so
+		// untransformed trees paint exactly as before.
+		if tw, ok := child.(interface{ ScaleFactor() float32 }); ok {
+			sc := tw.ScaleFactor()
+			rot := float32(0)
+			if rw, ok := child.(interface{ Rotation() float32 }); ok {
+				rot = rw.Rotation()
+			}
+			if sc != 1 || rot != 0 {
+				fx, fy := float32(0.5), float32(0.5)
+				if ow, ok := child.(interface{ TransformOrigin() (float32, float32) }); ok {
+					fx, fy = ow.TransformOrigin()
+				}
+				ox, oy := cf.Width*fx, cf.Height*fy
+				canvas.Translate(ox, oy)
+				if rot != 0 {
+					canvas.Rotate(rot)
+				}
+				if sc != 1 {
+					canvas.Scale(sc, sc)
+				}
+				canvas.Translate(-ox, -oy)
+			}
+		}
 		before := 0
 		clipDebug := os.Getenv("MEUI_CLIP_DEBUG") != ""
 		if clipDebug {

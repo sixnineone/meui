@@ -5,6 +5,29 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added — gesture arena + frame ticker + Qt-QML animations
+- **Gesture arena** (`gestures.go`): Flutter-style negotiation per pointer
+  (eager winner past slop, last-standing at close, first on sweep,
+  hold/release for long-press) wired into `Window.HandleEvent` for touch
+  profiles. `PressOwner` ancestors join as pan members; losing a tap
+  cancels the armed press exactly once, centrally.
+- **VelocityTracker**: least-squares fit over the last 100ms (Android
+  model) replaces per-widget EMA smoothing in ScrollPane/ListView/
+  DelegateListView and the SDL shim's touch recognizer. A stationary
+  tail (>90ms) reports zero velocity.
+- **Fling physics on the frame clock** (`TickerRegistry`, driven from
+  `Window.Paint`): exponential decay integrated with real frame dt —
+  the fixed 16ms `InvokeTaskAfter` fling timers are gone. Travel cap
+  (50% viewport) and pause-safety preserved.
+- **Event timestamps + pointer IDs**: `platform.Event.When/PointerID`
+  stamped by the SDL pump (finger events carry real timestamps).
+- **Qt-QML animations** (`animation_qml.go`, `qml/animations.go`):
+  PropertyAnimation/NumberAnimation/ColorAnimation/PauseAnimation/
+  SequentialAnimation/ParallelAnimation, `Behavior on <prop>` implicit
+  animations, State/PropertyChanges + Transition application, and item
+  `scale`/`rotation`/`transformOrigin` applied in paint. Parser accepts
+  `Behavior on <prop> {}` (space in the type head).
+
 ### Fixed
 - `App.AddWindow` seeds the backend framebuffer clear colour from the
   scene window's background (QML `Window.color`): SDL windows hardcoded

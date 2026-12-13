@@ -519,6 +519,12 @@ func isNestedObject(line string) bool {
 		return false
 	}
 	typeName := strings.TrimSpace(line[:firstBrace])
+	// Qt QML `Behavior on <prop> { ... }`: typeName contains a space.
+	// Accept it as a nested object with the full "Behavior on x" type;
+	// the loader's behavior handling parses the property from it.
+	if strings.HasPrefix(typeName, "Behavior on ") {
+		return true
+	}
 	if typeName == "" {
 		return false
 	}
@@ -625,8 +631,16 @@ func parseNestedObject(line string) (*Object, error) {
 
 		// Read identifier (property name or child type)
 		start := i
-		for i < contentLen && content[i] != ' ' && content[i] != '\t' && content[i] != '\n' && content[i] != '\r' && content[i] != ':' && content[i] != '{' {
-			i++
+		// Qt `Behavior on <prop> { ... }`: the type head contains spaces.
+		// Read through to the opening brace as one head so it survives.
+		if strings.HasPrefix(content[i:], "Behavior on ") {
+			for i < contentLen && content[i] != '{' {
+				i++
+			}
+		} else {
+			for i < contentLen && content[i] != ' ' && content[i] != '\t' && content[i] != '\n' && content[i] != '\r' && content[i] != ':' && content[i] != '{' {
+				i++
+			}
 		}
 		ident := strings.TrimSpace(content[start:i])
 		if ident == "" {

@@ -628,8 +628,52 @@ func applyCommonProperties(obj *Object, widget meui.Widget) {
 					a.SetAccessibilityClickable(v)
 				}
 			}
+		// Qt-QML item transforms: scale/rotation about transformOrigin.
+		// Applied in PaintChildren (visual only; hit testing keeps the
+		// untransformed frame — see BaseWidget transform docs).
+		case "scale":
+			if f, ok := toFloat32(prop.Value); ok {
+				if sw, ok := widget.(interface {
+					SetScaleFactor(float32) *meui.BaseWidget
+				}); ok {
+					sw.SetScaleFactor(f)
+				}
+			}
+		case "rotation":
+			if f, ok := toFloat32(prop.Value); ok {
+				if rw, ok := widget.(interface {
+					SetRotation(float32) *meui.BaseWidget
+				}); ok {
+					rw.SetRotation(f)
+				}
+			}
+		case "transformOrigin.x":
+			if f, ok := toFloat32(prop.Value); ok {
+				if ow, ok := widget.(interface {
+					SetTransformOrigin(float32, float32) *meui.BaseWidget
+				}); ok {
+					_, oy := transformOriginOf(widget)
+					ow.SetTransformOrigin(f, oy)
+				}
+			}
+		case "transformOrigin.y":
+			if f, ok := toFloat32(prop.Value); ok {
+				if ow, ok := widget.(interface {
+					SetTransformOrigin(float32, float32) *meui.BaseWidget
+				}); ok {
+					ox, _ := transformOriginOf(widget)
+					ow.SetTransformOrigin(ox, f)
+				}
+			}
 		}
 	}
+}
+
+func transformOriginOf(w meui.Widget) (float32, float32) {
+	if ow, ok := w.(interface{ TransformOrigin() (float32, float32) }); ok {
+		return ow.TransformOrigin()
+	}
+	return 0.5, 0.5
 }
 
 // applyWidgetProperties handles widget-specific properties (text, color, groupID, etc.)
@@ -724,6 +768,19 @@ func buildObjectWithBindings(obj *Object, ctx *BindingContext, registry *BoundWi
 		}
 	}
 
+	// Qt-QML animation objects are values, not widgets: build them
+	// (starting ones marked running) and attach Behavior children to
+	// the parent widget instead of registering them as widgets.
+	if isAnimationType(obj.Type) {
+		if a := buildAnimationObject(obj, registry, nil); a != nil {
+			// Auto-run standalone animations (running:true honoured in
+			// buildAnimationObject); return a transparent placeholder
+			// so parents that attach children keep working.
+			ph := meui.NewPanel()
+			return ph, nil
+		}
+	}
+
 	var widget meui.Widget
 	var err error
 
@@ -758,6 +815,11 @@ func buildObjectWithBindings(obj *Object, ctx *BindingContext, registry *BoundWi
 			// StackPanel routes children through AddItem with an even size split
 			sp2, isStackPanel := widget.(*widgets.StackPanel)
 			for _, child := range obj.Children {
+				// Behavior on <prop> { ... }: implicit animation for the parent.
+				if strings.HasPrefix(child.Type, "Behavior") {
+					attachQMLBehavior(widget, child, registry)
+					continue
+				}
 				if childWidget, err := buildObjectWithBindings(child, ctx, registry); err == nil && childWidget != nil {
 					// ContextMenu children are registered globally by ID, not added as layout children
 					if _, isCM := childWidget.(*widgets.ContextMenu); isCM {
@@ -1768,6 +1830,17 @@ func buildBox(obj *Object, defaultW, defaultH float32, withChildren bool) *meui.
 
 	if withChildren {
 		for _, child := range obj.Children {
+			if isAnimationType(child.Type) {
+				switch {
+				case strings.HasPrefix(child.Type, "Behavior"):
+					attachQMLBehavior(panel, child, nil)
+				case child.Type == "State":
+					RegisterQMLState(child, nil)
+				default:
+					_ = buildAnimationObject(child, nil, panel)
+				}
+				continue
+			}
 			if childWidget, err := buildObject(child); err == nil && childWidget != nil {
 				panel.AddChild(childWidget)
 			}
@@ -2313,6 +2386,21 @@ func buildBoxWithBindings(obj *Object, ctx *BindingContext, registry *BoundWidge
 		ctx.RegisterObject(obj)
 	}
 	for _, child := range obj.Children {
+		// Qt-QML non-visual children of a Rectangle/Item: Behavior
+		// attaches to this panel; State registers for later application;
+		// standalone animations start (running:true) without becoming
+		// layout children.
+		if isAnimationType(child.Type) {
+			switch {
+			case strings.HasPrefix(child.Type, "Behavior"):
+				attachQMLBehavior(panel, child, registry)
+			case child.Type == "State":
+				RegisterQMLState(child, registry)
+			default:
+				_ = buildAnimationObject(child, registry, panel)
+			}
+			continue
+		}
 		if childWidget, err := buildObjectWithBindings(child, ctx, registry); err == nil && childWidget != nil {
 			panel.AddChild(childWidget)
 		}
