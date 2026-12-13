@@ -583,17 +583,11 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 		// must never downgrade an already-correct focus target (when the
 		// hit IS the field's container chain, PanelAt can return a plain
 		// page panel whose NearestFocusable is worse than the original).
-		if c, ok := child.(interface{ PanelAt(float32, float32) Widget }); ok {
-			if pfr, ok := child.(interface {
-				PointFromRoot(float32, float32) graphics.Point
-			}); ok {
-				lp := pfr.PointFromRoot(x, y)
-				if deep := c.PanelAt(lp.X, lp.Y); deep != nil && deep != child {
-					if ti, ok := deep.(interface{ WantsTextInput() bool }); ok && ti.WantsTextInput() {
-						focusTarget = deep
-					}
-				}
-			}
+		// Wrappers like PullToRefresh return THEMSELVES from PanelAt, so
+		// the descent follows Content()/Children() links, converting the
+		// point at each level, until a real hit (or a text-input) appears.
+		if deep := deepestTextInputAt(child, x, y); deep != nil {
+			focusTarget = deep
 		}
 		if w.TouchProfile() {
 			child = pressOwnerFor(child, x, y)
@@ -976,6 +970,62 @@ func NearestFocusable(w Widget) Widget {
 		}
 	}
 	return w
+}
+
+// deepestTextInputAt descends from hit at window point (x,y) through
+// wrapper widgets whose PanelAt returns themselves (PullToRefresh) or
+// whose content is reached only via Content()/Children(), looking for
+// a WantsTextInput widget under the tap. Returns nil when none is
+// found. Bounded by tree depth; each level converts the point once.
+func deepestTextInputAt(hit Widget, x, y float32) Widget {
+	cur := hit
+	px, py := x, y
+	for depth := 0; depth < 32 && cur != nil; depth++ {
+		if ti, ok := cur.(interface{ WantsTextInput() bool }); ok && ti.WantsTextInput() {
+			return cur
+		}
+		// Convert window point to cur-local.
+		lx, ly := px, py
+		if pfr, ok := cur.(interface {
+			PointFromRoot(float32, float32) graphics.Point
+		}); ok {
+			pt := pfr.PointFromRoot(px, py)
+			lx, ly = pt.X, pt.Y
+		}
+		var next Widget
+		if pa, ok := cur.(interface{ PanelAt(float32, float32) Widget }); ok {
+			if deep := pa.PanelAt(lx, ly); deep != nil && deep != cur {
+				next = deep
+			}
+		}
+		if next == nil {
+			// Wrapper hides its content from PanelAt: follow the
+			// single-content link (Content() preferred, then the
+			// sole child) and re-hit inside it at the same point.
+			var content Widget
+			if ci, ok := cur.(interface{ Content() Widget }); ok {
+				content = ci.Content()
+			}
+			if content == nil {
+				if ch, ok := cur.(interface{ Children() []Widget }); ok {
+					kids := ch.Children()
+					if len(kids) == 1 {
+						content = kids[0]
+					}
+				}
+			}
+			if content == nil || content == cur {
+				return nil
+			}
+			next = content
+			// Recompute the point in the content's space next round via
+			// its own PointFromRoot; px,py stay window-space throughout.
+			_ = lx
+			_ = ly
+		}
+		cur = next
+	}
+	return nil
 }
 
 // ContainsWidget reports whether target is root or sits in root's subtree, using the same Children()
