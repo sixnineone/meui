@@ -5,6 +5,15 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-13
+
+### Added
+- `platform.MediaPlayer` / `MediaPlayerFactory` streaming playback seam and
+  `App.MediaPlayer()`. Backends that can stream (Android MediaPlayer/VideoView)
+  implement the factory; others report an error and callers degrade.
+- `Window.ActualSize()` and `Window.ContentToWindow()` for positioning native
+  overlays (the Android video surface) inside a fitted QML scene.
+
 ## [0.7.3] — 2026-12-09
 
 ### Changed

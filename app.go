@@ -1,6 +1,7 @@
 package meui
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/sixnineone/meui/graphics"
@@ -273,3 +274,21 @@ func (a *App) Quit() {
 // Backend returns the platform backend, for OS services such as the clipboard
 // and dialogs.
 func (a *App) Backend() platform.App { return a.backend }
+
+// MediaPlayer creates the backend's streaming player. It returns an error on a
+// backend that has no media player (desktop SDL today); callers should degrade
+// to a visual placeholder rather than failing the screen.
+func (a *App) MediaPlayer() (platform.MediaPlayer, error) {
+	if a == nil || a.backend == nil {
+		return nil, fmt.Errorf("meui: no platform backend")
+	}
+	media, ok := a.backend.Media()
+	if !ok || media == nil {
+		return nil, fmt.Errorf("meui: platform has no media service")
+	}
+	factory, ok := media.(platform.MediaPlayerFactory)
+	if !ok {
+		return nil, fmt.Errorf("meui: platform media has no streaming player")
+	}
+	return factory.NewMediaPlayer()
+}

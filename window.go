@@ -1293,6 +1293,26 @@ func (w *Window) ViewportFit() (scale, x, y float32) {
 	return w.fitScale, w.fitX, w.fitY
 }
 
+// ActualSize returns the real surface size. For a fitted viewport this is the
+// platform surface, not the design size.
+func (w *Window) ActualSize() (float32, float32) {
+	if w.fitW > 0 && w.fitActualW > 0 && w.fitActualH > 0 {
+		return w.fitActualW, w.fitActualH
+	}
+	f := w.FrameRect()
+	return f.Width, f.Height
+}
+
+// ContentToWindow maps a design-coordinate rect to actual window coordinates.
+// Native overlays (the Android video surface) use this to line up with a QML
+// placeholder inside a fitted scene.
+func (w *Window) ContentToWindow(r graphics.Rect) graphics.Rect {
+	if w.fitW <= 0 || w.fitScale <= 0 {
+		return graphics.NewRect(r.X+w.contentOriginX, r.Y+w.contentOriginY, r.Width, r.Height)
+	}
+	return graphics.NewRect(r.X*w.fitScale+w.fitX, r.Y*w.fitScale+w.fitY, r.Width*w.fitScale, r.Height*w.fitScale)
+}
+
 func (w *Window) contentPoint(x, y float32) (float32, float32) {
 	if w.fitW <= 0 || w.fitScale <= 0 || w.fitScale == 1 {
 		return x, y
