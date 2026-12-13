@@ -934,7 +934,16 @@ func tabIndexOf(w Widget) int {
 // NearestFocusable returns w when it can take focus, otherwise the nearest ancestor that can. A click
 // hits the DEEPEST widget — a label, a cell, an icon inside the control the user meant — and focusing
 // that instead of the control is why a table row or a framed field was never focused by clicking it.
+//
+// One exception matters on mobile: a focusable CONTAINER ancestor (a TabPanel, a
+// ScrollPane-wrapping panel) must not shadow a text-input descendant. The walk
+// therefore prefers the deepest WantsTextInput widget at or below w over any
+// focusable ancestor; without it, tapping a field inside a TabPanel focused the
+// panel, TextInputArea stayed inactive, and the soft keyboard never appeared.
 func NearestFocusable(w Widget) Widget {
+	if ti, ok := w.(interface{ WantsTextInput() bool }); ok && ti.WantsTextInput() {
+		return w
+	}
 	for cur := w; cur != nil; cur = parentOf(cur) {
 		if ts, ok := cur.(TabIndexSetter); ok && ts.Focusable() {
 			return cur

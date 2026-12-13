@@ -29,6 +29,17 @@ All notable changes to MeUI are recorded here. The format follows
   `Behavior on <prop> {}` (space in the type head).
 
 ### Fixed
+- **Soft keyboard never appeared on Android**: three stacked faults.
+  (1) SDL was started at window creation with a zero text-input rect;
+  Android refused the 0x0 dummy edit and SDL marked the keyboard
+  shown, so focus-driven starts were skipped (lazy start on mobile
+  now, degenerate areas clamped). (2) Touch-synthesized mouse events
+  bypassed the shim's deliver(), so syncTextInput never ran for taps
+  (OnSyntheticMouse hook added). (3) NearestFocusable returned a
+  focusable container ancestor (TabPanel) above the field, leaving
+  focusedChild on the panel and TextInputArea inactive; a
+  WantsTextInput descendant now wins. Regression tests:
+  TestSyntheticMouseHookFires, TestTapFieldInsideFocusableContainerFocusesField.
 - **Scroll regression (v0.9.0 device report)**: `arenaMove` closed the
   gesture arena on every move, resolving it on the first sub-slop move
   and rejecting the pan owner; `arenaMember.RejectGesture` then called
