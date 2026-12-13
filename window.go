@@ -579,7 +579,7 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 		if envFlag("MEUI_EVENT_DEBUG") != "" {
 			traceFocusHit(child, focusTarget, x, y)
 		}
-		if c, ok := child.(Container); ok {
+		if c, ok := child.(interface{ PanelAt(float32, float32) Widget }); ok {
 			if pfr, ok := child.(interface {
 				PointFromRoot(float32, float32) graphics.Point
 			}); ok {
