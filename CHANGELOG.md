@@ -29,6 +29,14 @@ All notable changes to MeUI are recorded here. The format follows
   `Behavior on <prop> {}` (space in the type head).
 
 ### Fixed
+- **Scroll regression (v0.9.0 device report)**: `arenaMove` closed the
+  gesture arena on every move, resolving it on the first sub-slop move
+  and rejecting the pan owner; `arenaMember.RejectGesture` then called
+  the owner's full `CancelPress`, zeroing its press/pan state so no list
+  scrolled. Arena now closes only on the slop-crossing move (eager pan
+  win) or at pointer-up sweep, and tap rejection no longer cancels
+  scroll owners. Regression test `TestArenaMoveDoesNotKillPan`.
+
 - `App.AddWindow` seeds the backend framebuffer clear colour from the
   scene window's background (QML `Window.color`): SDL windows hardcoded
   navy `#1a1a2e`, which showed as a dead bar wherever a fitted scene

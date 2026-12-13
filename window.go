@@ -425,15 +425,28 @@ func (w *Window) arenaMove(pointer int, x, y float32, t time.Time) {
 	down := w.pressPos[pointer]
 	dx, dy := x-down.X, y-down.Y
 	if dx*dx+dy*dy > TouchSlop*TouchSlop {
-		// Pan member (if any) claims eagerly.
+		// Past slop the pan member (if any) claims eagerly. The arena
+		// is NOT closed on ordinary moves: Flutter closes after the
+		// down-event dispatch completes, and closing here resolved the
+		// arena on the first sub-slop move (pan rejected or tap won
+		// prematurely) — the device scroll regression. Resolution now
+		// happens at eager-win (this branch) or at arenaUp sweep.
 		for i, m := range st.members {
 			if st.kinds[i] == GesturePan {
 				w.arena.Resolve(pointer, m, GesturePan, true)
 				break
 			}
 		}
+		// Eager winner recorded: close now so the tap member is rejected
+		// (press cancelled) on THIS move — Flutter closes after dispatch;
+		// here the first past-slop move is the dispatch-complete point
+		// for the pan claim. Sub-slop moves never reach here.
+		w.arena.Close(pointer)
 	}
-	w.arena.Close(pointer)
+	// No Close() here: see above. Close at beginArenaPress completion
+	// would be the Flutter-faithful point, but delivery in this toolkit
+	// interleaves down/move through the capture path, so the eager-win
+	// and up-sweep are the two correct resolution moments.
 }
 
 // arenaUp closes and sweeps the negotiation after the release has been
