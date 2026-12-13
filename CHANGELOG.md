@@ -6,6 +6,9 @@ All notable changes to MeUI are recorded here. The format follows
 ## [Unreleased]
 
 ### Performance
+- ASCII fast paths in text measurement: direct-indexed rune→index
+  caches and a memoised ASCII-coverage check in `ForText` (was a
+  per-rune cmap walk on every `TextWidth`).
 - `FontImpl` kern/index caches are plain maps (UI-thread contract);
   removing the RWMutex round-trips that showed in profiles.
 - `Panel.Paint`/`ValidateLayout` no longer format perf-timer names

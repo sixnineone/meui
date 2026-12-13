@@ -47,6 +47,9 @@ type FontImpl struct {
 	// round-trips cost measurably on every label measurement.
 	kernCache map[[2]truetype.Index]fixed.Int26_6
 	idxCache  map[rune]truetype.Index
+	// asciiIdx is the direct-indexed rune->index cache (printable ASCII).
+	asciiIdx   [95]truetype.Index
+	asciiIdxOK [95]bool
 }
 
 // fontFitCache caches em fitting per face/size (reference font-cache parity).
@@ -346,6 +349,15 @@ func (f *FontImpl) TextWidth(text string) float32 {
 
 // glyphIndexFor returns face.Index(r), memoised on this FontImpl.
 func (f *FontImpl) glyphIndexFor(face *truetype.Font, r rune) truetype.Index {
+	if r >= 32 && r < 127 {
+		if f.asciiIdxOK[r-32] {
+			return f.asciiIdx[r-32]
+		}
+		v := face.Index(r)
+		f.asciiIdx[r-32] = v
+		f.asciiIdxOK[r-32] = true
+		return v
+	}
 	if f.idxCache != nil {
 		if v, ok := f.idxCache[r]; ok {
 			return v
@@ -449,11 +461,55 @@ func faceCovers(face *truetype.Font, text string) bool {
 	if face == nil {
 		return false
 	}
+	// Pure-ASCII fast path: this check runs on every TextWidth call,
+	// so per-rune cmap walks were measurable. Verify coverage through
+	// a per-face memo instead: only the first sighting of each rune
+	// pays the cmap search (see asciiCoverCache).
+	ascii := true
+	for i := 0; i < len(text); i++ {
+		if text[i] >= 0x80 {
+			ascii = false
+			break
+		}
+	}
+	if ascii {
+		return faceCoversASCII(face, text)
+	}
 	for _, r := range text {
 		if r == '\n' || r == '\r' || r == ' ' || r == '\t' {
 			continue
 		}
 		if face.Index(r) == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+var asciiCoverCache sync.Map // *truetype.Font -> *[128]bool (index by rune; true = covered)
+
+func faceCoversASCII(face *truetype.Font, text string) bool {
+	v, _ := asciiCoverCache.Load(face)
+	var cov *[128]int8
+	if v == nil {
+		cov = &[128]int8{}
+		asciiCoverCache.Store(face, cov)
+	} else {
+		cov = v.(*[128]int8)
+	}
+	for i := 0; i < len(text); i++ {
+		r := text[i]
+		if r < 32 || r == 127 {
+			continue
+		}
+		if cov[r] == 0 {
+			if face.Index(rune(r)) == 0 {
+				cov[r] = 2
+			} else {
+				cov[r] = 1
+			}
+		}
+		if cov[r] == 2 {
 			return false
 		}
 	}
