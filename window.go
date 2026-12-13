@@ -2526,7 +2526,7 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 
 // eventDebug logs input-dispatch details when MEUI_EVENT_DEBUG is set.
 func eventDebug(format string, args ...any) {
-	if os.Getenv("MEUI_EVENT_DEBUG") != "" {
+	if envFlag("MEUI_EVENT_DEBUG") != "" {
 		log.Printf("[meui-dispatch] "+format, args...)
 	}
 }
