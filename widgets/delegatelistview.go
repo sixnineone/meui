@@ -257,6 +257,12 @@ func (l *DelegateListView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		canvas.Save()
 		canvas.Translate(0, y)
 		canvas.ClipRect(graphics.NewRect(0, 0, rect.Width, l.RowHeight), pathop.Intersect, false)
+		// Rows are built once and reused as the viewport scrolls; re-assert
+		// the row frame every paint so a delegate cannot keep a stale rect.
+		row.SetFrameRect(graphics.NewRect(0, 0, rect.Width, l.RowHeight))
+		if v, ok := row.(interface{ ValidateLayout() }); ok {
+			v.ValidateLayout()
+		}
 		row.Paint(canvas, graphics.NewRect(0, 0, rect.Width, l.RowHeight))
 		canvas.Restore()
 	}

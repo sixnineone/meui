@@ -24,15 +24,18 @@ func listDelegateObject(obj *Object) *Object {
 func listRowHeight(obj *Object, delegate *Object) float32 {
 	for _, p := range obj.Properties {
 		if p.Name == "rowHeight" || p.Name == "itemHeight" {
-			if f, ok := p.Value.(float64); ok && f > 0 {
-				return float32(f)
+			// QML integers parse as int here, not float64 — use the shared
+			// numeric conversion or every authored row height is ignored and
+			// the default 56 squeezes the delegate (artwork overlaps rows).
+			if f, ok := toFloat32(p.Value); ok && f > 0 {
+				return f
 			}
 		}
 	}
 	for _, p := range delegate.Properties {
 		if p.Name == "height" {
-			if f, ok := p.Value.(float64); ok && f > 0 {
-				return float32(f)
+			if f, ok := toFloat32(p.Value); ok && f > 0 {
+				return f
 			}
 		}
 	}

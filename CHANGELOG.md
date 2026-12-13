@@ -6,6 +6,13 @@ All notable changes to MeUI are recorded here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- `listRowHeight` now accepts QML integer values (the parser yields `int`, not
+  `float64`), so authored delegate heights are honoured instead of silently
+  falling back to 56px and squeezing rows. `DelegateListView` re-asserts the
+  row frame on every paint.
+
+
+### Fixed
 - `DelegateListView` now clips every delegate row to its own rect, so a
   delegate whose artwork or text overflows its row height cannot bleed into
   the next row (the reported overlapping covers in a media library).
