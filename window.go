@@ -576,9 +576,6 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 		// widget at this point and prefer a text-input there. The wrapper
 		// still owns the gesture (capture below is unchanged); only focus
 		// follows the field.
-		if envFlag("MEUI_EVENT_DEBUG") != "" {
-			traceFocusHit(child, focusTarget, x, y)
-		}
 		// Only UPGRADE to a text-input found at the tap point: the probe
 		// must never downgrade an already-correct focus target (when the
 		// hit IS the field's container chain, PanelAt can return a plain
