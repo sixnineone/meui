@@ -576,6 +576,9 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 		// widget at this point and prefer a text-input there. The wrapper
 		// still owns the gesture (capture below is unchanged); only focus
 		// follows the field.
+		if envFlag("MEUI_EVENT_DEBUG") != "" {
+			traceFocusHit(child, focusTarget, x, y)
+		}
 		if c, ok := child.(Container); ok {
 			if pfr, ok := child.(interface {
 				PointFromRoot(float32, float32) graphics.Point
