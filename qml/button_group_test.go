@@ -143,11 +143,13 @@ func TestRadioButtonGroupExclusiveSelection(t *testing.T) {
 	rb3.SetFrameRect(graphics.NewRect(0, 0, 100, 30))
 
 	rb1.OnMouseDown(50, 15, 0)
+	rb1.OnMouseUp(50, 15, 0)
 	if !rb1.Selected {
 		t.Error("rb1 should be selected after click")
 	}
 
 	rb2.OnMouseDown(50, 15, 0)
+	rb2.OnMouseUp(50, 15, 0)
 	if rb1.Selected {
 		t.Error("rb1 should be deselected after clicking rb2")
 	}
@@ -156,6 +158,7 @@ func TestRadioButtonGroupExclusiveSelection(t *testing.T) {
 	}
 
 	rb2.OnMouseDown(50, 15, 0)
+	rb2.OnMouseUp(50, 15, 0)
 	if !rb2.Selected {
 		t.Error("rb2 should remain selected after clicking itself")
 	}

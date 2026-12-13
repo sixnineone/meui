@@ -16,6 +16,9 @@ type RadioButton struct {
 	OnChanged    func(bool)
 	textCache    *graphics.Text
 	textCacheVer uint64
+	// pressed arms on press; selection commits on release-inside, so a
+	// scroll starting on the radio never selects it (CheckBox semantics).
+	pressed bool
 }
 
 func NewRadioButton() *RadioButton {
@@ -150,11 +153,26 @@ func (r *RadioButton) OnMouseDown(x, y float32, button int) bool {
 	if !r.Enabled() {
 		return false
 	}
-	if r.ContainsPoint(x, y) && !r.Selected {
-		r.SetSelected(true)
-	}
+	r.pressed = r.ContainsPoint(x, y)
 	return true
 }
+
+// OnMouseUp commits the selection only when the press began on the
+// radio and the release is still inside.
+func (r *RadioButton) OnMouseUp(x, y float32, button int) bool {
+	was := r.pressed
+	r.pressed = false
+	if !r.Enabled() {
+		return false
+	}
+	if was && r.ContainsPoint(x, y) && !r.Selected {
+		r.SetSelected(true)
+	}
+	return was
+}
+
+// CancelPress disarms a press the arena/scroll took over, without selecting.
+func (r *RadioButton) CancelPress() { r.pressed = false }
 
 func (r *RadioButton) OnMouseMove(x, y float32) {
 	if !r.Enabled() {
