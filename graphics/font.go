@@ -41,9 +41,12 @@ type FontImpl struct {
 	shaper     *textshape.Shaper
 	shaperErr  error
 
-	// kernCache memoises (prev,cur) kern pairs for this face+em.
-	kernMu    sync.RWMutex
+	// kernCache/idxCache memoise kern pairs and rune->index for this
+	// face+em. FontImpl is used on the UI thread (toolkit single-
+	// threaded paint contract), so plain maps suffice; the RWMutex
+	// round-trips cost measurably on every label measurement.
 	kernCache map[[2]truetype.Index]fixed.Int26_6
+	idxCache  map[rune]truetype.Index
 }
 
 // fontFitCache caches em fitting per face/size (reference font-cache parity).
@@ -322,7 +325,7 @@ func (f *FontImpl) TextWidth(text string) float32 {
 		if r == 0xFE0E || r == 0xFE0F {
 			continue
 		}
-		idx := face.Index(r)
+		idx := f.glyphIndexFor(face, r)
 		if hasPrev {
 			dx += float64(f.kernFor(scale, face, prev, idx)) / 64
 		}
@@ -341,24 +344,34 @@ func (f *FontImpl) TextWidth(text string) float32 {
 	return out
 }
 
-// kernFor returns face.Kern(scale,a,b), memoised on this FontImpl.
-func (f *FontImpl) kernFor(scale fixed.Int26_6, face *truetype.Font, a, b truetype.Index) fixed.Int26_6 {
-	key := [2]truetype.Index{a, b}
-	f.kernMu.RLock()
-	if f.kernCache != nil {
-		if v, ok := f.kernCache[key]; ok {
-			f.kernMu.RUnlock()
+// glyphIndexFor returns face.Index(r), memoised on this FontImpl.
+func (f *FontImpl) glyphIndexFor(face *truetype.Font, r rune) truetype.Index {
+	if f.idxCache != nil {
+		if v, ok := f.idxCache[r]; ok {
 			return v
 		}
 	}
-	f.kernMu.RUnlock()
+	v := face.Index(r)
+	if f.idxCache == nil {
+		f.idxCache = make(map[rune]truetype.Index)
+	}
+	f.idxCache[r] = v
+	return v
+}
+
+// kernFor returns face.Kern(scale,a,b), memoised on this FontImpl.
+func (f *FontImpl) kernFor(scale fixed.Int26_6, face *truetype.Font, a, b truetype.Index) fixed.Int26_6 {
+	key := [2]truetype.Index{a, b}
+	if f.kernCache != nil {
+		if v, ok := f.kernCache[key]; ok {
+			return v
+		}
+	}
 	v := face.Kern(scale, a, b)
-	f.kernMu.Lock()
 	if f.kernCache == nil {
 		f.kernCache = make(map[[2]truetype.Index]fixed.Int26_6)
 	}
 	f.kernCache[key] = v
-	f.kernMu.Unlock()
 	return v
 }
 

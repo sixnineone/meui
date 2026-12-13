@@ -6,6 +6,14 @@ All notable changes to MeUI are recorded here. The format follows
 ## [Unreleased]
 
 ### Performance
+- `FontImpl` kern/index caches are plain maps (UI-thread contract);
+  removing the RWMutex round-trips that showed in profiles.
+- `Panel.Paint`/`ValidateLayout` no longer format perf-timer names
+  when perf metrics are disabled (the `Sprintf` was paid per widget
+  per frame).
+
+
+### Performance
 - `graphics.FontImpl.TextWidth` memoises kern pairs per font/face, removing
   repeated freetype kern-table walks from label measurement on every frame
   (desktop parity bench: ~310fps wall with render-gl v0.3.22 fixes).

@@ -522,8 +522,9 @@ func (p *Panel) ValidateLayout() {
 	if os.Getenv("MEUI_LAYOUT_DEBUG") != "" {
 		fmt.Printf("[validateLayout] enter children=%d\n", len(p.children))
 	}
-	timer := StartPerfTimer(fmt.Sprintf("ValidateLayout(%s)", getDebugName(p)))
-	defer timer.Stop()
+	if PerfMetricsEnabled {
+		defer StartPerfTimer(fmt.Sprintf("ValidateLayout(%s)", getDebugName(p))).Stop()
+	}
 
 	frame := p.FrameRect()
 	padding := p.padding
@@ -632,8 +633,9 @@ func (p *Panel) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		fmt.Printf("[panelPaint] children=%d visible=%v needsLayout=%v rect=(%.0f,%.0f %.0fx%.0f)\n",
 			len(p.children), p.Visible(), p.NeedsLayout(), rect.X, rect.Y, rect.Width, rect.Height)
 	}
-	timer := StartPerfTimer(fmt.Sprintf("Paint(%s)", getDebugName(p)))
-	defer timer.Stop()
+	if PerfMetricsEnabled {
+		defer StartPerfTimer(fmt.Sprintf("Paint(%s)", getDebugName(p))).Stop()
+	}
 
 	if !p.Visible() {
 		return
