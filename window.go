@@ -579,6 +579,10 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 		if envFlag("MEUI_EVENT_DEBUG") != "" {
 			traceFocusHit(child, focusTarget, x, y)
 		}
+		// Only UPGRADE to a text-input found at the tap point: the probe
+		// must never downgrade an already-correct focus target (when the
+		// hit IS the field's container chain, PanelAt can return a plain
+		// page panel whose NearestFocusable is worse than the original).
 		if c, ok := child.(interface{ PanelAt(float32, float32) Widget }); ok {
 			if pfr, ok := child.(interface {
 				PointFromRoot(float32, float32) graphics.Point
@@ -587,8 +591,6 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 				if deep := c.PanelAt(lp.X, lp.Y); deep != nil && deep != child {
 					if ti, ok := deep.(interface{ WantsTextInput() bool }); ok && ti.WantsTextInput() {
 						focusTarget = deep
-					} else {
-						focusTarget = NearestFocusable(deep)
 					}
 				}
 			}
