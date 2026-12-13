@@ -1238,6 +1238,18 @@ func (w *Window) SetBackground(ink graphics.Ink) *Window {
 	return w
 }
 
+// BackgroundColor returns the window's explicit background ink as a
+// solid color, or false when none was set (theme default applies).
+// Hosts use it to seed their framebuffer clear colour so the area
+// outside the painted scene matches the scene instead of a hardcoded
+// platform default.
+func (w *Window) BackgroundColor() (graphics.Color, bool) {
+	if c, ok := w.background.(graphics.Color); ok {
+		return c, true
+	}
+	return 0, false
+}
+
 func (w *Window) SetOpacity(opacity float32) *Window {
 	w.opacity = opacity
 	return w

@@ -130,6 +130,16 @@ func (a *App) AddWindow(root *Window, opts WindowOptions) (platform.Window, erro
 	}
 
 	if root != nil {
+		// Seed the backend's clear colour from the scene's window
+		// background (QML Window color / SetBackground). Without this
+		// the SDL window's hardcoded navy clear shows wherever the
+		// scene does not paint — fitted cover-fit crops, overscroll —
+		// as a dead dark bar that has nothing to do with the app.
+		if bgc, ok := root.BackgroundColor(); ok {
+			if bs, ok := wnd.(interface{ SetBackgroundColor(graphics.Color) }); ok {
+				bs.SetBackgroundColor(bgc)
+			}
+		}
 		wnd.SetContentRect(graphics.Rect{X: 0, Y: 0, Width: float32(w), Height: float32(h) - barH})
 		root.SetContentOrigin(0, barH)
 		wnd.SetContent(root.AsPanel())

@@ -6,6 +6,10 @@ All notable changes to MeUI are recorded here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- `App.AddWindow` seeds the backend framebuffer clear colour from the
+  scene window's background (QML `Window.color`): SDL windows hardcoded
+  navy `#1a1a2e`, which showed as a dead bar wherever a fitted scene
+  did not paint.
 - Fitted (cover) windows paint the design background under the scaled
   scene: the cropped edge showed the navy clear colour as a dead bar
   above fitted mobile scenes (Hummock).
