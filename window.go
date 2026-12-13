@@ -569,6 +569,27 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 		// Focus follows the widget the user aimed at, even when a scroll container
 		// takes ownership of the pointer below.
 		focusTarget := NearestFocusable(child)
+		// A wrapper whose PanelAt returns ITSELF (PullToRefresh) hides the
+		// deepest widget from hitTest: the field under the tap never becomes
+		// the hit, so focus landed on a container ancestor and the soft
+		// keyboard never appeared. Ask the hit container for its deepest
+		// widget at this point and prefer a text-input there. The wrapper
+		// still owns the gesture (capture below is unchanged); only focus
+		// follows the field.
+		if c, ok := child.(Container); ok {
+			if pfr, ok := child.(interface {
+				PointFromRoot(float32, float32) graphics.Point
+			}); ok {
+				lp := pfr.PointFromRoot(x, y)
+				if deep := c.PanelAt(lp.X, lp.Y); deep != nil && deep != child {
+					if ti, ok := deep.(interface{ WantsTextInput() bool }); ok && ti.WantsTextInput() {
+						focusTarget = deep
+					} else {
+						focusTarget = NearestFocusable(deep)
+					}
+				}
+			}
+		}
 		if w.TouchProfile() {
 			child = pressOwnerFor(child, x, y)
 		}
