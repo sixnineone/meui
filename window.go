@@ -1858,6 +1858,20 @@ func (w *Window) paintFitted(canvas *graphics.Canvas, actual graphics.Rect) {
 	w.width, w.height = w.fitW, w.fitH
 	canvas.Save()
 	canvas.ClipRect(actual, pathop.Intersect, false)
+	// Paint the window/design background UNDER the scaled scene, before
+	// the transform, over the whole surface. Without this the area the
+	// cover-fit crops away at an edge shows the clear colour (default
+	// navy #1a1a2e) instead of the scene's own background — on a phone
+	// whose aspect is taller than the design, the top edge read as a
+	// ~128px dark dead bar above the content even though the fit math
+	// itself has no gutter there. Colour precedence matches Paint:
+	// explicit SetBackground (the QML Window color) wins over theme.
+	bgPaint := graphics.NewPaint()
+	bgPaint.SetColor(theme.DefaultTheme.Background)
+	if c, ok := w.background.(graphics.Color); ok {
+		bgPaint.SetColor(c)
+	}
+	canvas.DrawRect(actual, bgPaint)
 	canvas.Translate(w.fitX, w.fitY)
 	canvas.Scale(w.fitScale, w.fitScale)
 	w.paintContent(canvas, graphics.NewRect(0, 0, w.fitW, w.fitH))

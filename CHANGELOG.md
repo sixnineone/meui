@@ -5,6 +5,17 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- Fitted (cover) windows paint the design background under the scaled
+  scene: the cropped edge showed the navy clear colour as a dead bar
+  above fitted mobile scenes (Hummock).
+- `mobile.Shell.Bind` no longer double-applies safe-area insets when
+  the platform window's content rect already spans the surface (the
+  Android adapter case): detected via ContentRect + non-zero insets
+  instead of the root-frame-size heuristic alone, which also matched
+  full-bleed roots and left a 2x-cutout gap above the app bar (Phone).
+
+
 ### Performance
 - ASCII fast paths in text measurement: direct-indexed rune→index
   caches and a memoised ASCII-coverage check in `ForText` (was a

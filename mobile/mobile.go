@@ -633,7 +633,24 @@ func (s *Shell) Bind(w platform.Window, root *meui.Window) {
 	s.window = root
 	s.SetFrameRect(graphics.NewRect(0, 0, float32(w.Width()), float32(w.Height())))
 	s.insets = w.Insets()
+	// The frame the adapter hands the shell is already the full
+	// logical surface on Android (content rect == window rect), so
+	// the root-frame size heuristic below cannot tell "adapter already
+	// inset" from "headless full-bleed": both report the full size.
+	// Applying the insets then offsets the app bar by the cutout height
+	// a second time — measured as a dead ~256px (2x cutout) band above
+	// the title on a 1080px emulator. Detect the already-inset case
+	// properly: when the platform window's ContentRect matches the
+	// window size AND the backend reports non-zero insets, the adapter
+	// has already reserved them (see sdl3 safeInsets + SetContentRect
+	// in app.AddWindow) — do not apply them again. Headless/test
+	// windows report a zero content rect, keeping the old behaviour.
 	s.applyOutsets = true
+	if cr := w.ContentRect(); cr.Width > 0 && cr.Height > 0 &&
+		float32(w.Width())-cr.Width < 1 && float32(w.Height())-cr.Height < 1 &&
+		(s.insets.Top > 0 || s.insets.Left > 0 || s.insets.Right > 0 || s.insets.Bottom > 0) {
+		s.applyOutsets = false
+	}
 	if root != nil {
 		rf := root.FrameRect()
 		if rf.Width > 0 && rf.Height > 0 &&
