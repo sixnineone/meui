@@ -65,8 +65,15 @@ deterministic screenshots and pixel tests — not as the production path.
 
 MeUI targets **design parity with Flutter Impeller** for 2D UI rendering, and
 feature parity with the older Flutter rendering engine (Skia) for the primitive
-set a toolkit actually needs. It does **not** yet claim measured FPS parity:
-there is no recorded head-to-head benchmark against a Flutter build.
+set a toolkit actually needs. Measured performance parity on a matched desktop
+scene now exists (2026-12-13, Flutter 3.50.3 Impeller vs MeUI GL, same
+1280×900 scene — virtualised 200-row list, 9 cards, gradient + moving box —
+same machine): **Flutter p50 16.7ms / p95 17.8ms at ~50fps vsynced; MeUI
+p50 5.4ms / p95 10.4ms at ~170fps uncapped** after routing glyphs into the
+unified SDF batch (102 → 1 draw/frame; paint p50 22.2ms → 1.5ms). Flutter
+Linux presents on vsync regardless, so the freed headroom shows as lower
+frame time rather than a higher cap. Numbers, method and raw logs:
+[`examples/perfbench/RESULTS.txt`](https://github.com/sixnineone/meui-examples/tree/main/examples/perfbench).
 
 | Capability | Flutter Impeller | Legacy Flutter (Skia) | MeUI today |
 |---|---|---|---|
@@ -76,7 +83,7 @@ there is no recorded head-to-head benchmark against a Flutter build.
 | Shapes | tessellation/SDF paths | Skia paths | analytic AA, SDF rect/shape/image |
 | Backends | Metal/Vulkan, GLES fallback | GL/Metal/Vulkan through Skia | GL 2.1+/GLES 2.0 and SDL3 GPU Vulkan/Metal/D3D12 |
 | Frame model | retained scene | retained scene | dirty-driven repaint, retained widget tree |
-| Status | production | legacy | implemented; measured comparison pending |
+| Status | production | legacy | implemented; measured on matched scene (see below) |
 
 What is already parity-oriented in the implementation:
 
@@ -85,11 +92,13 @@ What is already parity-oriented in the implementation:
 - virtualised lists and dirty-driven repaint;
 - the same `graphics.Device` seam for GL, SDL3 GPU and the software test device.
 
-Known gaps against Impeller: no tessellation pipeline, no impeller-style
-glyph/shape caching beyond the atlas/SDF batches, and no recorded frame-time
-comparison on identical scenes. The first harness now exists in
+Known gaps against Impeller: no tessellation pipeline, and glyph/shape work
+remains CPU-shaped per frame (freetype shaping is now the top non-GL cost).
+The matched-scene harness lives in
+[`meui-examples/examples/perfbench`](https://github.com/sixnineone/meui-examples/tree/main/examples/perfbench)
+(QML + Flutter twins, `-seconds/-uncapped/-cpuprofile`) alongside
 [`meui-examples/cmd/tools/bench`](https://github.com/sixnineone/meui-examples/tree/main/cmd/tools/bench);
-the full benchmark plan and milestone live in
+the benchmark plan and milestone live in
 [`docs/performance.md`](docs/performance.md) and [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Quick start

@@ -2,8 +2,8 @@
 
 Linux/CI status audit: [`parity-status.md`](parity-status.md).
 
-Status: paused, 2026-12-04. The broad goal is blocked on external resources;
-Linux/CI items that remain feasible are tracked below with explicit status.
+Status: active, 2026-12-13. PERF-2 first measured; remaining items track below
+with explicit status.
 
 The goal is not to clone Flutter feature-for-feature. It is to reach parity on
 the things that make Flutter credible: text, smooth frames, platform coverage,
@@ -22,7 +22,7 @@ Legend:
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
 | PERF-1 | Scene benchmark harness with JSON output | **done (software, GL, SDL GPU, compare)** | NOW | runs N frames over named scenes, reports p50/p95/p99, allocations, compares two builds |
-| PERF-2 | Flutter Impeller/Skia baseline on identical scenes | **blocked**: no Flutter SDK/artifacts | Flutter SDK + GPU/runner | raw CSV/JSON, pinned SDK, same hardware |
+| PERF-2 | Flutter Impeller/Skia baseline on identical scenes | **done (first)**: Flutter 3.50.3 Impeller, matched 1280×900 scene, 2026-12-13 (see Notes) | Flutter SDK + GPU/runner | raw CSV/JSON, pinned SDK, same hardware |
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
 | FRAME-2 | Vsync + swapchain latency policy | **done (opt-in)** | NOW (X11/GL) | `MEUI_VSYNC=1`; pacer yields to swap |
@@ -64,7 +64,7 @@ Legend:
 | PLUG-3 | Curated first-party plugins | pending | LATER | camera, video, webview, maps, push, purchases |
 | PKG-2 | Signed/notarized desktop installers | pending | MAC/WIN | CI artifacts |
 | ECOSYS-1 | Module/plugin index | pending | LATER | discoverable packages |
-| DOC-1 | Performance and parity claims backed by data | pending | PERF-2 | no unmeasured FPS claims |
+| DOC-1 | Performance and parity claims backed by data | **partial**: README + RESULTS.txt carry the measured numbers; Skia legacy baseline open | PERF-2 | no unmeasured FPS claims |
 
 ## Notes
 
@@ -74,8 +74,21 @@ Legend:
   notarization, MSI and IPA remain.
 
 - `PERF-1` is the new `meui-examples/cmd/tools/bench` tool. Software, GL paint
-  and SDL GPU full-frame modes exist; the Flutter comparison (`PERF-2`) remains
-  blocked.
+  and SDL GPU full-frame modes exist.
+- `PERF-2` measured 2026-12-13: Flutter 3.50.3 (Impeller OpenGLES, release
+  Linux) vs MeUI GL on the matched `examples/perfbench` scene (200-row lazy
+  list, 9 cards, gradient + moving highlight; 1280×900, Wayland, Intel UHD 620).
+  Flutter: p50 16.7ms, p95 17.8ms, ~50fps vsynced (402 frames/8s; Linux
+  presents on vsync, so `-uncapped` changes nothing). MeUI before fixes:
+  p50 18.7ms, p95 31.3ms, 102 draws/frame. Profiling found glyphs bypassing
+  the unified SDF batch whenever the generated text program was ready, so
+  every shape↔text alternation flushed both batches; routing non-LCD glyphs
+  into the unified batch plus scissor dedupe (`meui-render-gl v0.3.21`) took
+  MeUI to **1 draw/frame, paint p50 22.2ms → 1.5ms, wall p50 5.4ms / p95
+  10.4ms at ~170fps uncapped**, screenshot byte-identical. Full tables:
+  `meui-examples/examples/perfbench/RESULTS.txt`. Next: purego GL-state
+  crossings (~30% cgocall), freetype shaping, `SDFBatchTexturedQuads`
+  expansion, `os.Getenv` in the scissor path. Legacy Skia baseline still open.
 - `FRAME-1` adds an env-configurable pacer to the SDL3 composite loop.
   `FRAME-2` adds opt-in `MEUI_VSYNC=1`; the default pacer yields to swap when
   vsync is explicit, avoiding double-throttling.
