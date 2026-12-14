@@ -121,6 +121,59 @@ type Window interface {
 	SetOnInsets(fn func(Insets))
 }
 
+// TextInputType is the keyboard flavour a field requests (Flutter
+// TextInputType / SDL_TEXTINPUT_TYPE). Zero is plain text.
+type TextInputType int
+
+const (
+	TextInputText     TextInputType = iota // free text
+	TextInputName                          // a person's name
+	TextInputEmail                         // e-mail address
+	TextInputUsername                      // login name
+	TextInputPassword                      // obscured password
+	TextInputPasswordVisible               // password, briefly visible
+	TextInputNumber                        // numeric keypad
+	TextInputPIN                           // obscured numeric PIN
+	TextInputPINVisible                    // visible numeric PIN
+	TextInputURL                           // URL keyboard
+	TextInputPhone                         // phone keypad
+	TextInputMultiline                     // multiline text area
+)
+
+// TextCapitalization mirrors SDL_Capitalization.
+type TextCapitalization int
+
+const (
+	CapitalizeNone TextCapitalization = iota
+	CapitalizeSentences
+	CapitalizeWords
+	CapitalizeLetters
+)
+
+// TextInputProps is the per-field keyboard request. The zero value is
+// the platform default (plain text, OS-chosen capitalization and
+// autocorrect). Backends implement TextInputPropsSetter to receive it;
+// the toolkit derives it from the focused widget (see
+// Window.TextInputProps in core) on every focus/text-input change.
+type TextInputProps struct {
+	Type            TextInputType
+	Capitalization  TextCapitalization
+	Autocorrect     bool
+	AutocorrectSet  bool // distinguishes "off" from "unset"
+	Multiline       bool
+	// AndroidInputType, when nonzero, is passed verbatim as
+	// SDL_PROP_TEXTINPUT_ANDROID_INPUTTYPE_NUMBER (android.text.InputType bits).
+	AndroidInputType int32
+}
+
+// TextInputPropsSetter is implemented by backends that can honour
+// per-field keyboard properties (SDL3 via
+// SDL_StartTextInputWithProperties). Optional: the base SetTextInput
+// contract above remains the fallback.
+type TextInputPropsSetter interface {
+	SetTextInputProps(props TextInputProps)
+}
+
 // App is the process-level platform contract: it owns the event loop, the
 // UI-thread task queue and the OS services that are not per-window.
 type App interface {

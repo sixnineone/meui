@@ -31,6 +31,9 @@ type TextArea struct {
 	ShowScrollBar   bool
 	WordWrap        bool
 	ReadOnly        bool
+	// inputTypeName is the requested keyboard flavour (see
+	// SetInputTypeName); empty derives: multiline plain text.
+	inputTypeName string
 	// Overwrite replaces the character under the caret instead of inserting before it. Insert toggles.
 	Overwrite   bool
 	MaxLength   int
@@ -1832,6 +1835,10 @@ func (t *TextArea) SetBoundProperty(propName string, value interface{}) {
 		if v, ok := value.(bool); ok {
 			t.SetReadOnly(v)
 		}
+	case "inputType", "keyboardType", "inputMethodType":
+		if s, ok := value.(string); ok {
+			t.SetInputTypeName(s)
+		}
 	case "maxLength", "maximumLength":
 		switch v := value.(type) {
 		case float64:
@@ -1872,3 +1879,37 @@ func (t *TextArea) WantsDrag(x, y float32) bool {
 
 // WantsTextInput tells the platform this focused area needs the soft keyboard.
 func (t *TextArea) WantsTextInput() bool { return t.Enabled() && !t.ReadOnly }
+
+// InputTypeName returns the requested keyboard flavour for this area.
+func (t *TextArea) InputTypeName() string { return t.inputTypeName }
+
+// SetInputTypeName sets the requested keyboard flavour ("text",
+// "email", "number", "password", "url", "phone", "name", …). Empty
+// resets to multiline plain text.
+func (t *TextArea) SetInputTypeName(name string) *TextArea {
+	t.inputTypeName = strings.ToLower(strings.TrimSpace(name))
+	t.MarkForRedraw()
+	return t
+}
+
+// TextInputProps implements the window's keyboard-props query. A text
+// area is always multiline; an explicit type overrides the flavour.
+func (t *TextArea) TextInputProps() platform.TextInputProps {
+	typ := platform.TextInputMultiline
+	if t.inputTypeName != "" {
+		if ft, ok := inputTypeFromName(t.inputTypeName); ok && ft != platform.TextInputText {
+			typ = ft
+		}
+	}
+	p := platform.TextInputProps{Type: typ, Multiline: true}
+	switch typ {
+	case platform.TextInputPassword, platform.TextInputPasswordVisible,
+		platform.TextInputPIN, platform.TextInputPINVisible,
+		platform.TextInputEmail, platform.TextInputURL, platform.TextInputUsername,
+		platform.TextInputPhone, platform.TextInputNumber:
+		p.Autocorrect = false
+		p.AutocorrectSet = true
+		p.Capitalization = platform.CapitalizeNone
+	}
+	return p
+}

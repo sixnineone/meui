@@ -1855,6 +1855,26 @@ func (w *Window) TextInputArea() (bool, graphics.Rect) {
 	return true, area
 }
 
+// TextInputProps reports the keyboard properties the focused text
+// widget requests (type/capitalization/autocorrect). The zero value
+// (plain text, platform defaults) applies when nothing is editing or
+// the focused widget does not declare props. Backends poll it beside
+// TextInputArea and forward changes via platform.TextInputPropsSetter.
+func (w *Window) TextInputProps() platform.TextInputProps {
+	child := w.focusedChild
+	if child == nil {
+		return platform.TextInputProps{}
+	}
+	if tp, ok := child.(interface {
+		TextInputProps() platform.TextInputProps
+	}); ok {
+		if ti, ok := child.(interface{ WantsTextInput() bool }); ok && ti.WantsTextInput() {
+			return tp.TextInputProps()
+		}
+	}
+	return platform.TextInputProps{}
+}
+
 // ── Modal Popup System ───────────────────────────────────────────
 
 type ModalPopup struct {
