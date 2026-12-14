@@ -22,6 +22,7 @@ type WebView struct {
 	placeholder string
 	opened      bool
 	lastRect    graphics.Rect
+	needsRect   bool
 }
 
 // NewWebView builds an empty web-view placeholder.
@@ -94,6 +95,20 @@ func (w *WebView) SetPlaceholder(s string) *WebView {
 	return w
 }
 
+// OnEffectiveVisibility implements meui.VisibilityAware: when an
+// ancestor (e.g. an inactive tab page) hides this widget, Paint
+// stops being called, so withdraw the native view explicitly —
+// otherwise it lingers over the now-visible page.
+func (w *WebView) OnEffectiveVisibility(visible bool) {
+	if w.host == nil || !w.opened {
+		return
+	}
+	if !visible {
+		_ = w.host.SetRect(0, 0, 0, 0)
+		w.needsRect = true
+	}
+}
+
 // Paint positions the native view over this widget (normalized rect
 // via the window's fit mapping) and draws only the placeholder when
 // no host is attached. With a host, the rect is left unpainted so
@@ -135,7 +150,8 @@ func (w *WebView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	}
 	actual := win.ContentToWindow(graphics.NewRect(pt.X, pt.Y, fr.Width, fr.Height))
 	aw, ah := win.ActualSize()
-	if aw > 0 && ah > 0 && actual != w.lastRect {
+	if aw > 0 && ah > 0 && (w.needsRect || actual != w.lastRect) {
+		w.needsRect = false
 		w.lastRect = actual
 		_ = w.host.SetRect(actual.X/aw, actual.Y/ah, actual.Width/aw, actual.Height/ah)
 	}
