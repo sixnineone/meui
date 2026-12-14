@@ -106,15 +106,22 @@ func (w *WebView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	win := w.Window()
 	if w.host == nil || win == nil {
 		label := w.placeholder
-		if w.url != "" && w.host == nil {
-			label = "WebView: " + w.url + " (no native host)"
+		if w.url != "" && w.host == nil && label == "" {
+			label = "WebView (no native host)"
 		}
 		if label != "" {
 			paint := graphics.NewPaint()
 			paint.SetColor(graphics.Color(0xFF888888))
 			font := graphics.SystemFont
 			tw := font.TextWidth(label)
-			canvas.DrawText(label, rect.X+(rect.Width-tw)/2, rect.Y+rect.Height/2, font, paint)
+			// Centre when it fits; left-align (never bleed left of
+			// the rect) when the measured width overflows — the
+			// font metric can underestimate the shaped width.
+			x := rect.X + (rect.Width-tw)/2
+			if x < rect.X {
+				x = rect.X
+			}
+			canvas.DrawText(label, x, rect.Y+rect.Height/2, font, paint)
 		}
 		return
 	}
