@@ -22,9 +22,9 @@ type TextField struct {
 	// inputTypeName is the requested keyboard flavour (see
 	// SetInputTypeName); empty derives from EchoChar.
 	inputTypeName string
-	MaxLength    int
-	ReadOnly     bool   // text cannot be edited; selection/copy allowed
-	HAlign       string // "left" (default), "center", "right"
+	MaxLength     int
+	ReadOnly      bool   // text cannot be edited; selection/copy allowed
+	HAlign        string // "left" (default), "center", "right"
 	// Overwrite means INSERT mode's opposite: the character under the caret is replaced instead of
 	// pushed right. A plain Insert key toggles it, as in every editor that has the mode.
 	Overwrite     bool
@@ -39,6 +39,9 @@ type TextField struct {
 	OnFocusGained func()
 	OnFocusLost   func()
 	selecting     bool
+	// handleDrag is 0 none, -1 the start handle, +1 the end handle:
+	// dragging a handle moves only that edge (anchor = the other edge).
+	handleDrag int
 	// selectingWord is a drag that began on a DOUBLE click: the selection grows by whole words, as
 	// every other editor does. wordAnchor* remember the word the double click landed on.
 	selectingWord   bool
@@ -827,6 +830,8 @@ func (t *TextField) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		}
 	}
 
+	t.paintSelectionHandles(canvas, rect)
+
 	canvas.Restore()
 }
 
@@ -1064,9 +1069,130 @@ func (t *TextField) selectWord(pos int) {
 	t.MarkForRedraw()
 }
 
+// selectionHandleX returns the paint-space x for a byte offset in the
+// (echo-adjusted) display text, honouring alignment and scroll — the
+// same layout Paint uses, so handles sit on the selection edges.
+func (t *TextField) selectionHandleX(rect graphics.Rect, dispPos int) float32 {
+	leftOffset, rightOffset, topOffset, bottomOffset := t.textInsets()
+	_ = topOffset
+	_ = bottomOffset
+	innerW := rect.Width - leftOffset - rightOffset
+	x := rect.X + leftOffset + 1 - t.scrollOffsetX
+	displayText := t.displayText()
+	if (t.HAlign == "center" || t.HAlign == "right") && t.scrollOffsetX == 0 {
+		font := t.fieldFont()
+		textW := float32(font.SimpleWidth(displayText))
+		availW := innerW - 2
+		if textW < availW {
+			if t.HAlign == "center" {
+				x = rect.X + leftOffset + (availW-textW)/2
+			} else {
+				x = rect.X + leftOffset + availW - textW
+			}
+		}
+	}
+	if dispPos > len(displayText) {
+		dispPos = len(displayText)
+	}
+	if dispPos < 0 {
+		dispPos = 0
+	}
+	font := t.fieldFont()
+	if wx, ok := shapedCaretX(font, displayText, dispPos); ok {
+		return x + wx
+	}
+	return x + float32(font.SimpleWidth(displayText[:dispPos]))
+}
+
+func (t *TextField) fieldFont() graphics.Font {
+	if f := t.TextFieldTheme.Font; f != nil {
+		return f
+	}
+	if f := theme.DefaultTheme.BaseFont; f != nil {
+		return f
+	}
+	return graphics.SystemFont
+}
+
+// handleHit reports whether (x,y) is on a selection handle, and which
+// edge (-1 start, +1 end). Handles hang below the baseline; the hit
+// radius is generous (touch target).
+func (t *TextField) handleHit(x, y float32) int {
+	if !t.Focused || !t.hasSelection() {
+		return 0
+	}
+	frame := t.FrameRect()
+	// FrameRect is parent-relative only by origin; sizes are what matter
+	// here because Paint works in the rect it is handed (local). Callers
+	// pass widget-local coords, and Paint's rect origin is the frame's.
+	local := graphics.NewRect(0, 0, frame.Width, frame.Height)
+	s, e := t.selectionBounds()
+	hy := t.handleY(local)
+	const r = 14.0
+	if dx := x - t.selectionHandleX(local, t.displayPosFor(s)); dx*dx <= r*r {
+		if dy := y - hy; dy >= -r && dy <= r*2 {
+			return -1
+		}
+	}
+	if dx := x - t.selectionHandleX(local, t.displayPosFor(e)); dx*dx <= r*r {
+		if dy := y - hy; dy >= -r && dy <= r*2 {
+			return 1
+		}
+	}
+	return 0
+}
+
+func (t *TextField) displayPosFor(bytePos int) int {
+	if t.EchoChar != 0 && !t.ShowPassword {
+		return t.echoByteOffset(bytePos)
+	}
+	return bytePos
+}
+
+// handleY is the y (local) where handle drops hang: just below the
+// text line inside the field.
+func (t *TextField) handleY(rect graphics.Rect) float32 {
+	_, _, topOffset, bottomOffset := t.textInsets()
+	innerH := rect.Height - topOffset - bottomOffset
+	font := t.fieldFont()
+	baseline := topOffset + (innerH-font.LineHeight())/2 + font.Baseline()
+	return baseline + 3
+}
+
+// paintSelectionHandles draws the two edge drops.
+func (t *TextField) paintSelectionHandles(canvas *graphics.Canvas, rect graphics.Rect) {
+	if !t.Focused || !t.hasSelection() || !t.Enabled() {
+		return
+	}
+	s, e := t.selectionBounds()
+	hy := t.handleY(rect)
+	paint := graphics.NewPaint()
+	paint.SetColor(theme.DefaultTheme.Accent)
+	const r = 6.0
+	for _, pos := range []int{s, e} {
+		hx := t.selectionHandleX(rect, t.displayPosFor(pos))
+		canvas.DrawCircle(hx, hy+r, r, paint)
+	}
+}
+
 func (t *TextField) OnMouseDown(x, y float32, button int) bool {
 	if !t.Enabled() {
 		return false
+	}
+	// Selection handles win over text hit-testing (touch affordance).
+	if h := t.handleHit(x, y); h != 0 {
+		s, e := t.selectionBounds()
+		if h < 0 {
+			t.selectionAnchor = e
+		} else {
+			t.selectionAnchor = s
+		}
+		t.handleDrag = h
+		t.selecting = true
+		t.selectingWord = false
+		t.dragArmed = false
+		t.MarkForRedraw()
+		return true
 	}
 	// Clicking away abandons an uncommitted composition.
 	t.cancelComposition()
@@ -1194,6 +1320,7 @@ func (t *TextField) applyClick(pos int, shift bool) {
 func (t *TextField) OnMouseUp(x, y float32, button int) bool {
 	t.selecting = false
 	t.selectingWord = false
+	t.handleDrag = 0
 	if t.dragArmed {
 		// No drag happened: a click inside the selection collapses the caret there.
 		t.dragArmed = false

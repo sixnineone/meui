@@ -46,7 +46,9 @@ type TextArea struct {
 	wordAnchorEnd   int
 	// Drag-and-drop: dragArmed means the press landed INSIDE the selection (the only way a text drag
 	// starts); the drop fields remember the caret so a cancelled drag restores it.
-	dragArmed    bool
+	dragArmed bool
+	// handleDrag: 0 none, -1 start handle, +1 end handle (see TextField).
+	handleDrag   int
 	dragText     string
 	pressLine    int
 	pressCol     int
@@ -831,7 +833,63 @@ func (t *TextArea) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 			t.host.PaintBars(c)
 		}
 	})
+	// Selection handles paint outside the cache (they track scroll).
+	t.paintSelectionHandles(canvas, rect)
 	canvas.Restore()
+}
+
+// handleDragMode: 0 none, -1 start handle, +1 end handle (see TextField).
+// handlePoint returns the local (widget-space) centre of a handle drop
+// for a selection edge byte offset.
+func (t *TextArea) handlePoint(rect graphics.Rect, offset int) (float32, float32) {
+	gutterW := t.gutterWidthFor(len(t.lines()))
+	innerX := rect.X + 4 + gutterW
+	innerY := rect.Y + 4
+	line, col := t.offsetToCursor(offset)
+	dispLine, dispCol := t.contentToDisplayCol(line, col)
+	ln := t.lines()
+	prefix := ""
+	if dispLine >= 0 && dispLine < len(ln) && dispCol <= len(ln[dispLine]) && dispCol >= 0 {
+		prefix = ln[dispLine][:dispCol]
+	}
+	x := innerX + float32(t.font().SimpleWidth(prefix))
+	y := innerY + float32(dispLine)*t.lineHeight() - t.ScrollOffset + t.font().Baseline() + 9
+	return x, y
+}
+
+func (t *TextArea) paintSelectionHandles(canvas *graphics.Canvas, rect graphics.Rect) {
+	if !t.Focused || !t.hasSelection() || !t.Enabled() {
+		return
+	}
+	s, e := t.selectionBounds()
+	paint := graphics.NewPaint()
+	paint.SetColor(theme.DefaultTheme.Accent)
+	for _, off := range []int{s, e} {
+		hx, hy := t.handlePoint(rect, off)
+		canvas.DrawCircle(hx, hy, 6, paint)
+	}
+}
+
+// handleHitAt reports the handle under a widget-local point (-1/+1/0).
+func (t *TextArea) handleHitAt(x, y float32) int {
+	if !t.Focused || !t.hasSelection() {
+		return 0
+	}
+	local := graphics.NewRect(0, 0, t.FrameRect().Width, t.FrameRect().Height)
+	s, e := t.selectionBounds()
+	const r = 14.0
+	for _, tc := range []struct {
+		off  int
+		side int
+	}{{s, -1}, {e, 1}} {
+		hx, hy := t.handlePoint(local, tc.off)
+		if dx := x - hx; dx*dx <= r*r {
+			if dy := y - hy; dy >= -r && dy <= r {
+				return tc.side
+			}
+		}
+	}
+	return 0
 }
 
 // OnComposition shows the IME's in-progress text, replacing the previous preedit; empty text means
@@ -1444,6 +1502,23 @@ func (t *TextArea) gutterWidthFor(n int) float32 {
 }
 
 func (t *TextArea) OnMouseDown(x, y float32, button int) bool {
+	// Selection handles win over text hit-testing.
+	if t.Enabled() {
+		if h := t.handleHitAt(x, y); h != 0 {
+			s, e := t.selectionBounds()
+			if h < 0 {
+				t.selectionAnchor = e
+			} else {
+				t.selectionAnchor = s
+			}
+			t.handleDrag = h
+			t.isSelecting = true
+			t.isSelectingWord = false
+			t.dragArmed = false
+			t.MarkForRedraw()
+			return true
+		}
+	}
 	if !t.Enabled() {
 		return false
 	}
@@ -1562,6 +1637,7 @@ func (t *TextArea) applyClick(line, col int, shift bool) {
 func (t *TextArea) OnMouseUp(x, y float32, button int) bool {
 	t.isSelecting = false
 	t.isSelectingWord = false
+	t.handleDrag = 0
 	if t.dragArmed {
 		// No drag happened: a click inside the selection collapses the caret there.
 		t.dragArmed = false
