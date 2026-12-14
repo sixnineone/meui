@@ -26,7 +26,7 @@ Legend:
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
 | FRAME-2 | Vsync + swapchain latency policy | **done (opt-in)** | NOW (X11/GL) | `MEUI_VSYNC=1`; pacer yields to swap |
-| FRAME-3 | UI/raster thread split and frame scheduler | pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
+| FRAME-3 | UI/raster thread split and frame scheduler | **partial**: frame-budget counters shipped (`Window.FrameStats`, inspector panel); thread split pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | **default for complex scripts** | NOW + renderers | shaped GL/software/SDL GPU, Vulkan capture; Latin stays rune |
@@ -45,12 +45,12 @@ Legend:
 | DEV-1 | QML/asset hot reload | **partial**: QML preview + widget-state restore + CLI live reload | NOW | edit scene, see change; Go closures not preserved |
 | DEV-2 | Go hot reload with state preservation | **blocked**: native Go has no safe code swap | needs interpreter/plugin or process restart + state store | documented in `hot-reload.md`; no false hot-reload claim |
 | DEV-3 | Widget/layout inspector and frame overlay | **partial**: FPS/frame HUD + bounds | NOW | tree panel; paint breakdown |
-| RENDER-1 | Impeller-class tessellation/path rendering | pending | NOW | arbitrary paths without CPU triangulation cliffs |
+| RENDER-1 | Impeller-class tessellation/path rendering | **partial**: host tessellation + stencil-then-cover on GL; GPU tessellation open | NOW | arbitrary paths without CPU triangulation cliffs |
 | RENDER-2 | Full SDF texture-array pipeline on SDL GPU | pending | NOW | no simplified SDF fallback |
-| RENDER-3 | Filters, masks, backdrop blur, opacity layers | pending | NOW | Flutter-like visual effects |
+| RENDER-3 | Filters, masks, backdrop blur, opacity layers | **partial**: backdrop blur shipped (GL FBO + software kernel, `Canvas.BlurBackdrop`); masks/filters open | NOW | Flutter-like visual effects |
 | RENDER-4 | Rotation/offscreen/partial-repaint paths | pending | NOW | rotation-aware presentation, damage tracking |
-| GESTURE-1 | Gesture arena and platform scroll physics | pending | NOW | disambiguation, fling, overscroll, trackpad, stylus |
-| STATE-1 | State restoration and lifecycle | pending | NOW | process death, deep-link cold start, multi-window |
+| GESTURE-1 | Gesture arena and platform scroll physics | **done (arena+physics)**: arena, LSQ velocity, frame-clock flings, ScrollPhysics w/ bouncing overscroll + spring-back, pinch + double-tap recognizers; trackpad/stylus open | NOW | disambiguation, fling, overscroll, trackpad, stylus |
+| STATE-1 | State restoration and lifecycle | **partial**: `StateSnapshotter` capture/restore by tree path shipped (JSON-shaped); host persistence + cold-start wiring open | NOW | process death, deep-link cold start, multi-window |
 | A11Y-3 | Semantics tests across widgets | **partial**: controls, tab panels/strips, lists/tables/menus | NOW | platform validation |
 | TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
 | TEST-2 | Leak/soak/performance regression CI | pending | NOW | 1-hour soak and p95 budgets |
@@ -147,3 +147,27 @@ this Linux host.
   Hummock ~81px below the status bar (authored margins).
 - **Qt-QML animations: done (foundation).** Property/Number/Color/Pause/
   Sequential/Parallel, `Behavior on`, State/Transition, item transforms.
+
+- **ScrollPhysics + overscroll: done.** `meui.ScrollPhysics`
+  (clamping/bouncing/never) on `ScrollbarHost`; ScrollPane/ListView/
+  DelegateListView drags map through it, excess hands off to enclosing
+  panes, bouncing springs back on the frame ticker with an edge glow.
+  QML: `scrollPhysics: "bouncing"`.
+- **Pinch + double-tap: done.** Window-level `ScaleRecognizer`
+  (two-pointer team recognizer → `ScaleTarget`) and
+  `DoubleTapRecognizer` (arena hold → `DoubleTapTarget`).
+- **Text input types: done.** `platform.TextInputProps` end-to-end:
+  TextField/TextArea `inputType`/`keyboardType`/`echoMode` (QML +
+  Go) → shim → `SDL_StartTextInputWithProperties` (type,
+  capitalization, autocorrect, multiline).
+- **Selection handles: done.** TextField/TextArea paint edge handles
+  when a selection exists; dragging one pins the opposite edge.
+  (Double-tap word select already existed in both fields.)
+- **State snapshot/restore: done (foundation).** `StateSnapshotter`
+  Snapshot/RestoreSnapshot with window-tree capture by stable path,
+  JSON round-trip tested; coexists with the hot-reload
+  SaveState/RestoreState(any) API.
+- **Inspector panel + frame counters: done (foundation).**
+  `MEUI_INSPECTOR=1` paints frame-budget counters + shallow tree;
+  `Window.FrameStats()` exposes ticker/layout/paint EMA+max. The
+  UI/raster thread split itself remains future work.
