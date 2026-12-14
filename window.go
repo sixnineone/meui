@@ -44,6 +44,9 @@ type Window struct {
 	scaleRec     ScaleRecognizer
 	doubleTap    DoubleTapRecognizer
 	downPointers map[int]graphics.Point
+
+	// Frame budget counters (FRAME-3 foundation; see framestats.go).
+	frameStats windowFrameCounters
 	// onResize is the app's hook for the window's CONTENT size changing. It fires
 	// only when the size actually changes, from the resize event — not from every
 	// SetFrameRect (the paint path and the chrome both call that).
@@ -2194,10 +2197,13 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	if w != nil && canvas != nil {
 		w.lastDevice = canvas.Device()
 	}
+	frameStart := time.Now()
 	// Frame clock first: animations/flings integrate with the real
 	// frame delta before this frame paints, so motion lands on the
 	// vsync that presents it (Flutter Ticker / Choreographer order).
+	tickerStart := time.Now()
 	driveTicker()
+	tickerMs := float64(time.Since(tickerStart).Microseconds()) / 1000.0
 	auditPaintWindow(w, w, 0)
 	// Lay out anything that has been marked, BEFORE painting it.
 	//
@@ -2206,9 +2212,11 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	// repaint triggered by the change paints the OLD frames. A Collapsible's toggle is
 	// the case that exposed it — the state flipped and the row did not grow — and the
 	// symptom is indistinguishable from the widget not working.
+	layoutStart := time.Now()
 	if w.NeedsLayout() || w.childrenNeedLayout() {
 		w.ValidateLayout()
 	}
+	layoutMs := float64(time.Since(layoutStart).Microseconds()) / 1000.0
 	// Update window frame to match the rect from the platform layer (without triggering redraw)
 	w.x = rect.X
 	w.y = rect.Y
@@ -2223,11 +2231,14 @@ func (w *Window) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	}
 	canvas.DrawRect(rect, bgPaint)
 
+	paintStart := time.Now()
 	if w.fitW > 0 && w.fitH > 0 {
 		w.paintFitted(canvas, rect)
-		return
+	} else {
+		w.paintContent(canvas, rect)
 	}
-	w.paintContent(canvas, rect)
+	paintMs := float64(time.Since(paintStart).Microseconds()) / 1000.0
+	w.frameStats.record(tickerMs, layoutMs, paintMs, float64(time.Since(frameStart).Microseconds())/1000.0)
 }
 
 // paintContent paints the design-sized content tree and overlays. It is shared
