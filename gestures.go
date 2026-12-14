@@ -51,6 +51,15 @@ const (
 	GesturePan
 	GestureLongPress
 	GestureDrag // generic drag (sliders, splitters): eager on slop, any axis
+	// GestureScale is the pinch recognizer (Flutter ScaleGestureRecognizer).
+	// It is a team recognizer spanning two pointers, driven window-side
+	// (see ScaleRecognizer) rather than as a per-pointer arena member;
+	// the kind exists so arena outcomes can report it.
+	GestureScale
+	// GestureDoubleTap wins when a second tap lands inside the
+	// double-tap window; the first tap is held (arena Hold) until the
+	// window expires, mirroring Flutter's deferred single-tap.
+	GestureDoubleTap
 )
 
 func (k GestureKind) String() string {
@@ -63,6 +72,10 @@ func (k GestureKind) String() string {
 		return "longPress"
 	case GestureDrag:
 		return "drag"
+	case GestureScale:
+		return "scale"
+	case GestureDoubleTap:
+		return "doubleTap"
 	}
 	return "unknown"
 }
@@ -400,6 +413,171 @@ type GestureRecognizerSource interface {
 type GestureProposal struct {
 	Kind   GestureKind
 	Member GestureMember
+}
+
+// ---------------------------------------------------------------------------
+// Scale (pinch) recognizer — Flutter ScaleGestureRecognizer model.
+//
+// Pinch is a team recognizer: it spans two pointers, so it cannot be a
+// per-pointer arena member. The window drives one ScaleRecognizer: it
+// arms when a second pointer goes down while a first is tracked, and
+// delivers start/update/end to the nearest ScaleTarget ancestor of the
+// focal point. Scale is relative to the spread when the second pointer
+// landed (1.0 = unchanged), focal is the midpoint in window content
+// coordinates. Once scale or focal drift crosses the slop-equivalent
+// threshold the recognizer claims the stream: both pointers' arenas
+// are rejected so taps/pans do not also fire.
+// ---------------------------------------------------------------------------
+
+// ScaleTarget receives pinch updates (image viewers, maps, canvases).
+type ScaleTarget interface {
+	OnScaleStart(focal graphics.Point)
+	OnScaleUpdate(scale float32, focal graphics.Point)
+	OnScaleEnd()
+}
+
+// ScaleRecognizer tracks two pointers and reports pinch geometry.
+type ScaleRecognizer struct {
+	Target   ScaleTarget
+	active   bool // two pointers tracked
+	claimed  bool // slop crossed; stream owned by the target
+	p1, p2   int
+	pos1     graphics.Point
+	pos2     graphics.Point
+	basePos1 graphics.Point
+	basePos2 graphics.Point
+	baseDist float64
+	focal0   graphics.Point
+}
+
+// Arming reports whether two pointers are being tracked.
+func (s *ScaleRecognizer) Arming() bool { return s != nil && s.active }
+
+// Claimed reports whether the recognizer has won the stream.
+func (s *ScaleRecognizer) Claimed() bool { return s != nil && s.claimed }
+
+// Arm starts tracking a pointer pair. Returns false if already armed
+// with a different pair.
+func (s *ScaleRecognizer) Arm(target ScaleTarget, id1, id2 int, p1, p2 graphics.Point) bool {
+	if s.active {
+		return false
+	}
+	s.Target = target
+	s.active = true
+	s.claimed = false
+	s.p1, s.p2 = id1, id2
+	s.pos1, s.pos2 = p1, p2
+	s.basePos1, s.basePos2 = p1, p2
+	s.baseDist = math.Hypot(float64(p1.X-p2.X), float64(p1.Y-p2.Y))
+	s.focal0 = graphics.Point{X: (p1.X + p2.X) / 2, Y: (p1.Y + p2.Y) / 2}
+	return true
+}
+
+// PointerMoved updates one tracked pointer; returns true when this move
+// should route to scale handling (claimed, or newly claiming).
+func (s *ScaleRecognizer) PointerMoved(id int, p graphics.Point) bool {
+	if !s.active {
+		return false
+	}
+	if id == s.p1 {
+		s.pos1 = p
+	} else if id == s.p2 {
+		s.pos2 = p
+	} else {
+		return s.claimed
+	}
+	if s.Target == nil {
+		return false
+	}
+	focal := graphics.Point{X: (s.pos1.X + s.pos2.X) / 2, Y: (s.pos1.Y + s.pos2.Y) / 2}
+	scale := s.Scale()
+	if !s.claimed {
+		dx := focal.X - s.focal0.X
+		dy := focal.Y - s.focal0.Y
+		spread := math.Abs(math.Hypot(float64(s.pos1.X-s.pos2.X), float64(s.pos1.Y-s.pos2.Y)) - s.baseDist)
+		if spread <= TouchSlop && dx*dx+dy*dy <= TouchSlop*TouchSlop {
+			return false
+		}
+		s.claimed = true
+		s.Target.OnScaleStart(focal)
+	}
+	s.Target.OnScaleUpdate(scale, focal)
+	return true
+}
+
+// Scale returns the current scale relative to the armed spread.
+func (s *ScaleRecognizer) Scale() float32 {
+	if s == nil || s.baseDist <= 0 {
+		return 1
+	}
+	d := math.Hypot(float64(s.pos1.X-s.pos2.X), float64(s.pos1.Y-s.pos2.Y))
+	return float32(d / s.baseDist)
+}
+
+// Focal returns the current midpoint.
+func (s *ScaleRecognizer) Focal() graphics.Point {
+	return graphics.Point{X: (s.pos1.X + s.pos2.X) / 2, Y: (s.pos1.Y + s.pos2.Y) / 2}
+}
+
+// Involves reports whether id is one of the tracked pointers.
+func (s *ScaleRecognizer) Involves(id int) bool {
+	return s != nil && s.active && (id == s.p1 || id == s.p2)
+}
+
+// PointerUp ends tracking for a pointer. Returns true if the recognizer
+// had claimed (caller should fire OnScaleEnd exactly once).
+func (s *ScaleRecognizer) PointerUp(id int) bool {
+	if !s.active {
+		return false
+	}
+	if id != s.p1 && id != s.p2 {
+		return false
+	}
+	wasClaimed := s.claimed
+	target := s.Target
+	s.active = false
+	s.claimed = false
+	s.Target = nil
+	if wasClaimed && target != nil {
+		target.OnScaleEnd()
+	}
+	return wasClaimed
+}
+
+// Reset drops all tracking without callbacks (window teardown/cancel).
+func (s *ScaleRecognizer) Reset() {
+	s.active = false
+	s.claimed = false
+	s.Target = nil
+}
+
+// ---------------------------------------------------------------------------
+// Double-tap recognizer (Flutter DoubleTapGestureRecognizer model).
+//
+// The window holds the first tap's arena (arena.Hold) for
+// DoubleTapTimeout; a second press inside the window and slop radius
+// rejects the held tap and fires OnDoubleTap on the hit. Expiry is
+// driven by the frame ticker, not a goroutine timer.
+// ---------------------------------------------------------------------------
+
+// DoubleTapTimeout is how long the first tap waits for its partner.
+const DoubleTapTimeout = 300 * time.Millisecond
+
+// DoubleTapTarget receives double-tap hits (text word-select, zoom).
+type DoubleTapTarget interface {
+	OnDoubleTap(x, y float32)
+}
+
+// DoubleTapRecognizer is the window-side pending-tap state.
+type DoubleTapRecognizer struct {
+	Target   DoubleTapTarget
+	Pointer  int
+	X, Y     float32
+	DownAt   time.Time
+	Pending  bool
+	elapsed  time.Duration
+	cancel   func()
+	onExpire func(pointer int)
 }
 
 // // ---------------------------------------------------------------------------
