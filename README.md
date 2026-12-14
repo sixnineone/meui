@@ -65,13 +65,11 @@ deterministic screenshots and pixel tests — not as the production path.
 
 MeUI targets **design parity with Flutter Impeller** for 2D UI rendering, and
 feature parity with the older Flutter rendering engine (Skia) for the primitive
-set a toolkit actually needs. Measured performance parity on a matched desktop
-scene now exists (2026-12-13, Flutter 3.50.3 Impeller vs MeUI GL, same
-1280×900 scene — virtualised 200-row list, 9 cards, gradient + moving box —
-same machine): **Flutter p50 16.7ms / p95 17.8ms at ~50fps vsynced; MeUI
-p50 5.4ms / p95 10.4ms at ~170fps uncapped** after routing glyphs into the
-unified SDF batch (102 → 1 draw/frame; paint p50 22.2ms → 1.5ms). Flutter
-Linux presents on vsync regardless, so the freed headroom shows as lower
+set a toolkit actually needs. On a matched 1280×900 desktop scene (virtualised
+200-row list, 9 cards, gradient + moving box, Flutter 3.50.3 Impeller vs MeUI
+GL, same machine): **Flutter p50 16.7ms / p95 17.8ms at ~50fps vsynced; MeUI
+p50 5.4ms / p95 10.4ms at ~170fps uncapped**, with one batched draw per frame.
+Flutter Linux presents on vsync regardless, so MeUI's headroom shows as lower
 frame time rather than a higher cap. Numbers, method and raw logs:
 [`examples/perfbench/RESULTS.txt`](https://github.com/sixnineone/meui-examples/tree/main/examples/perfbench).
 
@@ -93,7 +91,7 @@ What is already parity-oriented in the implementation:
 - the same `graphics.Device` seam for GL, SDL3 GPU and the software test device.
 
 Known gaps against Impeller: no tessellation pipeline, and glyph/shape work
-remains CPU-shaped per frame (freetype shaping is now the top non-GL cost).
+remains CPU-shaped per frame (freetype shaping is the top non-GL cost).
 The matched-scene harness lives in
 [`meui-examples/examples/perfbench`](https://github.com/sixnineone/meui-examples/tree/main/examples/perfbench)
 (QML + Flutter twins, `-seconds/-uncapped/-cpuprofile`) alongside
@@ -379,13 +377,12 @@ a directory at runtime: embedded-first by default, external-first after
 escape, and `-tags no_embed` builds without the toolkit defaults.
 
 [`examples/docs`](https://github.com/sixnineone/meui-examples/tree/main/examples/docs) is the reference implementation — its scene and cover image
-live in `examples/docs/resources/`, and the example's `-qml` flag still loads a disk file for
-design iteration. Fonts are the next piece: the default face is still resolved from disk or
-the system until the renderer exposes a bytes loader.
+live in `examples/docs/resources/`, and the example's `-qml` flag loads a disk file for
+design iteration. The default face resolves from disk or the system.
 
 ## Project manager
 
-The project lifecycle tool now lives in its own repository, [meui-cli](https://github.com/sixnineone/meui-cli): scaffold, run, build, bundle and package
+The project lifecycle tool lives in its own repository, [meui-cli](https://github.com/sixnineone/meui-cli): scaffold, run, build, bundle and package
 an Android APK without Gradle.
 
 ```sh
@@ -686,7 +683,9 @@ documents them all.
 The soft device lives in `meui/graphics`; `meui-render-gl` and
 `meui-render-sdlgpu` implement the GPU side of the same seam. `Graphics`
 primitives, `platform` interfaces and `theme` presets are the contracts between
-the modules. `mobilegles` remains a frozen compatibility module.
+the modules. Input is negotiated per pointer by a gesture arena with
+least-squares velocity tracking and frame-clock physics; touch and mouse
+drive the same widgets through one dispatch path.
 
 <img src="docs/diagrams/stack.png" alt="MeUI high-level stack: application, core, renderer adapters, platform and GPU" width="100%">
 
@@ -714,7 +713,7 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 [Linux/CI parity status](docs/parity-status.md) — Flutter parity task board
 - [`docs/text-shaping.md`](docs/text-shaping.md) — shaping foundation and glyph-path plan
 - [`docs/accessibility.md`](docs/accessibility.md) — semantics model and bridge plan
-- [`docs/roadmap.md`](docs/roadmap.md) — done, in progress and next milestones
+- [`docs/roadmap.md`](docs/roadmap.md) — shipped milestones and next steps
 - [`docs/performance.md`](docs/performance.md) — renderer parity with Flutter Impeller and the legacy Flutter engine
 - [`docs/rendering-platforms.md`](docs/rendering-platforms.md) — GL vs SDL3 GPU architecture and host status
 - [`WEB.md`](WEB.md) — the design record: vocabulary, measured references, renderer notes
@@ -724,10 +723,13 @@ CI runs `go build`, `go vet`, `gofmt`, the cgo guard and the headless suites on 
 
 ## Status
 
-**v0.9.16** — pre-1.0, so the API can still move. Linux desktop is the primary
+Pre-1.0, so the API can move. Linux desktop is the primary
 development target; Windows and macOS cross-build, and the iOS host builds in CI.
 GL and SDL3 GPU (Vulkan/Metal/D3D12) backends share the same widget/Canvas API.
-See [`docs/roadmap.md`](docs/roadmap.md) for what is done and what remains. Issues and examples of what you are building are welcome.
+Android is a supported mobile target: visible system bars, edge-to-edge by
+default, working soft keyboard, and the mobile shell in
+[`meui-mobile`](https://github.com/sixnineone/meui-mobile). Issues and examples
+of what you are building are welcome.
 
 ## Licence
 
