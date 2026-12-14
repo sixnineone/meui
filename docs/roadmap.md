@@ -71,6 +71,11 @@ and module changelogs.
 - [x] Adaptive curve tessellation; cubic paths no longer dropped.
 - [x] Colour-matrix filters (software + GL shapes at the paint seam).
 - [x] androidsmoke soak mode + gfxinfo percentiles.
+- [x] Plugin contract (`meui/plugin`): registry, API handshake, lifecycle.
+- [x] Android WebView native view (`widgets.WebView` + JNI host).
+- [x] Smoke budgets (`-max-p95-ms`) + emulator CI workflow; fling flake fixed.
+- [x] Cold-start deep link delivered after state restore.
+- [x] GPU colour-matrix channel mixing (sdf8 + text shaders).
 - [x] Windows/macOS cross-builds of the GL stack.
 - [x] iOS bridge module, Go c-archive and public Xcode host in
   `sixnineone/meui-ios`.
