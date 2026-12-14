@@ -76,7 +76,11 @@ func (w *Window) paintInspectorPanel(canvas *graphics.Canvas) {
 	line(0, "MEUI INSPECTOR")
 	line(1, fmt.Sprintf("frames=%d total=%.2fms (max %.2f)", st.FrameCount, st.TotalMs, st.TotalMaxMs))
 	line(2, fmt.Sprintf("layout=%.2fms (max %.2f) paint=%.2fms (max %.2f)", st.LayoutMs, st.LayoutMaxMs, st.PaintMs, st.PaintMaxMs))
-	line(3, fmt.Sprintf("ticker=%.2fms", st.TickerMs))
+	if st.SlowestPaintWidget != "" {
+		line(3, fmt.Sprintf("slowest: %s %.2fms", st.SlowestPaintWidget, st.SlowestPaintMs))
+	} else {
+		line(3, fmt.Sprintf("ticker=%.2fms", st.TickerMs))
+	}
 	if p := w.inspectorPicked; p != nil {
 		cr := p.FrameRect()
 		path := StateKey(p)

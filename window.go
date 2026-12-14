@@ -51,6 +51,10 @@ type Window struct {
 	// inspectorPicked is the last widget hit while MEUI_INSPECTOR=1
 	// (DEV-3 click-to-select); painted highlighted by the panel.
 	inspectorPicked Widget
+
+	// paintTimes accumulates per-top-level-child paint times while the
+	// inspector is on (DEV-3 attribution). Keyed by widget identity.
+	paintTimes map[Widget]float64
 	// onResize is the app's hook for the window's CONTENT size changing. It fires
 	// only when the size actually changes, from the resize event — not from every
 	// SetFrameRect (the paint path and the chrome both call that).
@@ -2278,6 +2282,12 @@ func (w *Window) paintContent(canvas *graphics.Canvas, rect graphics.Rect) {
 			if os.Getenv("MEUI_LAYOUT_DEBUG") != "" {
 				fmt.Printf("[windowPaintChild] %T (%p)\n", child, child)
 			}
+			// DEV-3 attribution (inspector only, zero cost when off):
+			// time each top-level child's paint.
+			paintT0 := time.Time{}
+			if os.Getenv("MEUI_INSPECTOR") == "1" {
+				paintT0 = time.Now()
+			}
 			if bw, ok := child.(interface{ SetFrameRectDirect(graphics.Rect) }); ok {
 				bw.SetFrameRectDirect(rect)
 			} else if bw, ok := child.(*BaseWidget); ok {
@@ -2292,6 +2302,18 @@ func (w *Window) paintContent(canvas *graphics.Canvas, rect graphics.Rect) {
 				child.SetFrameRect(rect)
 			}
 			child.Paint(canvas, rect)
+			if !paintT0.IsZero() {
+				ms := float64(time.Since(paintT0).Microseconds()) / 1000.0
+				if w.paintTimes == nil {
+					w.paintTimes = make(map[Widget]float64)
+				}
+				prev := w.paintTimes[child]
+				if prev == 0 {
+					w.paintTimes[child] = ms
+				} else {
+					w.paintTimes[child] = prev*0.8 + ms*0.2
+				}
+			}
 		}
 	}
 
