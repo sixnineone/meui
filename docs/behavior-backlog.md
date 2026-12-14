@@ -133,3 +133,16 @@ Remaining items are device-verification limitations, not untriaged behavioural d
   measurement; Phone/demo side margins measure 0px.
 - Physical arm64 device verification remains the user's on-device check
   (APKs in `device-arm64/`); emulator numbers are relative only.
+
+## GL eye-icon path-fill wedge (found via FeatureLab, 2026-12-14)
+
+A TextField with inputType password/pin (EchoChar set) wedges the
+GL frame on desktop and Android: the window clears, paint submits
+(all children paint), but nothing presents; frames take seconds.
+Bisect-verified: identical field as inputType text renders fine;
+the trigger is the echo eye-icon SVG path fill (DrawPathFill
+stencil-then-cover or the offscreen raster around it). Direct
+triangle fallback (MEUI_FORCE_DIRECT_PATHFILL experiment) and
+stencil-attached offscreen FBOs did not fix it. FeatureLab omits
+password/pin fields until this is root-caused. Repro: desktop
+binary `-page 3` with a password TextField, or emulator Text tab.
