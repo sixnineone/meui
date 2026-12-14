@@ -58,6 +58,13 @@ and module changelogs.
 - [x] Selection handles with edge drag in TextField/TextArea.
 - [x] Widget state snapshot/restore by tree path (JSON-shaped).
 - [x] Frame-budget counters + inspector panel (`MEUI_INSPECTOR=1`).
+- [x] Per-widget paint attribution (inspector, top-level children).
+- [x] Damage accounting + opt-in scissored damage clear
+  (`MEUI_DAMAGE_REPAINT=1`); jank counters in frame stats.
+- [x] Device op recorder/replay prototype for raster threading
+  (`graphics.RecordingDevice`, equivalence-tested, opt-in).
+- [x] SDL GPU: batched SDF submission (one draw per run).
+- [x] Stylus: SDL pen decode with pressure/tilt end-to-end.
 - [x] Windows/macOS cross-builds of the GL stack.
 - [x] iOS bridge module, Go c-archive and public Xcode host in
   `sixnineone/meui-ios`.
