@@ -60,7 +60,7 @@ Legend:
 | ID | Task | Status | Needs | Acceptance |
 |---|---|---|---|---|
 | PLUG-1 | Stable plugin/FFI contract | **done (v1)**: `meui/plugin` registry + APIVersion handshake + lifecycle (StartAll/StopAll in App.Run), threading rules documented, worked example (`pluginhello`) | NOW design | documented lifecycle/threading rules |
-| PLUG-2 | Native platform views | **partial**: Android WebView host shipped (Java + JNI + `widgets.WebView`, emulator-verified page load); map/camera-preview hosts open | MAC/WIN/Android | WebView/map/camera-preview host |
+| PLUG-2 | Native platform views | **done (Android)**: WebView host (emulator-verified page load), generic NativeView-by-class host (reflection; MapView-ready when Play Services is linked by the app), camera2 TextureView preview host (emulator virtual-camera verified); desktop/mac/win hosts open | MAC/WIN/Android | WebView/map/camera-preview host |
 | PLUG-3 | Curated first-party plugins | pending | LATER | camera, video, webview, maps, push, purchases |
 | PKG-2 | Signed/notarized desktop installers | pending | MAC/WIN | CI artifacts |
 | ECOSYS-1 | Module/plugin index | pending | LATER | discoverable packages |
