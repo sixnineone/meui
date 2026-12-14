@@ -1487,6 +1487,12 @@ func (w *Window) SetViewportFit(designW, designH float32) {
 // design is scaled to COVER the surface: a custom scene must never leave a
 // letterbox gutter around the app. The clip in paintFitted keeps any overflow
 // outside the window rather than letting it overlap the system bars.
+//
+// The crop is anchored to the TOP/LEFT (fitY/fitX clamp at 0, never
+// centred): a phone scene authored top-down (title, app bar) must keep its
+// top on screen when the surface is shorter than the design — centring
+// cropped the title bar instead. Horizontal centre-crop is preserved for
+// the common case where only width overflows.
 func (w *Window) computeViewportFit(actual graphics.Rect) {
 	if w.fitW <= 0 || w.fitH <= 0 {
 		w.fitScale = 1
@@ -1503,7 +1509,11 @@ func (w *Window) computeViewportFit(actual graphics.Rect) {
 	w.fitActualW, w.fitActualH = actual.Width, actual.Height
 	w.fitScale = scale
 	w.fitX = (actual.Width - w.fitW*scale) / 2
-	w.fitY = (actual.Height - w.fitH*scale) / 2
+	if w.fitX < 0 {
+		w.fitX = 0
+	}
+	// Top-anchored crop: never push the design's top off-screen.
+	w.fitY = 0
 }
 
 // ViewportFit reports the current fitted viewport scale and offset. It is zero

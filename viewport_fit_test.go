@@ -36,13 +36,17 @@ func TestViewportFitScalesAndMapsInput(t *testing.T) {
 	if win.fitX > 0 || win.fitY > 0 {
 		t.Fatalf("cover fit left a gutter: offset %v,%v", win.fitX, win.fitY)
 	}
-	// A tap in the middle of the actual surface maps to the middle of the
-	// design scene, not to raw window pixels.
-	win.HandleEvent(&platform.Event{Type: platform.EventMouseDown, Pos: graphics.NewPoint(100, 50)})
+	// Cover scale=max(200/100,100/100)=2 with fitX=fitY=0, so the design
+	// centre (50,50) sits at window (100,100) — the bottom half of the
+	// design is cropped, never the top.
+	win.HandleEvent(&platform.Event{Type: platform.EventMouseDown, Pos: graphics.NewPoint(100, 100)})
 	if spy.downs != 1 {
 		t.Fatalf("scaled surface did not route the press (downs=%d)", spy.downs)
 	}
 	if spy.downX < 45 || spy.downX > 55 || spy.downY < 40 || spy.downY > 60 {
 		t.Fatalf("press mapped to %v,%v; want near design centre", spy.downX, spy.downY)
+	}
+	if win.fitY != 0 {
+		t.Fatalf("fitY=%v, want top-anchored 0", win.fitY)
 	}
 }
