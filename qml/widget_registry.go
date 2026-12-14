@@ -46,6 +46,22 @@ func RegisterWebViewType(name string) {
 	}, []string{"url", "placeholder"})
 }
 
+// RegisterNativeViewType registers the generic native-view
+// placeholder widget (PLUG-2) under the given QML type name.
+func RegisterNativeViewType(name string) {
+	RegisterWidget(name, func() meui.Widget {
+		return widgets.NewNativeView()
+	}, []string{"className", "placeholder"})
+}
+
+// RegisterCameraPreviewType registers the camera-preview
+// placeholder widget (PLUG-2) under the given QML type name.
+func RegisterCameraPreviewType(name string) {
+	RegisterWidget(name, func() meui.Widget {
+		return widgets.NewCameraPreview()
+	}, []string{"facing", "placeholder"})
+}
+
 func RegisterWidget(name string, factory WidgetFactory, properties []string) {
 	widgetRegistry[name] = &WidgetEntry{
 		Name:       name,

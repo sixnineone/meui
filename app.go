@@ -326,6 +326,45 @@ func (a *App) WebView() (platform.WebViewHost, error) {
 	return host, nil
 }
 
+// NativeView returns the platform's generic native-view host
+// (PLUG-2), following the WebView() pattern: backends opt in by
+// implementing NativeView() (platform.NativeViewHost, bool).
+func (a *App) NativeView() (platform.NativeViewHost, error) {
+	if a == nil || a.backend == nil {
+		return nil, fmt.Errorf("meui: no platform backend")
+	}
+	nv, ok := a.backend.(interface {
+		NativeView() (platform.NativeViewHost, bool)
+	})
+	if !ok {
+		return nil, fmt.Errorf("meui: platform has no native-view service")
+	}
+	host, ok := nv.NativeView()
+	if !ok || host == nil {
+		return nil, fmt.Errorf("meui: platform has no native-view service")
+	}
+	return host, nil
+}
+
+// Camera returns the platform's camera-preview host (PLUG-2),
+// following the WebView() pattern.
+func (a *App) Camera() (platform.CameraHost, error) {
+	if a == nil || a.backend == nil {
+		return nil, fmt.Errorf("meui: no platform backend")
+	}
+	cam, ok := a.backend.(interface {
+		Camera() (platform.CameraHost, bool)
+	})
+	if !ok {
+		return nil, fmt.Errorf("meui: platform has no camera service")
+	}
+	host, ok := cam.Camera()
+	if !ok || host == nil {
+		return nil, fmt.Errorf("meui: platform has no camera service")
+	}
+	return host, nil
+}
+
 func (a *App) MediaPlayer() (platform.MediaPlayer, error) {
 	if a == nil || a.backend == nil {
 		return nil, fmt.Errorf("meui: no platform backend")

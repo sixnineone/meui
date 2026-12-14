@@ -2763,6 +2763,8 @@ var builtinsInitialized bool
 // initializeBuiltinWidgets registers all built-in MeUi widgets
 func initializeBuiltinWidgets() {
 	RegisterWebViewType("WebView")
+	RegisterNativeViewType("NativeView")
+	RegisterCameraPreviewType("CameraPreview")
 	if builtinsInitialized {
 		return
 	}
