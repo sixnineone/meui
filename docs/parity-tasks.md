@@ -26,7 +26,7 @@ Legend:
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
 | FRAME-2 | Vsync + swapchain latency policy | **done (opt-in)** | NOW (X11/GL) | `MEUI_VSYNC=1`; pacer yields to swap |
-| FRAME-3 | UI/raster thread split and frame scheduler | **partial**: budget counters + jank/damage stats shipped; op recorder/replay prototype (`graphics.RecordingDevice`, equivalence-tested) behind opt-in; live thread split pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
+| FRAME-3 | UI/raster thread split and frame scheduler | **partial**: budget counters + jank/damage stats shipped; op recorder/replay prototype (`graphics.RecordingDevice`, equivalence-tested) + live shim wiring behind `MEUI_RASTER_RECORD=1` (same-thread replay, pixel-verified on emulator); true multi-context thread split pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | **default for complex scripts** | NOW + renderers | shaped GL/software/SDL GPU, Vulkan capture; Latin stays rune |
@@ -46,14 +46,14 @@ Legend:
 | DEV-2 | Go hot reload with state preservation | **blocked**: native Go has no safe code swap | needs interpreter/plugin or process restart + state store | documented in `hot-reload.md`; no false hot-reload claim |
 | DEV-3 | Widget/layout inspector and frame overlay | **done (foundation)**: stats panel + tree listing + click-to-select picking + per-widget paint attribution (top-level children, inspector-only) | NOW | tree panel; paint breakdown |
 | RENDER-1 | Impeller-class tessellation/path rendering | **partial**: host tessellation + stencil-then-cover on GL; GPU tessellation open | NOW | arbitrary paths without CPU triangulation cliffs |
-| RENDER-2 | Full SDF texture-array pipeline on SDL GPU | **partial**: SDF quads batched (one buffer+draw per run, vertex-identical); texture-array glyph unification still open (SDL Vulkan pipeline-compiler crash constraint) | NOW | no simplified SDF fallback |
+| RENDER-2 | Full SDF texture-array pipeline on SDL GPU | **partial**: SDF quads batched (one buffer+draw per run, vertex-identical); SDL GPU RenderOffscreen implemented (RT texture + download; headless-Vulkan pixel landing is driver-limited, documented); texture-array glyph unification still open (pipeline-compiler crash constraint) | NOW | no simplified SDF fallback |
 | RENDER-3 | Filters, masks, backdrop blur, opacity layers | **partial**: backdrop blur shipped (GL FBO + software kernel, `Canvas.BlurBackdrop`); masks/filters open | NOW | Flutter-like visual effects |
-| RENDER-4 | Rotation/offscreen/partial-repaint paths | **partial**: damage accounting shipped (union rect, DamagePct) + opt-in scissored damage clear (`MEUI_DAMAGE_REPAINT=1`, GL); rotation-aware/offscreen paths open | NOW | rotation-aware presentation, damage tracking |
+| RENDER-4 | Rotation/offscreen/partial-repaint paths | **partial**: damage accounting + opt-in scissored clear shipped; rotation/scale-aware hit testing shipped; SDL GPU offscreen shipped (driver-limited pixels here) | NOW | rotation-aware presentation, damage tracking |
 | GESTURE-1 | Gesture arena and platform scroll physics | **done (arena+physics)**: arena, LSQ velocity, frame-clock flings, ScrollPhysics w/ bouncing overscroll + spring-back, pinch + double-tap recognizers; stylus pen decode (kind/pressure/tilt end-to-end), trackpad via wheel/fingers | NOW | disambiguation, fling, overscroll, trackpad, stylus |
 | STATE-1 | State restoration and lifecycle | **done (foundation)**: versioned envelope + mobile shell persistence (save on background, restore in Bind, app-data JSON); deep-link cold start open | NOW | process death, deep-link cold start, multi-window |
 | A11Y-3 | Semantics tests across widgets | **partial**: controls, tab panels/strips, lists/tables/menus | NOW | platform validation |
 | TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
-| TEST-2 | Leak/soak/performance regression CI | **partial**: `androidsmoke` emulator harness (install/launch/pixel asserts: status bar, scroll, keyboard+typing) shipped; soak/p95 CI open | NOW | 1-hour soak and p95 budgets |
+| TEST-2 | Leak/soak/performance regression CI | **partial**: `androidsmoke` harness + `-soak` cycles + gfxinfo p50/p95/p99 shipped and green; 1-hour soak/CI budgets open | NOW | 1-hour soak and p95 budgets |
 
 ## P2 — ecosystem
 
@@ -184,3 +184,12 @@ this Linux host.
   raster replay (equivalence-tested, opt-in), SDL GPU SDF batching,
   stylus pen decode end-to-end (pressure/tilt on platform events,
   `Window.PointerPressure`).
+
+- **Rendering completion sprint (2026-12-14):** live raster
+  record/replay in the shim (`MEUI_RASTER_RECORD=1`, pixel-verified
+  on emulator, same-thread execution; multi-context sharing is the
+  remaining step), rotation-aware hit testing, SDL GPU
+  RenderOffscreen (RT texture + download; headless-Vulkan pixel
+  landing driver-limited), adaptive curve tessellation + cubics
+  (were silently dropped), colour-matrix filters (software exact,
+  GL shapes exact via mgPaint seam), androidsmoke soak + gfxinfo.
