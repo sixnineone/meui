@@ -39,6 +39,11 @@ type Window struct {
 	velTrk   map[int]*VelocityTracker
 	pressAt  map[int]time.Time
 	pressPos map[int]graphics.Point
+	// Team recognizers (Slice 2): pinch spans two pointers; double-tap
+	// holds the first tap's arena. Both are window-driven.
+	scaleRec     ScaleRecognizer
+	doubleTap    DoubleTapRecognizer
+	downPointers map[int]graphics.Point
 	// onResize is the app's hook for the window's CONTENT size changing. It fires
 	// only when the size actually changes, from the resize event — not from every
 	// SetFrameRect (the paint path and the chrome both call that).
@@ -460,6 +465,183 @@ func (w *Window) arenaUp(pointer int) {
 	w.arena.Sweep(pointer)
 	delete(w.pressAt, pointer)
 	delete(w.pressPos, pointer)
+}
+
+// ---------------------------------------------------------------------------
+// Team recognizers: pinch (scale) + double-tap.
+// ---------------------------------------------------------------------------
+
+func (w *Window) ensureDownPointers() {
+	if w.downPointers == nil {
+		w.downPointers = make(map[int]graphics.Point)
+	}
+}
+
+// nearestScaleTarget walks ancestors from hit for a ScaleTarget.
+func nearestScaleTarget(hit Widget) (ScaleTarget, bool) {
+	for p := Widget(hit); p != nil; p = parentOf(p) {
+		if st, ok := p.(ScaleTarget); ok {
+			return st, true
+		}
+	}
+	return nil, false
+}
+
+// nearestDoubleTapTarget walks ancestors from hit for a DoubleTapTarget.
+func nearestDoubleTapTarget(hit Widget) (DoubleTapTarget, bool) {
+	for p := Widget(hit); p != nil; p = parentOf(p) {
+		if dt, ok := p.(DoubleTapTarget); ok {
+			return dt, true
+		}
+	}
+	return nil, false
+}
+
+// trackPointerDown records a press and arms pinch when a second
+// pointer lands over a ScaleTarget. Returns true if the press was
+// consumed as the second double-tap (caller should still deliver the
+// down through the normal path, but the arena has resolved).
+func (w *Window) trackPointerDown(pointer int, hit Widget, x, y float32, t time.Time) {
+	if !w.TouchProfile() {
+		return
+	}
+	w.ensureDownPointers()
+	w.downPointers[pointer] = graphics.Point{X: x, Y: y}
+
+	// Double-tap: a fresh press inside the pending window + slop over
+	// the same target fires OnDoubleTap and rejects the held tap.
+	if w.doubleTap.Pending {
+		dx, dy := x-w.doubleTap.X, y-w.doubleTap.Y
+		if w.doubleTap.Pointer != pointer || t.Sub(w.doubleTap.DownAt) <= DoubleTapTimeout {
+			if dx*dx+dy*dy <= TouchSlop*TouchSlop*4 {
+				target := w.doubleTap.Target
+				held := w.doubleTap.Pointer
+				w.endDoubleTapPending(false)
+				if w.arena != nil {
+					if st, ok := w.arena.arenas[held]; ok {
+						for _, m := range st.members {
+							m.RejectGesture(GestureTap)
+						}
+						delete(w.arena.arenas, held)
+					}
+				}
+				if target != nil {
+					target.OnDoubleTap(x, y)
+				}
+			}
+		}
+	}
+
+	// Pinch arming: second concurrent pointer over a ScaleTarget.
+	if len(w.downPointers) == 2 && !w.scaleRec.Arming() {
+		var ids [2]int
+		var pts [2]graphics.Point
+		i := 0
+		for id, p := range w.downPointers {
+			ids[i], pts[i] = id, p
+			i++
+		}
+		if st, ok := nearestScaleTarget(hit); ok {
+			w.scaleRec.Arm(st, ids[0], ids[1], pts[0], pts[1])
+		}
+	}
+}
+
+// trackPointerMove drives the scale recognizer; returns true when the
+// move was claimed by pinch (caller skips normal routing).
+func (w *Window) trackPointerMove(pointer int, x, y float32) bool {
+	if !w.TouchProfile() || !w.scaleRec.Arming() && !w.scaleRec.Claimed() {
+		if w.downPointers != nil {
+			if _, ok := w.downPointers[pointer]; ok {
+				w.downPointers[pointer] = graphics.Point{X: x, Y: y}
+			}
+		}
+		return false
+	}
+	w.ensureDownPointers()
+	p := graphics.Point{X: x, Y: y}
+	w.downPointers[pointer] = p
+	claimedNow := !w.scaleRec.Claimed()
+	if w.scaleRec.PointerMoved(pointer, p) {
+		if claimedNow && w.scaleRec.Claimed() {
+			// Claim: reject both pointers' arenas so tap/pan stand down.
+			if w.arena != nil {
+				for _, id := range []int{w.scaleRec.p1, w.scaleRec.p2} {
+					if st, ok := w.arena.arenas[id]; ok {
+						for mi, m := range st.members {
+							m.RejectGesture(st.kinds[mi])
+						}
+						delete(w.arena.arenas, id)
+					}
+				}
+			}
+		}
+		return true
+	}
+	return false
+}
+
+// trackPointerUp releases pinch/double-tap bookkeeping. For double-tap
+// targets the arena is held instead of swept until the window expires.
+func (w *Window) trackPointerUp(pointer int, hit Widget, x, y float32, t time.Time) {
+	if !w.TouchProfile() {
+		return
+	}
+	w.ensureDownPointers()
+	delete(w.downPointers, pointer)
+
+	// Pinch end.
+	if w.scaleRec.Involves(pointer) {
+		w.scaleRec.PointerUp(pointer)
+	}
+
+	// Double-tap arming: a tap-release (arena still has the tap member
+	// unresolved) over a DoubleTapTarget holds instead of sweeping.
+	if w.arena != nil && !w.doubleTap.Pending {
+		if st, ok := w.arena.arenas[pointer]; ok && !st.resolved {
+			if dt, ok := nearestDoubleTapTarget(hit); ok {
+				w.doubleTap.Target = dt
+				w.doubleTap.Pointer = pointer
+				w.doubleTap.X, w.doubleTap.Y = x, y
+				w.doubleTap.DownAt = t
+				w.doubleTap.Pending = true
+				w.doubleTap.elapsed = 0
+				w.arena.Hold(pointer)
+				if w.doubleTap.cancel == nil {
+					w.doubleTap.cancel = DefaultTicker.Subscribe(w.doubleTapTick)
+				}
+				EnsureTickerFrame()
+			}
+		}
+	}
+}
+
+// endDoubleTapPending clears the pending state, firing expiry when
+// expire is true (held arena sweeps → single tap wins).
+func (w *Window) endDoubleTapPending(expire bool) {
+	if !w.doubleTap.Pending {
+		return
+	}
+	ptr := w.doubleTap.Pointer
+	w.doubleTap.Pending = false
+	w.doubleTap.Target = nil
+	if w.doubleTap.cancel != nil {
+		w.doubleTap.cancel()
+		w.doubleTap.cancel = nil
+	}
+	if expire && w.arena != nil {
+		w.arena.Release(ptr)
+	}
+}
+
+func (w *Window) doubleTapTick(dt time.Duration) {
+	if !w.doubleTap.Pending {
+		return
+	}
+	w.doubleTap.elapsed += dt
+	if w.doubleTap.elapsed >= DoubleTapTimeout {
+		w.endDoubleTapPending(true)
+	}
 }
 
 // PointerVelocity returns the tracked velocity for a pointer (px/s).
@@ -2467,18 +2649,28 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 			}
 			hit := w.mouseDownWidget
 			w.beginArenaPress(ev.PointerID, hit, x, y, at)
+			w.trackPointerDown(ev.PointerID, hit, x, y, at)
 		}
 		return handled
 
 	case platform.EventMouseUp:
 		w.lastModifiers = ev.Mods
 		x, y := w.contentPoint(ev.Pos.X, ev.Pos.Y)
+		at := ev.When
+		if at.IsZero() {
+			at = time.Now()
+		}
 		handled := w.handleMouseUp(x, y, ev.Button)
+		// Arm double-tap hold before the sweep; trackPointerUp decides.
+		w.trackPointerUp(ev.PointerID, w.mouseDownWidget, x, y, at)
 		w.arenaUp(ev.PointerID)
 		return handled
 
 	case platform.EventTouchCancel:
 		w.cancelTouchCapture()
+		w.scaleRec.Reset()
+		w.endDoubleTapPending(false)
+		w.downPointers = nil
 		w.MarkForRedraw()
 		return true
 
@@ -2494,6 +2686,9 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 				w.arenaMove(ev.PointerID, x, y, at)
 			}
 		}
+		if w.trackPointerMove(ev.PointerID, x, y) {
+			return true
+		}
 		w.handleMouseMove(x, y)
 		return false
 
@@ -2505,6 +2700,9 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 			at = time.Now()
 		}
 		w.arenaMove(ev.PointerID, x, y, at)
+		if w.trackPointerMove(ev.PointerID, x, y) {
+			return true
+		}
 		return w.handleMouseDrag(x, y, ev.Button)
 
 	case platform.EventMouseWheel:
