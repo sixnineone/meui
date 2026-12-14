@@ -50,6 +50,14 @@ and module changelogs.
 - [x] Visible system bars by default: no `SDL_WINDOW_FULLSCREEN` on Android,
   action bar hidden, transparent bars, edge-to-edge default in `AddWindow`.
 - [x] Switch/RadioButton commit-on-release tap semantics.
+- [x] ScrollPhysics (clamping/bouncing overscroll, spring-back, edge glow)
+  across ScrollPane/ListView/DelegateListView; QML `scrollPhysics`.
+- [x] Pinch (scale) and double-tap team recognizers (`ScaleTarget`,
+  `DoubleTapTarget`).
+- [x] Text input types end-to-end (`SDL_StartTextInputWithProperties`).
+- [x] Selection handles with edge drag in TextField/TextArea.
+- [x] Widget state snapshot/restore by tree path (JSON-shaped).
+- [x] Frame-budget counters + inspector panel (`MEUI_INSPECTOR=1`).
 - [x] Windows/macOS cross-builds of the GL stack.
 - [x] iOS bridge module, Go c-archive and public Xcode host in
   `sixnineone/meui-ios`.
