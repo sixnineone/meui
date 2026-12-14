@@ -6,6 +6,7 @@ import (
 
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/platform"
+	"github.com/sixnineone/meui/plugin"
 )
 
 // AppOptions configures the application facade.
@@ -271,6 +272,10 @@ func (a *App) PostTask(fn func()) { a.backend.PostTask(fn) }
 
 // Run starts the event loop and returns when the last window closes.
 func (a *App) Run() error {
+	// Plugin lifecycle (PLUG-1): start before the backend loop,
+	// stop after it returns (last window closed).
+	plugin.StartAll()
+	defer plugin.StopAll()
 	// Animations request one more frame from inside Value(); the request marks
 	// every app window dirty so the idle-frame gate does not freeze them.
 	SetAnimationFrameRequester(func() {
