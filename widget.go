@@ -3,6 +3,7 @@ package meui
 import (
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"sort"
 	"strings"
@@ -436,7 +437,35 @@ func (w *BaseWidget) ContainsPoint(x, y float32) bool {
 	if !w.visible || !w.enabled {
 		return false
 	}
+	// Item transform (Slice 2, RENDER-4 rotation-aware): paint applies
+	// T(origin)·R·S·T(-origin); invert it here so hit testing matches
+	// the presented pixels (Qt mapToItem semantics). Identity fast path.
+	if w.rotation != 0 || (w.scaleFactor != 0 && w.scaleFactor != 1) {
+		ox, oy := w.transformOriginPx()
+		dx, dy := x-ox, y-oy
+		// Inverse scale, then inverse rotation.
+		if w.scaleFactor != 0 && w.scaleFactor != 1 {
+			dx /= w.scaleFactor
+			dy /= w.scaleFactor
+		}
+		if w.rotation != 0 {
+			rad := -float64(w.rotation) * math.Pi / 180
+			c, sn := float32(math.Cos(rad)), float32(math.Sin(rad))
+			dx, dy = dx*c-dy*sn, dx*sn+dy*c
+		}
+		x, y = dx+ox, dy+oy
+	}
 	return x >= 0 && x <= w.width && y >= 0 && y <= w.height
+}
+
+// transformOriginPx resolves the origin fraction to pixels
+// (default centre 0.5/0.5, matching PaintChildren).
+func (w *BaseWidget) transformOriginPx() (float32, float32) {
+	fx, fy := float32(0.5), float32(0.5)
+	if w.hasOrigin {
+		fx, fy = w.originXF, w.originYF
+	}
+	return w.width * fx, w.height * fy
 }
 
 func (w *BaseWidget) PreferredDimensions(target interface{}, width, height float32) (float32, float32) {
