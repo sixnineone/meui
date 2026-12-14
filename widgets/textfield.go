@@ -19,6 +19,9 @@ type TextField struct {
 	Placeholder  string
 	EchoChar     rune
 	ShowPassword bool
+	// inputTypeName is the requested keyboard flavour (see
+	// SetInputTypeName); empty derives from EchoChar.
+	inputTypeName string
 	MaxLength    int
 	ReadOnly     bool   // text cannot be edited; selection/copy allowed
 	HAlign       string // "left" (default), "center", "right"
@@ -108,6 +111,66 @@ func (t *TextField) SetEchoChar(ch rune) *TextField {
 	t.textCache = nil
 	t.MarkForRedraw()
 	return t
+}
+
+// InputTypeName is the requested keyboard flavour for this field
+// ("text", "email", "number", "password", "url", "phone", "name", …).
+// Empty means derive from EchoChar (password when echoing) else plain.
+func (t *TextField) InputTypeName() string { return t.inputTypeName }
+
+// SetInputTypeName sets the requested keyboard flavour. Accepted:
+// text, name, email, username, password, passwordVisible, number,
+// pin, pinVisible, url, phone, multiline. Unknown names fall back to
+// plain text. Password-typed fields also echo-obscure with '•' when
+// EchoChar is unset.
+func (t *TextField) SetInputTypeName(name string) *TextField {
+	t.inputTypeName = strings.ToLower(strings.TrimSpace(name))
+	// A password field obscures by default.
+	if (t.inputTypeName == "password" || t.inputTypeName == "pin") && t.EchoChar == 0 {
+		t.EchoChar = '•'
+	}
+	t.textCache = nil
+	t.MarkForRedraw()
+	return t
+}
+
+// InputType returns the platform keyboard type this field requests.
+func (t *TextField) InputType() platform.TextInputType {
+	typ, _ := inputTypeFromName(t.inputTypeName)
+	if t.inputTypeName != "" {
+		return typ
+	}
+	if t.EchoChar != 0 {
+		if t.ShowPassword {
+			return platform.TextInputPasswordVisible
+		}
+		return platform.TextInputPassword
+	}
+	return platform.TextInputText
+}
+
+// TextInputProps implements the window's keyboard-props query: explicit
+// type wins; echo mode implies an obscured password with autocorrect
+// off; emails/urls disable sentence capitalization.
+func (t *TextField) TextInputProps() platform.TextInputProps {
+	typ := t.InputType()
+	p := platform.TextInputProps{Type: typ}
+	switch typ {
+	case platform.TextInputPassword, platform.TextInputPasswordVisible,
+		platform.TextInputPIN, platform.TextInputPINVisible:
+		p.Autocorrect = false
+		p.AutocorrectSet = true
+		p.Capitalization = platform.CapitalizeNone
+	case platform.TextInputEmail, platform.TextInputURL, platform.TextInputUsername:
+		p.Capitalization = platform.CapitalizeNone
+		p.Autocorrect = false
+		p.AutocorrectSet = true
+	case platform.TextInputPhone, platform.TextInputNumber:
+		p.Capitalization = platform.CapitalizeNone
+		p.Autocorrect = false
+		p.AutocorrectSet = true
+	}
+	return p
 }
 
 func (t *TextField) SetText(text string) *TextField {
@@ -1821,6 +1884,22 @@ func (t *TextField) SetBoundProperty(propName string, value interface{}) {
 	case "echoChar", "passwordChar":
 		if s, ok := value.(string); ok && len(s) > 0 {
 			t.SetEchoChar([]rune(s)[0])
+		}
+	case "inputType", "keyboardType", "inputMethodType":
+		if s, ok := value.(string); ok {
+			t.SetInputTypeName(s)
+		}
+	case "echoMode":
+		if s, ok := value.(string); ok {
+			if s == "password" || s == "true" {
+				t.SetInputTypeName("password")
+			} else {
+				t.SetInputTypeName("")
+			}
+		} else if b, ok := value.(bool); ok {
+			if b {
+				t.SetInputTypeName("password")
+			}
 		}
 	case "maxLength", "maximumLength":
 		switch n := value.(type) {
