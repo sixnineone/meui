@@ -449,6 +449,12 @@ func (w *BaseWidget) MinimumDimensions() (float32, float32) {
 
 func (w *BaseWidget) MarkForRedraw() {
 	w.needsRedraw = true
+	// Damage accounting (RENDER-4 foundation): remember this widget as
+	// damaged on its window so DamageRect() can union frames without
+	// call-site plumbing. Cheap map insert; cleared at present.
+	if win := w.Window(); win != nil {
+		win.noteDamaged(w)
+	}
 	// Propagate redraw request up to parent
 	if w.parent != nil {
 		if p, ok := w.parent.(interface{ MarkForRedraw() }); ok {

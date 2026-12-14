@@ -55,6 +55,10 @@ type Window struct {
 	// paintTimes accumulates per-top-level-child paint times while the
 	// inspector is on (DEV-3 attribution). Keyed by widget identity.
 	paintTimes map[Widget]float64
+
+	// damaged is the set of widgets that requested repaint since the
+	// last presented frame (RENDER-4 damage accounting; see damage.go).
+	damaged map[Widget]struct{}
 	// onResize is the app's hook for the window's CONTENT size changing. It fires
 	// only when the size actually changes, from the resize event — not from every
 	// SetFrameRect (the paint path and the chrome both call that).

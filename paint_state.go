@@ -16,6 +16,7 @@ func (w *Window) MarkPainted() {
 	if w == nil {
 		return
 	}
+	w.clearDamage()
 	clearRedraw(w)
 	if w.panelToExpose != nil {
 		clearRedraw(w.panelToExpose)

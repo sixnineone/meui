@@ -30,6 +30,13 @@ type FrameStats struct {
 	// paint time while MEUI_INSPECTOR=1 attribution is on ("" when off).
 	SlowestPaintWidget string
 	SlowestPaintMs     float64
+	// DamagePct is the percentage of the window surface covered by
+	// the last frame's damage union (RENDER-4 accounting). 100 means
+	// full-surface damage (the common case today).
+	DamagePct float64
+	// JankFrames counts frames whose total time exceeded the frame
+	// budget (1000/targetFPS ms; default 16.7ms at 60fps).
+	JankFrames int64
 }
 
 // frameCounters is the atomic backing store (paint may be observed
@@ -43,6 +50,8 @@ type windowFrameCounters struct {
 	paintMax  atomic.Uint64
 	layoutMax atomic.Uint64
 	totalMax  atomic.Uint64
+	// jank counts frames over the 16.7ms (60fps) budget.
+	jank atomic.Int64
 }
 
 func emaUpdate(cur, sample float64) float64 {
@@ -54,6 +63,9 @@ func emaUpdate(cur, sample float64) float64 {
 
 func (c *windowFrameCounters) record(tickerMs, layoutMs, paintMs, totalMs float64) {
 	c.frames.Add(1)
+	if totalMs > 16.7 {
+		c.jank.Add(1)
+	}
 	upd := func(slot *atomic.Uint64, sample float64) {
 		for {
 			old := slot.Load()
@@ -104,6 +116,15 @@ func (w *Window) FrameStats() FrameStats {
 		return FrameStats{}
 	}
 	st := w.frameStats.snapshot()
+	// Damage percentage of the current (unpresented) damage union.
+	if r, ok := w.DamageRect(); ok {
+		fr := w.FrameRect()
+		surf := fr.Width * fr.Height
+		if surf > 0 {
+			st.DamagePct = float64(r.Width*r.Height) / float64(surf) * 100
+		}
+	}
+	st.JankFrames = w.frameStats.jank.Load()
 	// Slowest top-level child by EMA paint time (inspector attribution).
 	var bestW Widget
 	var bestMs float64
