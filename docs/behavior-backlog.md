@@ -134,15 +134,20 @@ Remaining items are device-verification limitations, not untriaged behavioural d
 - Physical arm64 device verification remains the user's on-device check
   (APKs in `device-arm64/`); emulator numbers are relative only.
 
-## GL eye-icon path-fill wedge (found via FeatureLab, 2026-12-14)
+## GL eye-icon path-fill wedge — FIXED (meui-render-gl v0.3.33)
 
-A TextField with inputType password/pin (EchoChar set) wedges the
-GL frame on desktop and Android: the window clears, paint submits
-(all children paint), but nothing presents; frames take seconds.
-Bisect-verified: identical field as inputType text renders fine;
-the trigger is the echo eye-icon SVG path fill (DrawPathFill
-stencil-then-cover or the offscreen raster around it). Direct
-triangle fallback (MEUI_FORCE_DIRECT_PATHFILL experiment) and
-stencil-attached offscreen FBOs did not fix it. FeatureLab omits
-password/pin fields until this is root-caused. Repro: desktop
-binary `-page 3` with a password TextField, or emulator Text tab.
+Root cause was not the path fill itself: `drawPathTriangles` /
+`DrawPathFill` (and the shape/tri/text flushes) set attrib pointers
+without binding VAO 0 first. With the SDF VAO bound (it stays bound
+after `flushSDFBatch`), stride-52 tri pointers overwrote VAO slots
+0..4, corrupting every later SDF flush in the frame — window clears,
+paint submits, nothing presents. Trigger: first filled path in a
+frame (password field eye-icon SVG raster being the demo case, on
+desktop GL 3.3 and Android ES3 alike). Fix: `cacheBindVAO(0)` +
+`InvalidateAttribsForVAO()` at all five attrib-setup sites.
+Verified: desktop GL repro (password field + eye toggle), emulator
+Text tab (echo dots, reveal), FeatureLab password/pin restored.
+Note: the standalone visual-test harness (`go test -tags visual`
+under Xvfb/llvmpipe) crashes in `flushSDFBatch` on a nil purego proc
+even for shipped tests (`TestSDFUsesGeneratedGLSL`) — pre-existing
+test-env registration gap, tracked under TEST-2.
