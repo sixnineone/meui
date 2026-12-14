@@ -154,6 +154,17 @@ func (m *MouseArea) OnMouseMove(x, y float32) {
 	}
 }
 
+// OnDoubleTap implements DoubleTapTarget: the window's touch arena
+// recognizer (not the click-count path) drives double-taps on
+// touch. Without this, a QML MouseArea's onDoubleClicked never
+// fires from touch — the arena holds the tap looking for a
+// DoubleTapTarget ancestor and MouseArea wasn't one.
+func (m *MouseArea) OnDoubleTap(x, y float32) {
+	if m.Enabled() && m.OnDoubleClicked != nil {
+		m.OnDoubleClicked()
+	}
+}
+
 // OnMouseDoubleClick is dispatched by the window's click-count path when a widget
 // implements it; kept here so a scene can wire a double-click without a new widget.
 func (m *MouseArea) OnMouseDoubleClick(x, y float32, button int) bool {
