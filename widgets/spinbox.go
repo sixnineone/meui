@@ -26,6 +26,11 @@ type SpinBox struct {
 	// not part of the edit buffer.
 	Prefix         string
 	Suffix         string
+	// Locale, when set (LocaleSet), formats the value with meui.Locale
+	// separators/grouping instead of the plain %.Nf rendering, and
+	// parses user input through it. Zero/unset keeps legacy behaviour.
+	Locale    meui.Locale
+	LocaleSet bool
 	Wrapping       bool // step past the range wraps around
 	editMode       bool
 	editBuffer     string
@@ -78,13 +83,30 @@ func (s *SpinBox) SetValue(value float32) *SpinBox {
 	// (quick-set buttons, Refresh) changed Value but the display kept showing
 	// the stale buffer.
 	if s.editMode {
-		s.editBuffer = fmt.Sprintf("%."+fmt.Sprintf("%d", s.Decimals)+"f", s.Value)
+		s.editBuffer = s.formatValue()
 		if s.cursorPos > len(s.editBuffer) {
 			s.cursorPos = len(s.editBuffer)
 		}
 	}
 	s.MarkForRedraw()
 	return s
+}
+
+
+// formatValue renders Value per Decimals (+ Locale when set).
+func (s *SpinBox) formatValue() string {
+	if s.LocaleSet {
+		return s.Locale.FormatNumber(float64(s.Value), s.Decimals)
+	}
+	return fmt.Sprintf("%."+fmt.Sprintf("%d", s.Decimals)+"f", s.Value)
+}
+
+// parseValue reads an edit buffer back (locale-aware when set).
+func (s *SpinBox) parseValue(text string) (float64, error) {
+	if s.LocaleSet {
+		return s.Locale.ParseNumber(text)
+	}
+	return strconv.ParseFloat(text, 64)
 }
 
 func (s *SpinBox) SetOnChange(handler func(float32)) *SpinBox {
@@ -134,7 +156,7 @@ func (s *SpinBox) SetWrapping(wrap bool) *SpinBox {
 
 // GetText returns the formatted display text (including prefix/suffix).
 func (s *SpinBox) GetText() string {
-	return s.Prefix + fmt.Sprintf("%."+fmt.Sprintf("%d", s.Decimals)+"f", s.Value) + s.Suffix
+	return s.Prefix + s.formatValue() + s.Suffix
 }
 
 func (s *SpinBox) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
@@ -177,7 +199,7 @@ func (s *SpinBox) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	ascent := font.Baseline()
 	fontHeight := font.LineHeight()
 
-	text := s.Prefix + fmt.Sprintf("%."+fmt.Sprintf("%d", s.Decimals)+"f", s.Value) + s.Suffix
+	text := s.Prefix + s.formatValue() + s.Suffix
 	if s.editMode {
 		text = s.editBuffer
 		if s.cursorPos < len(text) {
@@ -313,7 +335,7 @@ func (s *SpinBox) OnMouseDown(x, y float32, button int) bool {
 			s.upPressed = false
 		}
 		// Update editBuffer so Paint shows the new value (OnFocus may have captured a stale value)
-		s.editBuffer = fmt.Sprintf("%."+fmt.Sprintf("%d", s.Decimals)+"f", s.Value)
+		s.editBuffer = s.formatValue()
 		s.longPressing = true
 		s.startLongPress()
 		return true
@@ -493,7 +515,7 @@ func (s *SpinBox) OnFocus() {
 	s.BaseWidget.OnFocus()
 	s.Focused = true
 	s.editMode = true
-	s.editBuffer = fmt.Sprintf("%."+fmt.Sprintf("%d", s.Decimals)+"f", s.Value)
+	s.editBuffer = s.formatValue()
 	s.cursorPos = len(s.editBuffer)
 }
 
@@ -531,7 +553,7 @@ func (s *SpinBox) commitEdit() {
 	if !s.editMode {
 		return
 	}
-	if val, err := strconv.ParseFloat(s.editBuffer, 32); err == nil {
+	if val, err := s.parseValue(s.editBuffer); err == nil {
 		f := float32(val)
 		if f >= s.Minimum && f <= s.Maximum {
 			s.Value = f
