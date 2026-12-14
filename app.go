@@ -305,6 +305,27 @@ func (a *App) Backend() platform.App { return a.backend }
 // MediaPlayer creates the backend's streaming player. It returns an error on a
 // backend that has no media player (desktop SDL today); callers should degrade
 // to a visual placeholder rather than failing the screen.
+// WebView returns the platform's native web-view host (PLUG-2), or
+// an error when the backend has none (desktop/headless). Backends
+// opt in by implementing WebView() (platform.WebViewHost, bool) on
+// their App, mirroring the MediaPlayerFactory pattern.
+func (a *App) WebView() (platform.WebViewHost, error) {
+	if a == nil || a.backend == nil {
+		return nil, fmt.Errorf("meui: no platform backend")
+	}
+	wv, ok := a.backend.(interface {
+		WebView() (platform.WebViewHost, bool)
+	})
+	if !ok {
+		return nil, fmt.Errorf("meui: platform has no webview service")
+	}
+	host, ok := wv.WebView()
+	if !ok || host == nil {
+		return nil, fmt.Errorf("meui: platform has no webview service")
+	}
+	return host, nil
+}
+
 func (a *App) MediaPlayer() (platform.MediaPlayer, error) {
 	if a == nil || a.backend == nil {
 		return nil, fmt.Errorf("meui: no platform backend")

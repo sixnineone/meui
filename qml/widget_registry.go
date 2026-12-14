@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/sixnineone/meui"
+	"github.com/sixnineone/meui/widgets"
 )
 
 type WidgetFactory func() meui.Widget
@@ -34,6 +35,16 @@ var baseWidgetProperties = []string{
 }
 
 var widgetRegistry = make(map[string]*WidgetEntry)
+
+// RegisterWebViewType registers the native WebView placeholder
+// widget (PLUG-2) under the given QML type name (usually "WebView").
+// Kept in core's registry file so the registration is discoverable
+// next to the other built-ins; the widget lives in widgets.
+func RegisterWebViewType(name string) {
+	RegisterWidget(name, func() meui.Widget {
+		return widgets.NewWebView()
+	}, []string{"url", "placeholder"})
+}
 
 func RegisterWidget(name string, factory WidgetFactory, properties []string) {
 	widgetRegistry[name] = &WidgetEntry{
