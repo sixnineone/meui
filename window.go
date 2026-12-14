@@ -45,6 +45,11 @@ type Window struct {
 	doubleTap    DoubleTapRecognizer
 	downPointers map[int]graphics.Point
 
+	// Per-pointer pressure/kind from the latest events (Slice 5:
+	// stylus support). Widgets query PointerPressure during drags.
+	pointerPressure map[int]float32
+	pointerKind     map[int]platform.PointerKind
+
 	// Frame budget counters (FRAME-3 foundation; see framestats.go).
 	frameStats windowFrameCounters
 
@@ -604,6 +609,9 @@ func (w *Window) trackPointerUp(pointer int, hit Widget, x, y float32, t time.Ti
 	}
 	w.ensureDownPointers()
 	delete(w.downPointers, pointer)
+	if w.pointerPressure != nil {
+		delete(w.pointerPressure, pointer)
+	}
 
 	// Pinch end.
 	if w.scaleRec.Involves(pointer) {
@@ -657,6 +665,42 @@ func (w *Window) doubleTapTick(dt time.Duration) {
 	if w.doubleTap.elapsed >= DoubleTapTimeout {
 		w.endDoubleTapPending(true)
 	}
+}
+
+// PointerPressure returns the latest pressure (0..1) reported for a
+// pointer (stylus/touch), and whether any pressure was reported this
+// press. Pen widgets (drawing surfaces) read it during drags.
+func (w *Window) PointerPressure(pointer int) (float32, bool) {
+	if w == nil || w.pointerPressure == nil {
+		return 0, false
+	}
+	p, ok := w.pointerPressure[pointer]
+	return p, ok
+}
+
+// PointerKindOf returns the kind of the latest event for a pointer.
+func (w *Window) PointerKindOf(pointer int) platform.PointerKind {
+	if w == nil || w.pointerKind == nil {
+		return platform.PointerMouse
+	}
+	if k, ok := w.pointerKind[pointer]; ok {
+		return k
+	}
+	return platform.PointerMouse
+}
+
+func (w *Window) trackPointerProps(ev platform.Event) {
+	if ev.PointerID == 0 && ev.Kind == platform.PointerMouse && ev.Pressure == 0 {
+		return
+	}
+	if w.pointerPressure == nil {
+		w.pointerPressure = make(map[int]float32)
+	}
+	if w.pointerKind == nil {
+		w.pointerKind = make(map[int]platform.PointerKind)
+	}
+	w.pointerPressure[ev.PointerID] = ev.Pressure
+	w.pointerKind[ev.PointerID] = ev.Kind
 }
 
 // PointerVelocity returns the tracked velocity for a pointer (px/s).
@@ -2705,6 +2749,7 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 	if ev == nil {
 		return false
 	}
+	w.trackPointerProps(*ev)
 	switch ev.Type {
 	case platform.EventBack:
 		// A navigation gesture while a finger is down must not leave a control

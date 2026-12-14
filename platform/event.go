@@ -16,6 +16,30 @@ import (
 	"github.com/sixnineone/meui/graphics"
 )
 
+// PointerKind identifies the physical source of a pointer event.
+type PointerKind int
+
+const (
+	PointerMouse PointerKind = iota
+	PointerTouch
+	PointerPen
+	// PointerTrackpad marks trackpad-originated input (precise wheel
+	// deltas and two-finger gestures the OS surfaces as touch/mouse).
+	PointerTrackpad
+)
+
+func (k PointerKind) String() string {
+	switch k {
+	case PointerTouch:
+		return "touch"
+	case PointerPen:
+		return "pen"
+	case PointerTrackpad:
+		return "trackpad"
+	}
+	return "mouse"
+}
+
 // EventType enumerates the input events the platform layer delivers.
 type EventType int
 
@@ -78,6 +102,14 @@ type Event struct {
 	// PointerID distinguishes simultaneous pointers (touch fingers).
 	// 0 is the primary/synthesized pointer (mouse or first touch).
 	PointerID int `json:"pid,omitempty"`
+	// PointerKind says what kind of pointer produced this event.
+	Kind PointerKind `json:"kind,omitempty"`
+	// Pressure is the pointer pressure 0..1 (touch/pen). 0 = unknown
+	// or not applicable (mouse). TiltX/TiltY are pen tilt in degrees
+	// (-90..90), 0 for non-pen pointers.
+	Pressure float32 `json:"pressure,omitempty"`
+	TiltX    float32 `json:"tiltx,omitempty"`
+	TiltY    float32 `json:"tilty,omitempty"`
 	// When is the event's timestamp (platform receive time). Velocity
 	// estimation and arena timeouts read it; zero means "now" at the
 	// sink. Not part of the wire format (record/replay synthesises it).
