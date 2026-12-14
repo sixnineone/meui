@@ -2,7 +2,7 @@ package meui
 
 import (
 	"fmt"
-	"log"
+	"os"
 	"time"
 
 	"github.com/sixnineone/meui/graphics"
@@ -151,14 +151,12 @@ func (a *App) AddWindow(root *Window, opts WindowOptions) (platform.Window, erro
 		if bgc, ok := root.BackgroundColor(); ok {
 			if bs, ok := wnd.(interface{ SetBackgroundColor(graphics.Color) }); ok {
 				bs.SetBackgroundColor(bgc)
-				if envFlag("MEUI_EVENT_DEBUG") != "" {
-					log.Printf("[bgseed] seeded clear=%08x wnd=%T", uint32(bgc), wnd)
-				}
-			} else if envFlag("MEUI_EVENT_DEBUG") != "" {
-				log.Printf("[bgseed] NO SetBackgroundColor on %T (bg=%08x)", wnd, uint32(bgc))
+				traceBgSeed(fmt.Sprintf("seeded clear=%08x wnd=%T", uint32(bgc), wnd))
+			} else {
+				traceBgSeed(fmt.Sprintf("NO SetBackgroundColor on %T (bg=%08x)", wnd, uint32(bgc)))
 			}
-		} else if envFlag("MEUI_EVENT_DEBUG") != "" {
-			log.Printf("[bgseed] root has no explicit background")
+		} else {
+			traceBgSeed("root has no explicit background")
 		}
 		wnd.SetContentRect(graphics.Rect{X: 0, Y: 0, Width: float32(w), Height: float32(h) - barH})
 		root.SetContentOrigin(0, barH)
@@ -321,4 +319,22 @@ func (a *App) MediaPlayer() (platform.MediaPlayer, error) {
 		return nil, fmt.Errorf("meui: platform media has no streaming player")
 	}
 	return factory.NewMediaPlayer()
+}
+
+// traceBgSeed appends one diagnostic line to the app trace file when
+// MEUI_EVENT_DEBUG is on (Go log does not reach logcat on Android).
+func traceBgSeed(msg string) {
+	if envFlag("MEUI_EVENT_DEBUG") == "" {
+		return
+	}
+	path := "meui-trace.txt"
+	if ref, err := platform.AppDataDir("meui-trace"); err == nil && ref.DisplayPath() != "" {
+		path = ref.DisplayPath() + "/meui-trace.txt"
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintln(f, msg)
 }
