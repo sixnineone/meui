@@ -1,10 +1,12 @@
 # Architecture
 
-Status: current, 2026-12-04.
+Status: current, 2026-12-14.
 
 MeUI is one widget toolkit with a renderer-neutral drawing seam and two
 first-class GPU paths. Applications declare a scene in QML or Go; the toolkit
-lays it out and paints through `graphics.Device`; a backend translates those
+lays it out and paints through `graphics.Device`; input is negotiated by a
+per-pointer gesture arena (`gestures.go`) with least-squares velocity and
+frame-clock flings driven from `Paint`; a backend translates those
 Canvas commands to OpenGL, SDL3 GPU (Vulkan/Metal/Direct3D 12) or the software
 test device.
 

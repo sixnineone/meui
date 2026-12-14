@@ -5,6 +5,16 @@ All notable changes to MeUI are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed — Android system bars, keyboard, toggles (2026-12-14)
+- System bars visible by default: no `SDL_WINDOW_FULLSCREEN` on Android
+  (was IMMERSIVE_STICKY hiding clock/battery), default action bar hidden,
+  transparent bar colors, edge-to-edge enabled by default in `AddWindow`.
+- Soft keyboard appears and types on Android (lazy SDL text-input start,
+  touch-synth sync hook, focus descent through wrappers; see Fixed below).
+- Fitted viewport cover-crop is top-anchored (titles never clipped).
+- Switch/RadioButton commit on release-inside, not on press.
+
+
 ### Added — gesture arena + frame ticker + Qt-QML animations
 - **Gesture arena** (`gestures.go`): Flutter-style negotiation per pointer
   (eager winner past slop, last-standing at close, first on sweep,

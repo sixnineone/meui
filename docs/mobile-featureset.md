@@ -4,6 +4,14 @@ Status: **historical Android coverage assessment** (2026-12-03 baseline of the
 `meui` v0.3.0 / `meui-gl` v0.1.5 / `meui-mobile` v0.1.0 trees). It is retained
 for sequencing history; it is not the current readiness matrix.
 
+> **Update (2026-12-14):** the soft keyboard now genuinely works on
+> Android — tap a field, keyboard appears, typing lands (verified on
+> emulator; before this it was wired but never actually showed: zero-rect
+> SDL start + touch-synth sync bypass + focus stolen by containers).
+> System bars are visible by default now (no SDL fullscreen flag,
+> action bar hidden, edge-to-edge on by default). See
+> `docs/behavior-backlog.md` T1–T4/B1–B5.
+>
 > **Current state (2026-12-04):** use the
 > [`meui-mobile` readiness table](https://github.com/sixnineone/meui-mobile#android-readiness),
 > [`docs/roadmap.md`](roadmap.md) and [`docs/mobile-ios.md`](mobile-ios.md).
@@ -58,7 +66,7 @@ behind it. The largest gaps for a real app are:
 |---|---|---|---|
 | Window, GL surface, app loop | yes | no host | SDL3 + `meui-gl`; Android APK verified |
 | Touch/mouse/keyboard input | yes | unverified | Touch is the same pipeline on Android |
-| IME / soft keyboard | yes | unverified | Focus-driven; Android verified |
+| IME / soft keyboard | yes | unverified | Focus-driven; Android verified 2026-12-14 (tap → show → type) |
 | Safe area and density | yes | not implemented | Android logical 411×914 at 2.625; iOS has no scale/inset host |
 | Display orientation query | partial | no | `sdl3.App.DisplayOrientation` exists, but is not on `platform.App` and has no change event |
 | App lifecycle | **no** | no | Hook stored, never invoked |
@@ -74,7 +82,7 @@ behind it. The largest gaps for a real app are:
 | Local notifications | partial | no | fixed channel, no actions, tap routing, cancel, schedule or push |
 | Location | partial | no | enabled + last-known only; no stream/background |
 | Biometrics | partial | no | Android BiometricPrompt only; prompt verified as unavailable on emulator |
-| System bars | partial | no | edge-to-edge + icon appearance only |
+| System bars | yes | no | Visible by default; edge-to-edge default; appearance API |
 | Clipboard | text only | unverified | SDL text clipboard |
 | File dialog | partial | no | Picker opens but returned URIs cannot be read/written by default |
 | App data / preferences | **no** | no | `AppDataDir` not installed from SDL pref path |

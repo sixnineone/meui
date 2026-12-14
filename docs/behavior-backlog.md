@@ -98,3 +98,38 @@ Remaining items are device-verification limitations, not untriaged behavioural d
   H.264 video prepares and plays its audio on the emulator, whose software
   codecs report no video decoder, so the video surface needs the physical
   device to confirm pixels.
+
+## Gesture overhaul (v0.9.0–v0.9.3)
+
+| ID | Area | Status | Evidence / next action |
+|---|---|---|---|
+| G20 | Arena closed on every move, rejecting pan owner on first sub-slop move | fixed v0.9.1 | arena closes only on slop-crossing/eager-win or up-sweep; `TestArenaMoveDoesNotKillPan` |
+| G21 | Tap rejection fake-released the scroll owner (same widget as pan) | fixed v0.9.3 | `PressOwner` skip in `arenaMember.RejectGesture`; `TestDelegateListViewWindowTouchScroll` (real `HandleEvent` path) |
+
+## Text input / soft keyboard (v0.9.4–v0.9.5, meui-sdl v0.1.11, meui-gl v0.5.30)
+
+| ID | Area | Status | Evidence / next action |
+|---|---|---|---|
+| T1 | Android keyboard never appeared (zero-rect SDL start poisoned shown-state) | fixed | lazy text-input start on Android; degenerate IME area clamped 1x1; emulator verified 2026-12-14 (tap → keyboard → typed text lands) |
+| T2 | `syncTextInput` never ran for touch taps (synth bypassed `deliver()`) | fixed | `OnSyntheticMouse` hook; `TestSyntheticMouseHookFires` |
+| T3 | Focus landed on container ancestor (TabPanel/PullToRefresh), field never focused | fixed | `NearestFocusable` text-input preference + content-chain descent at tap point; `TestTapFieldInsideFocusableContainerFocusesField` |
+| T4 | Switch/RadioButton toggled on press (scroll flips them) | fixed v0.9.11 | release-inside commit; `TestSwitchTogglesOnReleaseInsideOnly`, `TestRadioSelectsOnReleaseInsideOnly` |
+
+## System bars / top space (v0.9.12–v0.9.13, meui-sdl v0.1.12, meui-android v0.2.2)
+
+| ID | Area | Status | Evidence / next action |
+|---|---|---|---|
+| B1 | `SDL_WINDOW_FULLSCREEN` hid status/nav bars (IMMERSIVE_STICKY re-hide loop) | fixed | Android windows created without the flag; `vsysui=LAYOUT_STABLE`, `FORCE_NOT_FULLSCREEN` on emulator |
+| B2 | Default-theme action bar drew a dark band + title above content | fixed | `MeuiActivity` hides action bar, transparent bar colors |
+| B3 | Edge-to-edge required app opt-in | fixed | `AddWindow` enables it by default on non-desktop surfaces |
+| B4 | Cover-fit centre-crop clipped fitted-scene titles | fixed v0.9.13 | top-anchored crop; `TestViewportFitScalesAndMapsInput` |
+| B5 | Hummock authored top offsets assumed hidden bars (208px gap) | fixed (meui-mobile v0.5.4) | offsets tightened; measured gap 81px below status bar on emulator |
+
+## Final verification (v0.9.16)
+
+- Core + widgets + qml suites pass (`go test ./...`).
+- Emulator (API 35, 1080x2400): scroll, keyboard+typing, toggles, visible
+  status bar and tightened Hummock top spacing verified by screenshot pixel
+  measurement; Phone/demo side margins measure 0px.
+- Physical arm64 device verification remains the user's on-device check
+  (APKs in `device-arm64/`); emulator numbers are relative only.

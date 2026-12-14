@@ -2,8 +2,8 @@
 
 Linux/CI status audit: [`parity-status.md`](parity-status.md).
 
-Status: active, 2026-12-13. PERF-2 first measured; remaining items track below
-with explicit status.
+Status: active, 2026-12-14. PERF-2 measured; gesture arena, soft keyboard
+and system-bar parity landed (see Notes). Remaining items track below.
 
 The goal is not to clone Flutter feature-for-feature. It is to reach parity on
 the things that make Flutter credible: text, smooth frames, platform coverage,
@@ -128,3 +128,22 @@ still open.
 
 Tasks marked **MAC/WIN** stay in the board but cannot be called verified from
 this Linux host.
+
+## Notes — 2026-12-14 update
+
+- **Gesture arena (FRAME-adjacent): done.** Flutter-style per-pointer
+  negotiation in `gestures.go` (`GestureArenaManager`), least-squares
+  `VelocityTracker`, frame-clock `Fling` on `DefaultTicker` driven from
+  `Window.Paint`; fixed 16ms timers removed from all scrollables.
+  Regressions G20/G21 in `behavior-backlog.md` cover the two device
+  scroll breaks found during rollout.
+- **Soft keyboard (mobile IME): done on Android.** Verified end-to-end
+  on emulator: tap field → keyboard shows → typed text lands. The chain
+  needed lazy SDL text-input start, a sync hook for touch-synthesized
+  events, and focus descent through wrapper widgets.
+- **System bars parity: done.** Bars visible by default (no SDL
+  fullscreen flag), edge-to-edge default in `AddWindow`, fitted scenes
+  top-anchored. Measured top gaps on emulator: Phone ~60px physical,
+  Hummock ~81px below the status bar (authored margins).
+- **Qt-QML animations: done (foundation).** Property/Number/Color/Pause/
+  Sequential/Parallel, `Behavior on`, State/Transition, item transforms.

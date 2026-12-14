@@ -1,6 +1,7 @@
 # MeUI roadmap
 
-Status: 2026-12-04. Current core release: **v0.5.88**.
+Status: 2026-12-14. Current core release: **v0.9.16** (`meui-gl` v0.5.40,
+`meui-sdl` v0.1.12, `meui-android` v0.2.2, `meui-mobile` v0.5.4).
 Broad parity goal is paused/blocked on external resources; see
 [`parity-status.md`](parity-status.md).
 
@@ -40,6 +41,15 @@ and module changelogs.
 
 ### Hosts and mobile
 
+- [x] Gesture arena + frame-clock ticker (Flutter-style negotiation,
+  least-squares velocity, vsync-integrated flings) — `gestures.go`/`ticker.go`.
+- [x] Qt-QML animation layer: Property/Number/Color/Pause/Sequential/Parallel
+  animations, `Behavior on`, State/Transition, item scale/rotation transforms.
+- [x] Android soft keyboard end-to-end (lazy SDL text-input start, touch-synth
+  sync hook, focus descent through wrappers) — verified on emulator 2026-12-14.
+- [x] Visible system bars by default: no `SDL_WINDOW_FULLSCREEN` on Android,
+  action bar hidden, transparent bars, edge-to-edge default in `AddWindow`.
+- [x] Switch/RadioButton commit-on-release tap semantics.
 - [x] Windows/macOS cross-builds of the GL stack.
 - [x] iOS bridge module, Go c-archive and public Xcode host in
   `sixnineone/meui-ios`.
