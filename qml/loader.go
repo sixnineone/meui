@@ -2762,6 +2762,7 @@ var builtinsInitialized bool
 
 // initializeBuiltinWidgets registers all built-in MeUi widgets
 func initializeBuiltinWidgets() {
+	RegisterWebViewType("WebView")
 	if builtinsInitialized {
 		return
 	}
