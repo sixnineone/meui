@@ -611,6 +611,8 @@ func (l *ListView) OnMouseDown(x, y float32, button int) bool {
 		return true
 	}
 	l.stopListFling()
+	l.host.StopSpringBack()
+	l.host.BeginUserDrag()
 	l.pressActive = true
 	l.panning = false
 	l.pressX, l.pressY = x, y
@@ -631,7 +633,22 @@ func (l *ListView) OnMouseDown(x, y float32, button int) bool {
 	return true
 }
 
+// SetScrollPhysics sets the edge behaviour for user drags
+// (meui.ClampingScrollPhysics / BouncingScrollPhysics). Default clamping.
+func (l *ListView) SetScrollPhysics(p meui.ScrollPhysics) *ListView {
+	l.host.SetPhysics(p)
+	l.MarkForRedraw()
+	return l
+}
+
+// scrollListBy applies a user-drag delta through the scroll physics.
 func (l *ListView) scrollListBy(dy float32) (float32, float32) {
+	usedX, usedY, _, _ := l.host.ApplyUserDrag(0, dy)
+	return usedX, usedY
+}
+
+// flingScrollListBy applies a fling delta with hard clamping.
+func (l *ListView) flingScrollListBy(dy float32) (float32, float32) {
 	offX, offY := l.host.Offsets()
 	l.host.SetOffsets(offX, offY+dy)
 	nx, ny := l.host.Offsets()
@@ -643,7 +660,12 @@ func (l *ListView) handoffList(dy float32) {
 		return
 	}
 	if outer := ancestorScrollPane(l); outer != nil {
+		outer.host.NoteExternalDrag(true)
 		outer.scrollBy(0, dy)
+		outer.host.NoteExternalDrag(false)
+		if outer.host.EndUserDrag() {
+			outer.host.StartSpringBack()
+		}
 	}
 }
 
@@ -717,13 +739,21 @@ func (l *ListView) OnMouseUp(x, y float32, button int) bool {
 		l.pressActive = false
 		_, vy := l.pan.Velocity()
 		l.velSmoothed = vy
-		l.startListFling(vy)
+		if _, oy := l.host.Overscroll(); oy != 0 {
+			if l.host.EndUserDrag() {
+				l.host.StartSpringBack()
+			}
+		} else {
+			l.startListFling(vy)
+			l.host.EndUserDrag()
+		}
 		return true
 	}
 	if !l.pressActive {
 		return false
 	}
 	l.pressActive = false
+	l.host.EndUserDrag()
 	if l.pressIndex < 0 || !l.ContainsPoint(x, y) {
 		return true
 	}
@@ -780,6 +810,8 @@ func (l *ListView) selectRow(index int, mod platform.Modifiers) {
 
 func (l *ListView) CancelPress() {
 	l.stopListFling()
+	l.host.StopSpringBack()
+	l.host.EndUserDrag()
 	l.pressActive = false
 	l.panning = false
 	if l.VScroll.dragging {
@@ -831,7 +863,7 @@ func (l *ListView) listFlingTick(dt time.Duration) {
 		l.MarkForRedraw()
 		return
 	}
-	usedX, usedY := l.scrollListBy(delta)
+	usedX, usedY := l.flingScrollListBy(delta)
 	_ = usedX
 	l.handoffList(delta - usedY)
 	l.flingTravel += float32(math.Abs(float64(delta)))
@@ -855,6 +887,12 @@ func (l *ListView) SetBoundProperty(propName string, value interface{}) {
 	case "alternatingRows", "alternatingRowColors":
 		if b, ok := value.(bool); ok {
 			l.SetAlternatingRows(b)
+		}
+	case "scrollPhysics", "Physics":
+		if str, ok := value.(string); ok {
+			if phys, ok := scrollPhysicsFromName(str); ok {
+				l.SetScrollPhysics(phys)
+			}
 		}
 	case "multiSelect", "multiSelectionEnabled":
 		if b, ok := value.(bool); ok {

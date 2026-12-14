@@ -12,6 +12,18 @@ import (
 	"github.com/sixnineone/meui/theme"
 )
 
+func scrollPhysicsFromName(name string) (meui.ScrollPhysics, bool) {
+	switch name {
+	case "bouncing", "BouncingScrollPhysics", "elastic":
+		return meui.BouncingScrollPhysics(), true
+	case "clamping", "ClampingScrollPhysics":
+		return meui.ClampingScrollPhysics(), true
+	case "never", "NeverScrollablePhysics":
+		return meui.NeverScrollablePhysics(), true
+	}
+	return nil, false
+}
+
 // ScrollPane clips a single content widget and overlays scrollbars when
 // the content exceeds the viewport. Scrollbar geometry, wheel, drag
 // tracking and clamping are delegated to ScrollbarHost.
@@ -107,6 +119,14 @@ func (sp *ScrollPane) SetContent(content meui.Widget) *ScrollPane {
 		content.SetParent(sp)
 	}
 	sp.SetNeedsLayout()
+	sp.MarkForRedraw()
+	return sp
+}
+
+// SetScrollPhysics sets the edge behaviour for user drags
+// (meui.ClampingScrollPhysics / BouncingScrollPhysics). Default clamping.
+func (sp *ScrollPane) SetScrollPhysics(p meui.ScrollPhysics) *ScrollPane {
+	sp.host.SetPhysics(p)
 	sp.MarkForRedraw()
 	return sp
 }
@@ -248,7 +268,51 @@ func (sp *ScrollPane) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 	// Paint scrollbars (host knows their laid-out rects)
 	sp.host.PaintBars(canvas)
 
+	// Edge glow while overscrolled (bouncing physics): a translucent
+	// band at the violated edge, alpha proportional to the overscroll.
+	if ox, oy := sp.host.Overscroll(); ox != 0 || oy != 0 {
+		sp.paintEdgeGlow(canvas, cw, ch, ox, oy)
+	}
+
 	canvas.Restore()
+}
+
+// paintEdgeGlow draws the overscroll affordance gradient band. Alpha
+// ramps with overscroll amount and saturates, mirroring Android's
+// edge glow / iOS stretch highlight.
+func (sp *ScrollPane) paintEdgeGlow(canvas *graphics.Canvas, w, h, ox, oy float32) {
+	const band = 24.0
+	paint := graphics.NewPaint()
+	base := theme.DefaultTheme.Accent
+	alphaFor := func(over float32) float32 {
+		a := over / 90.0
+		if a > 1 {
+			a = 1
+		}
+		return a * 0.45
+	}
+	setA := func(frac float32) {
+		a := uint32(frac * 255)
+		if a > 255 {
+			a = 255
+		}
+		c := (base & 0x00FFFFFF) | graphics.Color(a<<24)
+		paint.SetColor(c)
+	}
+	if oy < 0 {
+		setA(alphaFor(-oy))
+		canvas.DrawRect(graphics.NewRect(0, 0, w, band), paint)
+	} else if oy > 0 {
+		setA(alphaFor(oy))
+		canvas.DrawRect(graphics.NewRect(0, h-band, w, band), paint)
+	}
+	if ox < 0 {
+		setA(alphaFor(-ox))
+		canvas.DrawRect(graphics.NewRect(0, 0, band, h), paint)
+	} else if ox > 0 {
+		setA(alphaFor(ox))
+		canvas.DrawRect(graphics.NewRect(w-band, 0, band, h), paint)
+	}
 }
 
 func (sp *ScrollPane) effectiveContentW(frame graphics.Rect) float32 {
@@ -299,6 +363,8 @@ func (sp *ScrollPane) OnMouseDown(x, y float32, button int) bool {
 	sp.pressTarget = target
 	sp.dragLastX, sp.dragLastY = x, y
 	sp.stopFling()
+	sp.host.StopSpringBack()
+	sp.host.BeginUserDrag()
 
 	// Forward the press so the content paints its pressed state. The pane still
 	// owns the stream: a later move beyond slop cancels this press.
@@ -419,6 +485,7 @@ func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
 		}
 		sp.pressActive = false
 		sp.dragForward = false
+		sp.host.EndUserDrag()
 		return true
 	}
 	if sp.panning {
@@ -432,11 +499,24 @@ func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
 		} else if sp.panAxis == 1 {
 			vel = vx
 		}
-		sp.startFling(vel)
+		// An overscrolled pane springs back instead of flinging:
+		// ballistic motion into a clamped range would fight the spring.
+		ox, oy := sp.host.Overscroll()
+		over := oy != 0
+		if sp.panAxis == 1 {
+			over = ox != 0
+		}
+		if over {
+			sp.startSpringIfNeeded()
+		} else {
+			sp.startFling(vel)
+			sp.startSpringIfNeeded()
+		}
 		return true
 	}
 	if sp.pressActive {
 		sp.pressActive = false
+		sp.host.EndUserDrag()
 		if el, ok := sp.Content.(interface {
 			OnMouseUp(float32, float32, int) bool
 		}); ok {
@@ -461,6 +541,8 @@ func (sp *ScrollPane) OnMouseUp(x, y float32, button int) bool {
 // click.
 func (sp *ScrollPane) CancelPress() {
 	sp.stopFling()
+	sp.host.StopSpringBack()
+	sp.host.EndUserDrag()
 	// A platform cancel during a scrollbar drag must release the bar too, or
 	// the next pointer move keeps scrubbing the list.
 	sp.host.HandleMouseUp(0, 0, 0)
@@ -656,21 +738,37 @@ func (sp *ScrollPane) flingTick(dt time.Duration) {
 	} else if sp.flingAxis == 2 {
 		dy = delta
 	}
-	usedX, usedY := sp.scrollBy(dx, dy)
+	usedX, usedY := sp.flingScrollBy(dx, dy)
 	sp.handoff(dx-usedX, dy-usedY)
 	sp.flingTravel += float32(math.Abs(float64(dx)) + math.Abs(float64(dy)))
 	sp.MarkForRedraw()
 }
 
-// scrollBy applies an external pan delta and reports how much the pane could
-// actually consume after clamping. The remainder is handed to an enclosing
-// ScrollPane, which is what lets a nested list reach its edge and then move the
-// page behind it instead of dead-stopping.
+// scrollBy applies a user-drag delta through the scroll physics and
+// reports how much the pane actually consumed. The remainder (physics
+// excess) is handed to an enclosing ScrollPane, which is what lets a
+// nested list reach its edge and then move the page behind it instead
+// of dead-stopping.
 func (sp *ScrollPane) scrollBy(dx, dy float32) (float32, float32) {
+	usedX, usedY, _, _ := sp.host.ApplyUserDrag(dx, dy)
+	return usedX, usedY
+}
+
+// flingScrollBy applies a fling delta with hard clamping: ballistic
+// motion never overscrolls (bouncing content springs back instead).
+func (sp *ScrollPane) flingScrollBy(dx, dy float32) (float32, float32) {
 	beforeX, beforeY := sp.host.Offsets()
 	sp.host.SetOffsets(beforeX+dx, beforeY+dy)
 	afterX, afterY := sp.host.Offsets()
 	return afterX - beforeX, afterY - beforeY
+}
+
+// startSpringIfNeeded ends the user drag and begins spring-back when
+// the pane was left overscrolled under bouncing physics.
+func (sp *ScrollPane) startSpringIfNeeded() {
+	if sp.host.EndUserDrag() {
+		sp.host.StartSpringBack()
+	}
 }
 
 func ancestorScrollPane(w meui.Widget) *ScrollPane {
@@ -687,7 +785,12 @@ func (sp *ScrollPane) handoff(dx, dy float32) {
 		return
 	}
 	if outer := ancestorScrollPane(sp); outer != nil {
+		outer.host.NoteExternalDrag(true)
 		outer.scrollBy(dx, dy)
+		outer.host.NoteExternalDrag(false)
+		if outer.host.EndUserDrag() {
+			outer.host.StartSpringBack()
+		}
 	}
 }
 
@@ -893,6 +996,12 @@ func (sp *ScrollPane) SetBoundProperty(propName string, value interface{}) {
 		if s, ok := value.(string); ok {
 			sp.ShowVScroll = s != "never"
 			sp.syncShowPolicies()
+		}
+	case "scrollPhysics", "Physics":
+		if str, ok := value.(string); ok {
+			if phys, ok := scrollPhysicsFromName(str); ok {
+				sp.SetScrollPhysics(phys)
+			}
 		}
 	}
 }

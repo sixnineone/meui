@@ -1,6 +1,8 @@
 package widgets
 
 import (
+	"time"
+
 	"github.com/sixnineone/meui"
 	"github.com/sixnineone/meui/graphics"
 	"github.com/sixnineone/meui/theme"
@@ -47,6 +49,19 @@ type ScrollbarHost struct {
 	vRect, hRect, cornerRect graphics.Rect
 	onChange                 func()
 	owner                    meui.Widget
+
+	// Physics decides edge behaviour for user drags (see meui.ScrollPhysics).
+	// Nil means clamping. Programmatic sets (wheel, scrollbar, ScrollTo)
+	// always hard-clamp regardless of physics.
+	physics meui.ScrollPhysics
+	// dragging marks an in-progress user drag: extent changes during
+	// it must not snap an overscroll away (see SetExtents).
+	dragging bool
+	// Spring-back integration for overscrolled offsets after release,
+	// driven by the frame ticker.
+	springX, springY meui.SpringBack
+	springOn         bool
+	springOff        func()
 }
 
 // SetOwner binds the bars to the widget they scroll. Bars are not
@@ -93,6 +108,155 @@ func NewScrollbarHost() *ScrollbarHost {
 // SetOnChange registers a callback fired after any offset change.
 // Widgets use it to invalidate paint caches and mark redraws.
 func (h *ScrollbarHost) SetOnChange(fn func()) { h.onChange = fn }
+
+// SetPhysics sets the scroll physics for user drags (nil = clamping).
+func (h *ScrollbarHost) SetPhysics(p meui.ScrollPhysics) { h.physics = p }
+
+// Physics returns the active scroll physics (clamping when unset).
+func (h *ScrollbarHost) Physics() meui.ScrollPhysics {
+	if h.physics != nil {
+		return h.physics
+	}
+	return meui.ClampingScrollPhysics()
+}
+
+// Overscroll returns how far past each edge the offsets currently sit
+// (positive = past the far edge, negative = past zero). Zero in range.
+func (h *ScrollbarHost) Overscroll() (float32, float32) {
+	maxX, maxY := h.ScrollMax()
+	ox, oy := overscrollAxis(h.offX, maxX), overscrollAxis(h.offY, maxY)
+	return ox, oy
+}
+
+func overscrollAxis(off, max float32) float32 {
+	if off > max {
+		return off - max
+	}
+	if off < 0 {
+		return off
+	}
+	return 0
+}
+
+// ApplyUserDrag applies a user-drag delta through the scroll physics and
+// reports the applied and unconsumed (excess) deltas per axis, so the
+// caller can hand excess to an enclosing scrollable. Unlike SetOffsets
+// this honours bouncing overscroll; it must only be called for user
+// drags, never for programmatic scrolls.
+func (h *ScrollbarHost) ApplyUserDrag(dx, dy float32) (usedX, usedY, excessX, excessY float32) {
+	if !h.Physics().ShouldAcceptUserOffset() {
+		return 0, 0, dx, dy
+	}
+	maxX, maxY := h.ScrollMax()
+	ax, ex := h.Physics().ApplyBoundaryConditions(h.offX, h.offX+dx, maxX)
+	ay, ey := h.Physics().ApplyBoundaryConditions(h.offY, h.offY+dy, maxY)
+	usedX, usedY = ax-h.offX, ay-h.offY
+	h.setOffsetsRaw(ax, ay)
+	return usedX, usedY, ex, ey
+}
+
+// BeginUserDrag marks the start of a user drag (physics may overscroll).
+func (h *ScrollbarHost) BeginUserDrag() { h.dragging = true }
+
+// NoteExternalDrag marks a drag whose pointer stream is owned by a child
+// (nested handoff): extent clamping pauses so this pane may overscroll
+// from handed-off excess without snapping.
+func (h *ScrollbarHost) NoteExternalDrag(active bool) { h.dragging = active }
+
+// EndUserDrag marks the end of a user drag; reports whether a
+// spring-back is needed (offset out of range under bouncing physics).
+func (h *ScrollbarHost) EndUserDrag() bool {
+	h.dragging = false
+	if !h.Physics().AllowsOverscroll() {
+		return false
+	}
+	ox, oy := h.Overscroll()
+	return ox != 0 || oy != 0
+}
+
+// SpringBackTarget returns the in-range offset nearest the current one
+// (itself when in range) — the spring-back destination per axis.
+func (h *ScrollbarHost) SpringBackTarget() (float32, float32) {
+	maxX, maxY := h.ScrollMax()
+	return clampRange(h.offX, 0, maxX), clampRange(h.offY, 0, maxY)
+}
+
+func clampRange(v, lo, hi float32) float32 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+// StartSpringBack begins integrating out-of-range offsets back into
+// range (bouncing physics, after a user drag ends). No-op in range.
+func (h *ScrollbarHost) StartSpringBack() {
+	if !h.Physics().AllowsOverscroll() {
+		return
+	}
+	tx, ty := h.SpringBackTarget()
+	if tx == h.offX && ty == h.offY {
+		return
+	}
+	h.springX.Start(h.offX, tx)
+	h.springY.Start(h.offY, ty)
+	if !h.springOn {
+		h.springOn = true
+		if h.springOff == nil {
+			h.springOff = meui.DefaultTicker.Subscribe(h.springTick)
+		}
+		meui.EnsureTickerFrame()
+	}
+}
+
+// StopSpringBack cancels any running spring-back (new press, cancel).
+func (h *ScrollbarHost) StopSpringBack() {
+	h.springX.Stop()
+	h.springY.Stop()
+	if h.springOn {
+		h.springOn = false
+		if h.springOff != nil {
+			h.springOff()
+			h.springOff = nil
+		}
+	}
+}
+
+func (h *ScrollbarHost) springTick(dt time.Duration) {
+	if !h.springOn {
+		return
+	}
+	tx, ty := h.SpringBackTarget()
+	h.springX.Target = tx
+	h.springY.Target = ty
+	nx, runX := h.springX.Step(dt)
+	ny, runY := h.springY.Step(dt)
+	// Raw set: the spring owns the value until it settles; extent
+	// clamping resumes afterwards via SetOffsets.
+	h.setOffsetsRaw(nx, ny)
+	if !runX && !runY {
+		h.StopSpringBack()
+		h.SetOffsets(nx, ny) // snap exactly; hard-clamps
+	}
+}
+
+// setOffsetsRaw sets offsets without clamping (physics already mapped
+// them). Bars track the clamped value so thumbs stay in range.
+func (h *ScrollbarHost) setOffsetsRaw(x, y float32) {
+	if x == h.offX && y == h.offY {
+		return
+	}
+	h.offX, h.offY = x, y
+	maxX, maxY := h.ScrollMax()
+	h.VScroll.Value = clampRange(y, 0, maxY)
+	h.HScroll.Value = clampRange(x, 0, maxX)
+	h.VScroll.touch()
+	h.HScroll.touch()
+	h.notify()
+}
 
 func (h *ScrollbarHost) notify() {
 	if h.onChange != nil {
@@ -182,9 +346,15 @@ func (h *ScrollbarHost) SetExtents(contentW, contentH, viewW, viewH float32) {
 	h.HScroll.Max = contentW
 	h.HScroll.VisibleAmount = effW
 	h.HScroll.SetValue(h.offX)
-	h.clampOffsets(&h.offX, &h.offY)
-	h.VScroll.Value = h.offY
-	h.HScroll.Value = h.offX
+	// Extent changes hard-clamp — except mid-drag or mid-spring under
+	// bouncing physics, where Paint's per-frame SetExtents must not
+	// snap the overscroll away before spring-back settles it.
+	if !h.dragging && !h.springOn {
+		h.clampOffsets(&h.offX, &h.offY)
+	}
+	maxX, maxY := h.ScrollMax()
+	h.VScroll.Value = clampRange(h.offY, 0, maxY)
+	h.HScroll.Value = clampRange(h.offX, 0, maxX)
 }
 
 // ContentSize returns the viewport size inside a w x h local frame,
