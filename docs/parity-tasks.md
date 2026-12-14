@@ -26,7 +26,7 @@ Legend:
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
 | FRAME-2 | Vsync + swapchain latency policy | **done (opt-in)** | NOW (X11/GL) | `MEUI_VSYNC=1`; pacer yields to swap |
-| FRAME-3 | UI/raster thread split and frame scheduler | **partial**: frame-budget counters shipped (`Window.FrameStats`, inspector panel); thread split pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
+| FRAME-3 | UI/raster thread split and frame scheduler | **partial**: budget counters + jank/damage stats shipped; op recorder/replay prototype (`graphics.RecordingDevice`, equivalence-tested) behind opt-in; live thread split pending | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | **default for complex scripts** | NOW + renderers | shaped GL/software/SDL GPU, Vulkan capture; Latin stays rune |
@@ -44,12 +44,12 @@ Legend:
 |---|---|---|---|---|
 | DEV-1 | QML/asset hot reload | **partial**: QML preview + widget-state restore + CLI live reload | NOW | edit scene, see change; Go closures not preserved |
 | DEV-2 | Go hot reload with state preservation | **blocked**: native Go has no safe code swap | needs interpreter/plugin or process restart + state store | documented in `hot-reload.md`; no false hot-reload claim |
-| DEV-3 | Widget/layout inspector and frame overlay | **done (foundation)**: stats panel + tree listing + click-to-select picking; per-widget paint breakdown open | NOW | tree panel; paint breakdown |
+| DEV-3 | Widget/layout inspector and frame overlay | **done (foundation)**: stats panel + tree listing + click-to-select picking + per-widget paint attribution (top-level children, inspector-only) | NOW | tree panel; paint breakdown |
 | RENDER-1 | Impeller-class tessellation/path rendering | **partial**: host tessellation + stencil-then-cover on GL; GPU tessellation open | NOW | arbitrary paths without CPU triangulation cliffs |
-| RENDER-2 | Full SDF texture-array pipeline on SDL GPU | pending | NOW | no simplified SDF fallback |
+| RENDER-2 | Full SDF texture-array pipeline on SDL GPU | **partial**: SDF quads batched (one buffer+draw per run, vertex-identical); texture-array glyph unification still open (SDL Vulkan pipeline-compiler crash constraint) | NOW | no simplified SDF fallback |
 | RENDER-3 | Filters, masks, backdrop blur, opacity layers | **partial**: backdrop blur shipped (GL FBO + software kernel, `Canvas.BlurBackdrop`); masks/filters open | NOW | Flutter-like visual effects |
-| RENDER-4 | Rotation/offscreen/partial-repaint paths | pending | NOW | rotation-aware presentation, damage tracking |
-| GESTURE-1 | Gesture arena and platform scroll physics | **done (arena+physics)**: arena, LSQ velocity, frame-clock flings, ScrollPhysics w/ bouncing overscroll + spring-back, pinch + double-tap recognizers; trackpad/stylus open | NOW | disambiguation, fling, overscroll, trackpad, stylus |
+| RENDER-4 | Rotation/offscreen/partial-repaint paths | **partial**: damage accounting shipped (union rect, DamagePct) + opt-in scissored damage clear (`MEUI_DAMAGE_REPAINT=1`, GL); rotation-aware/offscreen paths open | NOW | rotation-aware presentation, damage tracking |
+| GESTURE-1 | Gesture arena and platform scroll physics | **done (arena+physics)**: arena, LSQ velocity, frame-clock flings, ScrollPhysics w/ bouncing overscroll + spring-back, pinch + double-tap recognizers; stylus pen decode (kind/pressure/tilt end-to-end), trackpad via wheel/fingers | NOW | disambiguation, fling, overscroll, trackpad, stylus |
 | STATE-1 | State restoration and lifecycle | **done (foundation)**: versioned envelope + mobile shell persistence (save on background, restore in Bind, app-data JSON); deep-link cold start open | NOW | process death, deep-link cold start, multi-window |
 | A11Y-3 | Semantics tests across widgets | **partial**: controls, tab panels/strips, lists/tables/menus | NOW | platform validation |
 | TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
@@ -177,3 +177,10 @@ this Linux host.
   `androidsmoke` harness (5/5 green on emulator), A11Y focus order
   (`FocusOrder()` + hidden-subtree fix + traversal tests), TEXT-4
   locale formatting + SpinBox wiring, DEV-3 inspector picking.
+
+- **Rendering sprint (2026-12-14):** per-widget paint attribution
+  (inspector), damage accounting + opt-in scissored damage clear
+  (`MEUI_DAMAGE_REPAINT=1`), jank counters, device op recorder for
+  raster replay (equivalence-tested, opt-in), SDL GPU SDF batching,
+  stylus pen decode end-to-end (pressure/tilt on platform events,
+  `Window.PointerPressure`).
