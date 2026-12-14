@@ -58,6 +58,34 @@ See [`rendering-platforms.md`](rendering-platforms.md) for the shader/backend
 details, [`roadmap.md`](roadmap.md) for runtime status and
 [`performance.md`](performance.md) for Flutter parity scope.
 
+## FRAME-3: raster-thread seam (assessment, 2026-12-14)
+
+`graphics.RecordingDevice` records a frame's `Device` ops (paints,
+paths and dash arrays deep-cloned at record time, so the log is safe
+to hand across goroutines — covered by `TestRecordingHandoffIsolation`
+under `-race`). The SDL3 shim replays the log at frame end when
+`MEUI_RASTER_RECORD=1` (same-thread today, pixel-verified on desktop
+and emulator; replay of a trivial 37-op frame measured ~42µs after
+warm-up — the cost is the clone-on-record allocations, acceptable
+only while the split is opt-in).
+
+What a true raster thread still needs, per backend:
+
+1. **A second GL context sharing resources** (SDL: `SDL_GL_CreateContext`
+   with share group; Android: EGL share contexts). The renderers'
+   process-global batch/cache state (`sdfBatch`, `cachedProgram`, …)
+   is single-context today and must become per-context or lock-step
+   with the raster thread.
+2. **Resource ownership rules**: `Image`/`Font` ops in the log carry
+   pointers; texture upload must happen on the raster thread (or the
+   log must carry CPU pixels and upload lazily there). Glyph atlases
+   are the hot case.
+3. **Back-pressure**: one recorded frame in flight; UI thread blocks
+   or drops to the direct path when the raster thread lags.
+
+Until (1) lands, `MEUI_RASTER_RECORD=1` stays a measurement seam, not
+a scheduling feature. The direct path remains the default everywhere.
+
 ## Source
 
 The diagrams are D2 sources in [`diagrams/`](diagrams/). Regenerate them with:
