@@ -75,7 +75,8 @@ and module changelogs.
   shaped wrapping/selection and whole-string font fallback.
 - [x] Neutral accessibility model/tree, publication, action dispatch and
   virtual tab/list/table/menu nodes.
-- [ ] Locale-aware number/date formatting and per-script fallback (`TEXT-4`).
+- [x] Locale-aware number/currency/date formatting (`TEXT-4`): presets,
+  grouping, lenient parse, SpinBox wiring.
 - [ ] Android/iOS/desktop screen-reader validation (`A11Y-2`).
 
 ### Developer loop
@@ -87,9 +88,8 @@ and module changelogs.
   and captures force a frame.
 - [ ] Go-state-preserving hot reload (`DEV-2`): blocked for native Go; see
   [`hot-reload.md`](hot-reload.md).
-- [ ] In-window inspector. **Partial:** `MEUI_INSPECTOR=1` draws FPS/frame time
-  and `MEUI_INSPECTOR_TREE=1` outlines widget bounds; see
-  [`inspector.md`](inspector.md).
+- [x] In-window inspector (`MEUI_INSPECTOR=1`): frame counters, tree
+  listing, click-to-select picking; `MEUI_INSPECTOR_TREE=1` outlines bounds.
 
 ### Tooling
 

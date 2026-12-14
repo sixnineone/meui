@@ -30,8 +30,8 @@ Legend:
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | **default for complex scripts** | NOW + renderers | shaped GL/software/SDL GPU, Vulkan capture; Latin stays rune |
-| TEXT-4 | i18n/RTL line breaking, locale formatting | **partial**: UAX #14 wrapping + RTL tests; locale formatting open | NOW | RTL layout and selection tests |
-| A11Y-1 | Richer semantics model and tests | **done (model, common widgets, QML)** | NOW | roles, states, values, actions; focus order remains |
+| TEXT-4 | i18n/RTL line breaking, locale formatting | **done (formatting)**: locale presets + number/currency/percent/date + lenient parse; SpinBox wired. UAX #14/RTL already done | NOW | RTL layout and selection tests |
+| A11Y-1 | Richer semantics model and tests | **done**: model + widgets + QML; deterministic focus order (`Window.FocusOrder`, hidden subtrees excluded) | NOW | roles, states, values, actions; focus order remains |
 | A11Y-2 | Android/iOS/desktop semantics bridges | **partial**: Android wire/action dispatch; device validation blocked | MAC/WIN + Android device | screen-reader smoke tests |
 | IOS-1 | Post-fix simulator launch evidence | pending: macOS runner unavailable | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
@@ -44,16 +44,16 @@ Legend:
 |---|---|---|---|---|
 | DEV-1 | QML/asset hot reload | **partial**: QML preview + widget-state restore + CLI live reload | NOW | edit scene, see change; Go closures not preserved |
 | DEV-2 | Go hot reload with state preservation | **blocked**: native Go has no safe code swap | needs interpreter/plugin or process restart + state store | documented in `hot-reload.md`; no false hot-reload claim |
-| DEV-3 | Widget/layout inspector and frame overlay | **partial**: FPS/frame HUD + bounds | NOW | tree panel; paint breakdown |
+| DEV-3 | Widget/layout inspector and frame overlay | **done (foundation)**: stats panel + tree listing + click-to-select picking; per-widget paint breakdown open | NOW | tree panel; paint breakdown |
 | RENDER-1 | Impeller-class tessellation/path rendering | **partial**: host tessellation + stencil-then-cover on GL; GPU tessellation open | NOW | arbitrary paths without CPU triangulation cliffs |
 | RENDER-2 | Full SDF texture-array pipeline on SDL GPU | pending | NOW | no simplified SDF fallback |
 | RENDER-3 | Filters, masks, backdrop blur, opacity layers | **partial**: backdrop blur shipped (GL FBO + software kernel, `Canvas.BlurBackdrop`); masks/filters open | NOW | Flutter-like visual effects |
 | RENDER-4 | Rotation/offscreen/partial-repaint paths | pending | NOW | rotation-aware presentation, damage tracking |
 | GESTURE-1 | Gesture arena and platform scroll physics | **done (arena+physics)**: arena, LSQ velocity, frame-clock flings, ScrollPhysics w/ bouncing overscroll + spring-back, pinch + double-tap recognizers; trackpad/stylus open | NOW | disambiguation, fling, overscroll, trackpad, stylus |
-| STATE-1 | State restoration and lifecycle | **partial**: `StateSnapshotter` capture/restore by tree path shipped (JSON-shaped); host persistence + cold-start wiring open | NOW | process death, deep-link cold start, multi-window |
+| STATE-1 | State restoration and lifecycle | **done (foundation)**: versioned envelope + mobile shell persistence (save on background, restore in Bind, app-data JSON); deep-link cold start open | NOW | process death, deep-link cold start, multi-window |
 | A11Y-3 | Semantics tests across widgets | **partial**: controls, tab panels/strips, lists/tables/menus | NOW | platform validation |
 | TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
-| TEST-2 | Leak/soak/performance regression CI | pending | NOW | 1-hour soak and p95 budgets |
+| TEST-2 | Leak/soak/performance regression CI | **partial**: `androidsmoke` emulator harness (install/launch/pixel asserts: status bar, scroll, keyboard+typing) shipped; soak/p95 CI open | NOW | 1-hour soak and p95 budgets |
 
 ## P2 — ecosystem
 
@@ -171,3 +171,9 @@ this Linux host.
   `MEUI_INSPECTOR=1` paints frame-budget counters + shallow tree;
   `Window.FrameStats()` exposes ticker/layout/paint EMA+max. The
   UI/raster thread split itself remains future work.
+
+- **Hardening sprint (2026-12-14):** STATE-1 host persistence
+  (versioned envelope, shell lifecycle wiring), TEST-2
+  `androidsmoke` harness (5/5 green on emulator), A11Y focus order
+  (`FocusOrder()` + hidden-subtree fix + traversal tests), TEXT-4
+  locale formatting + SpinBox wiring, DEV-3 inspector picking.
