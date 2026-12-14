@@ -2786,9 +2786,15 @@ func (w *Window) HandleEvent(ev *platform.Event) bool {
 		if at.IsZero() {
 			at = time.Now()
 		}
+		// Capture the press target BEFORE handleMouseUp clears it:
+		// trackPointerUp's double-tap arming walks ancestors from
+		// the hit, and passing the just-cleared nil meant touch
+		// double-taps never armed through the real event path
+		// (unit tests called trackPointerUp directly and missed it).
+		upHit := w.mouseDownWidget
 		handled := w.handleMouseUp(x, y, ev.Button)
 		// Arm double-tap hold before the sweep; trackPointerUp decides.
-		w.trackPointerUp(ev.PointerID, w.mouseDownWidget, x, y, at)
+		w.trackPointerUp(ev.PointerID, upHit, x, y, at)
 		w.arenaUp(ev.PointerID)
 		return handled
 
