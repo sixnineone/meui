@@ -454,23 +454,39 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 		fmt.Sscanf(d[start:i], "%g", &v)
 		return v, true
 	}
+	// Previous segment's second control point (for S/T reflection)
+	// and whether it came from a cubic/quadratic respectively.
+	var prevC2X, prevC2Y float32
+	var prevWasCubic bool
+	var prevQX, prevQY float32
+	var prevWasQuad bool
 	applyCmd := func(rel bool) {
-		switch cmd {
+		uc := cmd
+		if rel {
+			uc = cmd - 32
+		}
+		switch uc {
 		case 'M':
 			if len(nums) >= 2 {
-				cx, cy = nums[0], nums[1]
 				if rel {
-					cx, cy = x+cx*scale, y+cy*scale
+					cx += nums[0] * scale
+					cy += nums[1] * scale
 				} else {
-					cx, cy = x+cx*scale, y+cy*scale
+					cx, cy = x+nums[0]*scale, y+nums[1]*scale
 				}
 				startX, startY = cx, cy
 				path.MoveTo(graphics.Point{X: cx, Y: cy})
 				for j := 2; j+1 < len(nums); j += 2 {
-					cx, cy = x+nums[j]*scale, y+nums[j+1]*scale
+					if rel {
+						cx += nums[j] * scale
+						cy += nums[j+1] * scale
+					} else {
+						cx, cy = x+nums[j]*scale, y+nums[j+1]*scale
+					}
 					path.LineTo(graphics.Point{X: cx, Y: cy})
 				}
 			}
+			prevWasCubic, prevWasQuad = false, false
 		case 'L':
 			for j := 0; j+1 < len(nums); j += 2 {
 				nx, ny := nums[j], nums[j+1]
@@ -482,6 +498,7 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 				}
 				path.LineTo(graphics.Point{X: cx, Y: cy})
 			}
+			prevWasCubic, prevWasQuad = false, false
 		case 'H':
 			for _, nx := range nums {
 				if rel {
@@ -491,6 +508,7 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 				}
 				path.LineTo(graphics.Point{X: cx, Y: cy})
 			}
+			prevWasCubic, prevWasQuad = false, false
 		case 'V':
 			for _, ny := range nums {
 				if rel {
@@ -500,7 +518,8 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 				}
 				path.LineTo(graphics.Point{X: cx, Y: cy})
 			}
-		case 'C', 'S':
+			prevWasCubic, prevWasQuad = false, false
+		case 'C':
 			for j := 0; j+5 < len(nums); j += 6 {
 				x1, y1, x2, y2, nx, ny := nums[j], nums[j+1], nums[j+2], nums[j+3], nums[j+4], nums[j+5]
 				if rel {
@@ -523,8 +542,41 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 					graphics.Point{X: (x2 + 2*cx) / 3, Y: (y2 + 2*cy) / 3},
 					graphics.Point{X: cx, Y: cy},
 				)
+				prevC2X, prevC2Y, prevWasCubic = x2, y2, true
+				prevWasQuad = false
 			}
-		case 'Q', 'T':
+		case 'S':
+			// Smooth cubic: 4 numbers per segment (x2 y2 x y); the first
+			// control is the reflection of the previous segment's second
+			// control about the current point (or the current point when
+			// the previous segment was not a cubic).
+			for j := 0; j+3 < len(nums); j += 4 {
+				x2, y2, nx, ny := nums[j], nums[j+1], nums[j+2], nums[j+3]
+				x1, y1 := cx, cy
+				if prevWasCubic {
+					x1, y1 = 2*cx-prevC2X, 2*cy-prevC2Y
+				}
+				if rel {
+					x2, y2, nx, ny = x2*scale, y2*scale, nx*scale, ny*scale
+					x2, y2 = cx+x2, cy+y2
+					cx, cy = cx+nx, cy+ny
+				} else {
+					x2, y2 = x+x2*scale, y+y2*scale
+					cx, cy = x+nx*scale, y+ny*scale
+				}
+				mx, my := (x1+2*x2+cx)/4, (y1+2*y2+cy)/4
+				path.QuadTo(
+					graphics.Point{X: (x1 + 2*x2) / 3, Y: (y1 + 2*y2) / 3},
+					graphics.Point{X: mx, Y: my},
+				)
+				path.QuadTo(
+					graphics.Point{X: (x2 + 2*cx) / 3, Y: (y2 + 2*cy) / 3},
+					graphics.Point{X: cx, Y: cy},
+				)
+				prevC2X, prevC2Y, prevWasCubic = x2, y2, true
+				prevWasQuad = false
+			}
+		case 'Q':
 			for j := 0; j+3 < len(nums); j += 4 {
 				qx, qy, nx, ny := nums[j], nums[j+1], nums[j+2], nums[j+3]
 				if rel {
@@ -539,6 +591,31 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 					graphics.Point{X: qx, Y: qy},
 					graphics.Point{X: cx, Y: cy},
 				)
+				prevQX, prevQY, prevWasQuad = qx, qy, true
+				prevWasCubic = false
+			}
+		case 'T':
+			// Smooth quadratic: 2 numbers per segment (x y); control is
+			// the reflection of the previous quad control about the
+			// current point (or the current point if none).
+			for j := 0; j+1 < len(nums); j += 2 {
+				nx, ny := nums[j], nums[j+1]
+				qx, qy := cx, cy
+				if prevWasQuad {
+					qx, qy = 2*cx-prevQX, 2*cy-prevQY
+				}
+				if rel {
+					cx += nx * scale
+					cy += ny * scale
+				} else {
+					cx, cy = x+nx*scale, y+ny*scale
+				}
+				path.QuadTo(
+					graphics.Point{X: qx, Y: qy},
+					graphics.Point{X: cx, Y: cy},
+				)
+				prevQX, prevQY, prevWasQuad = qx, qy, true
+				prevWasCubic = false
 			}
 		case 'A':
 			// Flatten arcs into line segments (7 params each).
@@ -552,6 +629,7 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 				}
 				path.LineTo(graphics.Point{X: cx, Y: cy})
 			}
+			prevWasCubic, prevWasQuad = false, false
 		}
 	}
 	for i < len(d) {
@@ -578,6 +656,7 @@ func buildSvgPath(d string, x, y, scale float32) *graphics.Path {
 			if c == 'Z' {
 				path.Close()
 				cx, cy = startX, startY
+				prevWasCubic, prevWasQuad = false, false
 				continue
 			}
 			applyCmd(rel)
