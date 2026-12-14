@@ -115,6 +115,18 @@ func (a *App) AddWindow(root *Window, opts WindowOptions) (platform.Window, erro
 		root.setDerivedTouchProfile(wnd.FormFactor() != platform.FormFactorDesktop)
 	}
 
+	// Edge-to-edge by default on non-desktop surfaces: the app draws
+	// behind the system bars (status bar stays VISIBLE with clock/battery,
+	// content keeps out of the insets via Insets()/safe area). Without
+	// this, apps that never call SystemBars().SetEdgeToEdge got SDL's
+	// immersive fullscreen — hidden chrome plus a dead band on top.
+	// Desktop backends report no SystemBars, so this is a no-op there.
+	if wnd.FormFactor() != platform.FormFactorDesktop {
+		if sb, ok := a.backend.SystemBars(); ok {
+			sb.SetEdgeToEdge(true)
+		}
+	}
+
 	// Window chrome, installed before the content is laid out so the bar's
 	// height is accounted for in the very first layout. Without a title bar a
 	// borderless window cannot be dragged or resized at all, which is why this
