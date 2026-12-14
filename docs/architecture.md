@@ -86,6 +86,21 @@ What a true raster thread still needs, per backend:
 Until (1) lands, `MEUI_RASTER_RECORD=1` stays a measurement seam, not
 a scheduling feature. The direct path remains the default everywhere.
 
+Update (2026-12-14, frame3 sprint): `MEUI_RASTER_THREAD=1` now hands
+each recorded frame to a dedicated goroutine that unbinds/binds the
+window context across threads (UI thread `UnmakeCurrent`s first —
+GLX/EGL refuse context steals), replays, flushes and swaps, with
+one-frame back-pressure. Desktop output is byte-identical to
+same-thread replay. Known pre-existing record-mode artifact (both
+modes, not a raster-thread regression): replay geometry lands at
+design size on Android and leaves a titlebar-height strip at the
+window bottom on desktop, because the recorded stream does not carry
+the frame's initial viewport/screen-size/clear setup that direct
+mode performs on the real canvas (RunFrame clear + EffectiveSize).
+Fixing that (record the setup ops or re-assert from job dims verified
+against EffectiveSize) is required before either record mode can be
+the default; tracked in behavior-backlog.md.
+
 ## Source
 
 The diagrams are D2 sources in [`diagrams/`](diagrams/). Regenerate them with:
