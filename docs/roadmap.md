@@ -65,6 +65,12 @@ and module changelogs.
   (`graphics.RecordingDevice`, equivalence-tested, opt-in).
 - [x] SDL GPU: batched SDF submission (one draw per run).
 - [x] Stylus: SDL pen decode with pressure/tilt end-to-end.
+- [x] Live raster record/replay (`MEUI_RASTER_RECORD=1`, same-thread).
+- [x] Rotation/scale-aware hit testing.
+- [x] SDL GPU RenderOffscreen (render-target texture + download).
+- [x] Adaptive curve tessellation; cubic paths no longer dropped.
+- [x] Colour-matrix filters (software + GL shapes at the paint seam).
+- [x] androidsmoke soak mode + gfxinfo percentiles.
 - [x] Windows/macOS cross-builds of the GL stack.
 - [x] iOS bridge module, Go c-archive and public Xcode host in
   `sixnineone/meui-ios`.
