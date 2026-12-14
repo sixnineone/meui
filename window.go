@@ -1103,6 +1103,18 @@ func (w *Window) validateFocus() {
 // content as the root, and a container's own Children() decides what is reachable — so a TabPanel
 // offers only its active page and a layer's content (which is not in the window tree) is reachable
 // at all.
+// FocusOrder returns this window's focus traversal order: the same
+// list Tab/Shift-Tab walks (see FocusableWidgets), exposed for hosts
+// and tests that need to present or verify the order (e.g. screen-
+// reader labels in traversal order). Deterministic: TabIndex
+// ascending, tree order breaking ties, hidden subtrees excluded.
+func (w *Window) FocusOrder() []Widget {
+	if w == nil {
+		return nil
+	}
+	return FocusableWidgets(w.focusScope())
+}
+
 func FocusableWidgets(root Widget) []Widget {
 	var out []Widget
 	collectFocusable(root, &out)
@@ -1115,6 +1127,9 @@ func FocusableWidgets(root Widget) []Widget {
 func collectFocusable(root Widget, out *[]Widget) {
 	if root == nil {
 		return
+	}
+	if v, ok := root.(interface{ Visible() bool }); ok && !v.Visible() {
+		return // hidden subtrees never take focus (Tab must not land invisibly)
 	}
 	if ts, ok := root.(TabIndexSetter); ok && ts.Focusable() {
 		*out = append(*out, root)
