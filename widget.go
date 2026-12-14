@@ -396,6 +396,19 @@ func (w *BaseWidget) Visible() bool {
 	return w.visible
 }
 
+// VisibilityAware is notified when a widget's EFFECTIVE visibility
+// changes — i.e. an ancestor container (tab page, collapsible)
+// shows or hides the subtree containing it. Widgets hosting native
+// surfaces (WebView, camera preview, video) implement this to hide
+// their native view when an ancestor hides them: their own Paint
+// stops being called for an inactive subtree, so without the
+// notification the native surface would linger over whatever page
+// is shown instead (found via FeatureLab: WebView stayed painted
+// over the Text tab after switching away from Filter).
+type VisibilityAware interface {
+	OnEffectiveVisibility(visible bool)
+}
+
 func (w *BaseWidget) SetVisible(visible bool) *BaseWidget {
 	w.visible = visible
 	w.MarkForRedraw()

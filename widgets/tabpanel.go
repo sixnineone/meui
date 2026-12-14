@@ -108,6 +108,27 @@ func setPageVisible(w meui.Widget, visible bool) {
 	if v, ok := w.(interface{ SetVisible(bool) *meui.BaseWidget }); ok {
 		v.SetVisible(visible)
 	}
+	// Notify VisibilityAware descendants (native-surface hosts):
+	// their own Visible flag does not change when an ancestor page
+	// hides, and an inactive page is not painted at all, so this is
+	// the only signal they get to withdraw their native surface.
+	var walk func(parent meui.Widget)
+	walk = func(parent meui.Widget) {
+		c, ok := parent.(interface{ Children() []meui.Widget })
+		if !ok {
+			return
+		}
+		for _, child := range c.Children() {
+			if child == nil {
+				continue
+			}
+			if va, ok := child.(meui.VisibilityAware); ok {
+				va.OnEffectiveVisibility(visible)
+			}
+			walk(child)
+		}
+	}
+	walk(w)
 }
 
 func (t *TabPanel) AddTab(title string, content meui.Widget) {
