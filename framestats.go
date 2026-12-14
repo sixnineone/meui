@@ -1,6 +1,7 @@
 package meui
 
 import (
+	"fmt"
 	"math"
 	"sync/atomic"
 )
@@ -25,6 +26,10 @@ type FrameStats struct {
 	PaintMaxMs  float64 // worst paint since window creation
 	LayoutMaxMs float64
 	TotalMaxMs  float64
+	// SlowestPaintWidget is the top-level child with the highest EMA
+	// paint time while MEUI_INSPECTOR=1 attribution is on ("" when off).
+	SlowestPaintWidget string
+	SlowestPaintMs     float64
 }
 
 // frameCounters is the atomic backing store (paint may be observed
@@ -98,5 +103,25 @@ func (w *Window) FrameStats() FrameStats {
 	if w == nil {
 		return FrameStats{}
 	}
-	return w.frameStats.snapshot()
+	st := w.frameStats.snapshot()
+	// Slowest top-level child by EMA paint time (inspector attribution).
+	var bestW Widget
+	var bestMs float64
+	for child, ms := range w.paintTimes {
+		if ms > bestMs {
+			bestMs, bestW = ms, child
+		}
+	}
+	if bestW != nil {
+		st.SlowestPaintWidget = widgetTypeName(bestW)
+		st.SlowestPaintMs = bestMs
+	}
+	return st
+}
+
+func widgetTypeName(w Widget) string {
+	if w == nil {
+		return ""
+	}
+	return fmt.Sprintf("%T", w)
 }
