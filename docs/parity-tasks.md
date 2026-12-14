@@ -48,12 +48,12 @@ Legend:
 | RENDER-1 | Impeller-class tessellation/path rendering | **partial**: host tessellation + stencil-then-cover on GL; GPU tessellation open | NOW | arbitrary paths without CPU triangulation cliffs |
 | RENDER-2 | Full SDF texture-array pipeline on SDL GPU | **partial**: SDF quads batched (one buffer+draw per run, vertex-identical); SDL GPU RenderOffscreen pixel-verified on llvmpipe Vulkan (loadOp/rect-centre/BGRA-readback bugs fixed; the earlier blank was ours, not the driver's); texture-array glyph unification still open (pipeline-compiler crash constraint) | NOW | no simplified SDF fallback |
 | RENDER-3 | Filters, masks, backdrop blur, opacity layers | **done (foundation)**: backdrop blur + 4x5 colour-matrix filters end-to-end (seam, software exact, GL shapes exact via mgPaint, GPU image channel-mixing via sdf8/text uniforms); clip-path masks already shipped | NOW | Flutter-like visual effects |
-| RENDER-4 | Rotation/offscreen/partial-repaint paths | **partial**: damage accounting + opt-in scissored clear shipped; rotation/scale-aware hit testing shipped; SDL GPU offscreen shipped (driver-limited pixels here) | NOW | rotation-aware presentation, damage tracking |
+| RENDER-4 | Rotation/offscreen/partial-repaint paths | **partial**: damage accounting + opt-in scissored clear shipped; rotation/scale-aware hit testing shipped; SDL GPU offscreen pixel-verified on llvmpipe Vulkan | NOW | rotation-aware presentation, damage tracking |
 | GESTURE-1 | Gesture arena and platform scroll physics | **done (arena+physics)**: arena, LSQ velocity, frame-clock flings, ScrollPhysics w/ bouncing overscroll + spring-back, pinch + double-tap recognizers; stylus pen decode (kind/pressure/tilt end-to-end), trackpad via wheel/fingers | NOW | disambiguation, fling, overscroll, trackpad, stylus |
 | STATE-1 | State restoration and lifecycle | **done (foundation)**: envelope + shell persistence + cold-start deep link delivered once after restore; multi-window open | NOW | process death, deep-link cold start, multi-window |
 | A11Y-3 | Semantics tests across widgets | **partial**: controls, tab panels/strips, lists/tables/menus | NOW | platform validation |
 | TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
-| TEST-2 | Leak/soak/performance regression CI | **partial**: harness + soak + gfxinfo + `-max-p95-ms` budget + emulator CI workflow shipped; 1-hour soak open; fling-velocity flake fixed (window-boundary quantization) | NOW | 1-hour soak and p95 budgets |
+| TEST-2 | Leak/soak/performance regression CI | **partial**: harness + soak + gfxinfo + `-max-p95-ms` budget + emulator CI workflow shipped; soak=10 emulator runs exercised (slow-drag sequences after fling-overshoot flakes); 1-hour soak open; fling-velocity flake fixed (window-boundary quantization) | NOW | 1-hour soak and p95 budgets |
 
 ## P2 — ecosystem
 
