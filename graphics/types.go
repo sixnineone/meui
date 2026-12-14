@@ -120,6 +120,10 @@ type Paint struct {
 	// gradient is seam-owned: the renderer's own gradient type stays behind
 	// the seam, like every other Paint field.
 	gradient Gradient
+	// colorMatrix, when hasMatrix, transforms every colour this paint
+	// emits (RENDER-3 color filters). Zero value = no filter.
+	colorMatrix ColorMatrix
+	hasMatrix   bool
 }
 
 // NewPaint returns a paint with the same defaults the renderer uses:
@@ -226,6 +230,38 @@ func (p *Paint) BlendMode() BlendMode {
 		return BlendModeNormal
 	}
 	return p.blendMode
+}
+
+// SetColorMatrix installs a 4x5 colour filter on this paint: every
+// colour it emits is transformed by m (tint/opacity/grayscale/custom).
+func (p *Paint) SetColorMatrix(m ColorMatrix) {
+	p.colorMatrix = m
+	p.hasMatrix = true
+}
+
+// ClearColorMatrix removes any colour filter.
+func (p *Paint) ClearColorMatrix() { p.hasMatrix = false }
+
+// HasColorMatrix reports whether a colour filter is installed.
+func (p *Paint) HasColorMatrix() bool { return p != nil && p.hasMatrix }
+
+// ColorMatrix returns the installed filter (identity when none).
+func (p *Paint) ColorMatrix() ColorMatrix {
+	if p == nil || !p.hasMatrix {
+		return IdentityColorMatrix()
+	}
+	return p.colorMatrix
+}
+
+// FilteredColor returns p's colour after the colour filter, if any.
+func (p *Paint) FilteredColor() Color {
+	if p == nil || !p.hasMatrix {
+		if p == nil {
+			return 0
+		}
+		return p.color
+	}
+	return p.colorMatrix.ApplyColor(p.color)
 }
 
 // SetLinearGradient sets a multi-stop gradient running start→end.

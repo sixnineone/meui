@@ -428,7 +428,9 @@ func (d *softDevice) setPaint(p *Paint, fill bool) {
 		d.gc.SetStrokeColor(white)
 		return
 	}
-	r, g, b, a := unpackColor(uint32(p.Color()))
+	// Colour filter (RENDER-3): transform the paint colour first.
+	col0 := p.FilteredColor()
+	r, g, b, a := unpackColor(uint32(col0))
 	alpha := p.GlobalAlpha()
 	if alpha <= 0 {
 		alpha = 1
@@ -1002,8 +1004,43 @@ func (d *softDevice) DrawImage(img *Image, r Rect, p *Paint) {
 	d.gc.Save()
 	d.gc.Translate(float64(tx), float64(ty))
 	d.gc.Scale(float64(tw)/float64(img.Width()), float64(th)/float64(img.Height()))
-	d.gc.DrawImage(imageFromSeam(img))
+	if p != nil && p.HasColorMatrix() {
+		d.gc.DrawImage(applyMatrixToImage(img, p.ColorMatrix()))
+	} else {
+		d.gc.DrawImage(imageFromSeam(img))
+	}
 	d.gc.Restore()
+}
+
+// applyMatrixToImage returns a filtered copy of img (per-pixel colour
+// matrix). Only called when a filter is installed (rare path).
+func applyMatrixToImage(img *Image, m ColorMatrix) *image.RGBA {
+	src := img.Pixels()
+	w, h := int(img.Width()), int(img.Height())
+	out := image.NewRGBA(image.Rect(0, 0, w, h))
+	for i, c := range src {
+		if i >= w*h {
+			break
+		}
+		fr, fg, fb, fa := m.Apply(
+			float32(uint8(c>>16))/255, float32(uint8(c>>8))/255,
+			float32(uint8(c))/255, float32(uint8(c>>24))/255)
+		cl := func(v float32) uint8 {
+			if v < 0 {
+				return 0
+			}
+			if v > 1 {
+				v = 1
+			}
+			return uint8(v*255 + 0.5)
+		}
+		o := out.PixOffset(i%w, i/w)
+		out.Pix[o+0] = cl(fr)
+		out.Pix[o+1] = cl(fg)
+		out.Pix[o+2] = cl(fb)
+		out.Pix[o+3] = cl(fa)
+	}
+	return out
 }
 
 // drawImageClipped draws dest and keeps only the part inside the clip, by restoring
