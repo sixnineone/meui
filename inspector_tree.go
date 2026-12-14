@@ -31,12 +31,30 @@ func (w *Window) paintInspectorTree(canvas *graphics.Canvas) {
 	}
 }
 
-// paintInspectorPanel draws the frame-stats strip + tree listing.
+// paintInspectorPanel draws the frame-stats strip + tree listing +
+// the picked widget (click-to-select, DEV-3).
 func (w *Window) paintInspectorPanel(canvas *graphics.Canvas) {
+	// Picked-widget highlight first (under the panel itself).
+	if p := w.inspectorPicked; p != nil {
+		if v, ok := p.(interface{ Visible() bool }); ok && v.Visible() {
+			fr := p.FrameRect()
+			pt := graphics.NewPoint(fr.X, fr.Y)
+			if pp, ok := p.(interface {
+				PointToRoot(float32, float32) graphics.Point
+			}); ok {
+				pt = pp.PointToRoot(0, 0)
+			}
+			hl := graphics.NewPaint()
+			hl.SetStyle(paintstyle.Stroke)
+			hl.SetStrokeWidth(3)
+			hl.SetColor(graphics.Color(0xFFFFCC00))
+			canvas.DrawRect(graphics.NewRect(pt.X-1, pt.Y-1, fr.Width+2, fr.Height+2), hl)
+		}
+	}
 	st := w.FrameStats()
 	fr := w.FrameRect()
 	const panelW = 300.0
-	panelH := float32(150)
+	panelH := float32(180)
 	x := fr.X + fr.Width - panelW - 8
 	y := fr.Y + 8
 	bg := graphics.NewPaint()
@@ -59,6 +77,16 @@ func (w *Window) paintInspectorPanel(canvas *graphics.Canvas) {
 	line(1, fmt.Sprintf("frames=%d total=%.2fms (max %.2f)", st.FrameCount, st.TotalMs, st.TotalMaxMs))
 	line(2, fmt.Sprintf("layout=%.2fms (max %.2f) paint=%.2fms (max %.2f)", st.LayoutMs, st.LayoutMaxMs, st.PaintMs, st.PaintMaxMs))
 	line(3, fmt.Sprintf("ticker=%.2fms", st.TickerMs))
+	if p := w.inspectorPicked; p != nil {
+		cr := p.FrameRect()
+		path := StateKey(p)
+		if path == "" {
+			path = "?"
+		}
+		line(4, fmt.Sprintf("picked: %T path=%s %dx%d", p, path, int(cr.Width), int(cr.Height)))
+	} else {
+		line(4, "picked: (click a widget)")
+	}
 
 	// Shallow tree listing (depth <= 2) under the stats.
 	count := 0
@@ -72,7 +100,7 @@ func (w *Window) paintInspectorPanel(canvas *graphics.Canvas) {
 			prefix += "  "
 		}
 		cr := cur.FrameRect()
-		line(4+count, fmt.Sprintf("%s%T %dx%d", prefix, cur, int(cr.Width), int(cr.Height)))
+		line(5+count, fmt.Sprintf("%s%T %dx%d", prefix, cur, int(cr.Width), int(cr.Height)))
 		count++
 		if c, ok := cur.(interface{ Children() []Widget }); ok {
 			for _, ch := range c.Children() {

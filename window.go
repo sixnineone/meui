@@ -47,6 +47,10 @@ type Window struct {
 
 	// Frame budget counters (FRAME-3 foundation; see framestats.go).
 	frameStats windowFrameCounters
+
+	// inspectorPicked is the last widget hit while MEUI_INSPECTOR=1
+	// (DEV-3 click-to-select); painted highlighted by the panel.
+	inspectorPicked Widget
 	// onResize is the app's hook for the window's CONTENT size changing. It fires
 	// only when the size actually changes, from the resize event — not from every
 	// SetFrameRect (the paint path and the chrome both call that).
@@ -750,6 +754,11 @@ func (w *Window) handleMouseDown(x, y float32, button int) bool {
 	}
 
 	child := w.hitTest(x, y)
+	if child != nil && os.Getenv("MEUI_INSPECTOR") == "1" {
+		// Inspector picking (DEV-3): remember the deepest hit for the
+		// panel highlight. Observation only — routing proceeds.
+		w.inspectorPicked = child
+	}
 	if child != nil {
 		// Focus follows the widget the user aimed at, even when a scroll container
 		// takes ownership of the pointer below.
