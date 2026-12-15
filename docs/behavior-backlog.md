@@ -159,5 +159,4 @@ shim path (window created by MEUI's own bootstrap) is unaffected —
 same code renders correctly in desktop/Android apps. Tests now
 LockOSThread before InitWindow and skip cleanly via
 `requireWorkingGLBinds` when binds don't take (MEUI_GL_REQUIRE=1
-fails loudly in CI). Full root cause (SDL init state in test
-binaries vs shim) remains TEST-2 material.
+fails loudly in CI). Resolved root causes (gaps sprint): (1) EBO binding into the baked VAO after the fact errors on Mesa/llvmpipe leaving EBO 0 -> drawElements segfault — fixed by baking quadIBO into the VAO; (2) clipCanvasW/H==0 discard-all when tests drive the batch API without a Canvas — fixed with screen-size fallback; (3) binding readbacks (0x8074/0x8D4D) lie on this stack — guard is now functional; (4) SDL Quit/re-init cycles between tests corrupt GL state + stale primary handle — draw tests run one-per-process (scripts/run-visual.sh), all six pass under MEUI_GL_REQUIRE=1.
