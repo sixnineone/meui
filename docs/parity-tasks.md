@@ -61,7 +61,7 @@ Legend:
 |---|---|---|---|---|
 | PLUG-1 | Stable plugin/FFI contract | **done (v1)**: `meui/plugin` registry + APIVersion handshake + lifecycle (StartAll/StopAll in App.Run), threading rules documented, worked example (`pluginhello`) | NOW design | documented lifecycle/threading rules |
 | PLUG-2 | Native platform views | **done (Android)**: WebView host (emulator-verified page load), generic NativeView-by-class host (reflection; MapView-ready when Play Services is linked by the app), camera2 TextureView preview host (emulator virtual-camera verified); desktop/mac/win hosts open | MAC/WIN/Android | WebView/map/camera-preview host |
-| PLUG-3 | Curated first-party plugins | **partial**: plugincamera/pluginmaps/pluginpush stubs shipped (QML registrations + PLUG-1 lifecycle); purchases stub pending | LATER | camera, video, webview, maps, push, purchases |
+| PLUG-3 | Curated first-party plugins | **partial**: plugincamera/pluginmaps/pluginpush stubs shipped (QML registrations + PLUG-1 lifecycle); purchases stub shipped (pluginpurchases: PurchasesPanel + lifecycle) | LATER | camera, video, webview, maps, push, purchases |
 | PKG-2 | Signed/notarized desktop installers | pending | MAC/WIN | CI artifacts |
 | ECOSYS-1 | Module/plugin index | **shipped**: generated catalog `examples/module-index.{json,md}` via cmd/tools/moduleindex (latest tag per released module) | LATER | discoverable packages |
 | DOC-1 | Performance and parity claims backed by data | **partial**: README + RESULTS.txt carry the measured numbers; legacy Skia baseline unavailable on Flutter 3.50 (Impeller-only; --enable-impeller removed) — needs an older Flutter toolchain | PERF-2 | no unmeasured FPS claims |
