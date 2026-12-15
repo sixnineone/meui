@@ -70,6 +70,10 @@ func (w *MapView) Paint(canvas *graphics.Canvas, rect graphics.Rect) {
 		paintNativePlaceholder(canvas, rect, w.placeholder)
 		return
 	}
+	if eh, ok := w.host.(platform.NativeViewErrorHost); ok && eh.Error() != "" {
+		paintNativePlaceholder(canvas, rect, w.placeholder+" — "+eh.Error())
+		return
+	}
 	x, y, ww, hh, ok := nativeRectOf(w)
 	if !ok {
 		return
