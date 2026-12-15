@@ -53,7 +53,7 @@ Legend:
 | STATE-1 | State restoration and lifecycle | **done (foundation)**: envelope + shell persistence + cold-start deep link delivered once after restore; multi-window open | NOW | process death, deep-link cold start, multi-window |
 | A11Y-3 | Semantics tests across widgets | **partial**: controls, tab panels/strips, lists/tables/menus | NOW | platform validation |
 | TEST-1 | Cross-platform golden/font tests | pending | MAC/WIN | consistent goldens per platform |
-| TEST-2 | Leak/soak/performance regression CI | **partial**: harness + soak + gfxinfo + `-max-p95-ms` budget + emulator CI workflow shipped; soak=10 emulator runs exercised (slow-drag sequences after fling-overshoot flakes); 1-hour soak open; fling-velocity flake fixed (window-boundary quantization) | NOW | 1-hour soak and p95 budgets |
+| TEST-2 | Leak/soak/performance regression CI | **partial**: harness + soak + gfxinfo + `-max-p95-ms` budget + emulator CI workflow shipped; soak=10 emulator runs exercised (slow-drag sequences after fling-overshoot flakes); 1-hour nightly KVM soak leg added (android-smoke.yml soak-1h); visual draw tests now run per-process via scripts/run-visual.sh after EBO-bake/clip-fallback/guard fixes; fling-velocity flake fixed (window-boundary quantization) | NOW | 1-hour soak and p95 budgets |
 
 ## P2 — ecosystem
 
