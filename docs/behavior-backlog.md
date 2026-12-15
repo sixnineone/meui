@@ -151,17 +151,3 @@ Note: the standalone visual-test harness (`go test -tags visual`
 under Xvfb/llvmpipe) crashes in `flushSDFBatch` on a nil purego proc
 even for shipped tests (`TestSDFUsesGeneratedGLSL`) — pre-existing
 test-env registration gap, tracked under TEST-2.
-
-## Record/replay sizing artifact (FRAME-3 prototype, both modes)
-
-MEUI_RASTER_RECORD=1 (same-thread) and MEUI_RASTER_THREAD=1 (raster
-goroutine, meui-gl v0.5.46+) replay frames at design size on Android
-(360x640 block top-left on a 1080x2400 drawable) and leave a
-titlebar-height uncleared strip at the window bottom on desktop.
-Direct mode is correct in both. Suspected root: the recorded op
-stream lacks the frame-initial ClearWithViewport/viewport/screen-size
-setup (performed on the real canvas in RunFrame, never recorded), so
-replay inherits recorder-time sizing. The raster goroutine already
-re-asserts SetScreenSize + ClearWithViewport from job dims; making
-that match EffectiveSize's drawable size (and recording the setup)
-is the fix. Blocks record mode becoming default.
