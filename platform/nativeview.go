@@ -16,6 +16,13 @@ type NativeViewHost interface {
 	Close() error
 }
 
+// NativeViewErrorHost is an optional extension: hosts whose Open is
+// asynchronous (reflection instantiation posted to the UI thread)
+// report failures here so widgets can fall back to placeholders.
+type NativeViewErrorHost interface {
+	Error() string
+}
+
 // CameraFacing selects a camera device.
 type CameraFacing int
 
