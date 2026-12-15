@@ -36,7 +36,7 @@ Legend:
 | IOS-1 | Post-fix simulator launch evidence | pending: macOS runner unavailable | macOS runner | clean launch log + screenshot |
 | IOS-2 | iOS platform services | pending | macOS + device | permissions, files, connectivity, notifications, media, accessibility |
 | DESKTOP-1 | macOS/Windows windowed runtime | **partial**: core cross-builds; no windowed runtime | MAC/WIN | real window/swapchain smoke |
-| PKG-1 | One-command IPA/app/MSI/Linux package | **partial**: Linux formats + Windows zip + macOS .app structure | runtime/signed IPA, MSI; mac/win verification | signed artifacts from CLI |
+| PKG-1 | One-command IPA/app/MSI/Linux package | **partial**: Linux formats + Windows zip + macOS .app structure | signed artifacts from CLI; Android release path Play-compliant (AAB, release signing, 16 KB alignment — CLI v0.5.9) | signed artifacts from CLI |
 
 ## P1 — competitive
 
