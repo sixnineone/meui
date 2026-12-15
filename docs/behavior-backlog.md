@@ -148,6 +148,16 @@ desktop GL 3.3 and Android ES3 alike). Fix: `cacheBindVAO(0)` +
 Verified: desktop GL repro (password field + eye toggle), emulator
 Text tab (echo dots, reveal), FeatureLab password/pin restored.
 Note: the standalone visual-test harness (`go test -tags visual`
-under Xvfb/llvmpipe) crashes in `flushSDFBatch` on a nil purego proc
-even for shipped tests (`TestSDFUsesGeneratedGLSL`) — pre-existing
-test-env registration gap, tracked under TEST-2.
+under Xvfb/llvmpipe) used to segfault in `flushSDFBatch` even for
+shipped tests (`TestSDFUsesGeneratedGLSL`). Root-caused (frame4):
+in the test binary the VAO entry points resolved via
+SDL_GL_GetProcAddress are non-functional — `glGenVertexArrays`
+returns a name but `glBindVertexArray` on it yields
+GL_INVALID_ENUM and binds silently don't take (verified with fresh
+purego registrations bypassing the package vars). The production
+shim path (window created by MEUI's own bootstrap) is unaffected —
+same code renders correctly in desktop/Android apps. Tests now
+LockOSThread before InitWindow and skip cleanly via
+`requireWorkingGLBinds` when binds don't take (MEUI_GL_REQUIRE=1
+fails loudly in CI). Full root cause (SDL init state in test
+binaries vs shim) remains TEST-2 material.
