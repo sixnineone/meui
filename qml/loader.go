@@ -2765,6 +2765,7 @@ func initializeBuiltinWidgets() {
 	RegisterWebViewType("WebView")
 	RegisterNativeViewType("NativeView")
 	RegisterCameraPreviewType("CameraPreview")
+	RegisterMapViewType("MapView")
 	if builtinsInitialized {
 		return
 	}

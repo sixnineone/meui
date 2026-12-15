@@ -62,6 +62,14 @@ func RegisterCameraPreviewType(name string) {
 	}, []string{"facing", "placeholder"})
 }
 
+// RegisterMapViewType registers the native map placeholder
+// widget (PLUG-2) under the given QML type name.
+func RegisterMapViewType(name string) {
+	RegisterWidget(name, func() meui.Widget {
+		return widgets.NewMapView()
+	}, []string{"placeholder"})
+}
+
 func RegisterWidget(name string, factory WidgetFactory, properties []string) {
 	widgetRegistry[name] = &WidgetEntry{
 		Name:       name,

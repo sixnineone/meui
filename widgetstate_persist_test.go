@@ -61,3 +61,43 @@ func TestSnapshotPersistedShape(t *testing.T) {
 		t.Fatal("widgets map must be non-nil")
 	}
 }
+
+func TestPersistedMultiWindowRoundTrip(t *testing.T) {
+	mk := func(widgets map[string]map[string]any) PersistedWindowState {
+		return PersistedWindowState{
+			Version: StateEnvelopeVersion, AppID: "app",
+			Widgets: widgets,
+		}
+	}
+	env := PersistedMultiWindowState{
+		Version: StateEnvelopeVersion,
+		AppID:   "app",
+		Windows: map[string]PersistedWindowState{
+			"a": mk(map[string]map[string]any{"0": {"text": "alpha"}}),
+			"b": mk(map[string]map[string]any{"0": {"text": "beta"}}),
+		},
+	}
+	data, err := MarshalPersistedMulti(env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := UnmarshalPersistedMulti(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(back.Windows) != 2 {
+		t.Fatalf("windows=%d, want 2", len(back.Windows))
+	}
+	wa, wb := NewWindow(), NewWindow()
+	n, err := back.RestoreMulti(map[string]*Window{"a": wa, "b": wb, "gone": nil}, "app")
+	if err != nil || n != 2 {
+		t.Fatalf("restored=%d err=%v, want 2/nil", n, err)
+	}
+	// Cross-app restore refused; unknown version refused at unmarshal.
+	if _, err := back.RestoreMulti(map[string]*Window{"a": wa}, "other"); err == nil {
+		t.Fatal("cross-app multi restore must fail")
+	}
+	if _, err := UnmarshalPersistedMulti([]byte(`{"version":99,"windows":{}}`)); !errors.Is(err, ErrStateVersionUnsupported) {
+		t.Fatalf("err=%v, want version error", err)
+	}
+}
