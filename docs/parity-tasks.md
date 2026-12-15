@@ -26,7 +26,7 @@ Legend:
 | FRAME-1 | Frame pacer: target FPS, deadline-aware sleep, uncapped mode | **done (initial)** | NOW | no busy loop; `MEUI_FPS=0` uncapped; default 60 |
 | FRAME-4 | Idle-frame gate: skip clear/draw/swap when unchanged | **done** | NOW | animation frame requests and captures force a frame; resize forces a frame |
 | FRAME-2 | Vsync + swapchain latency policy | **done (opt-in)** | NOW (X11/GL) | `MEUI_VSYNC=1`; pacer yields to swap |
-| FRAME-3 | UI/raster thread split and frame scheduler | **partial**: budget counters + jank/damage stats shipped; op recorder/replay (`graphics.RecordingDevice`, equivalence + handoff-isolation tests under `-race`) + live shim wiring behind `MEUI_RASTER_RECORD=1` (same-thread replay, pixel-verified desktop+emulator, ~42µs/37-op warm replay); multi-context split assessed in architecture.md (needs per-context renderer state + resource ownership) | NOW design, per-backend | UI and raster work overlap; frame budget counters |
+| FRAME-3 | UI/raster thread split and frame scheduler | **partial**: budget counters + jank/damage stats shipped; op recorder/replay (`graphics.RecordingDevice`, equivalence + handoff-isolation tests under `-race`) + live shim wiring behind `MEUI_RASTER_RECORD=1` (same-thread replay, pixel-verified desktop+emulator, ~42µs/37-op warm replay); shared second GL context per window (no ping-pong; VAO fast path disabled there since VAOs are unshareable); per-context inventory in architecture.md (true concurrent split still future work) | NOW design, per-backend | UI and raster work overlap; frame budget counters |
 | TEXT-1 | Shaping architecture + corpus | **done (foundation)** | NOW | Arabic/Devanagari/RTL fixtures with clusters, bidi and glyph IDs |
 | TEXT-2 | Pure-Go shaping engine | **done (standalone)** | NOW | shape runs with clusters, advances, bidi; tests |
 | TEXT-3 | Glyph-ID renderer path | **default for complex scripts** | NOW + renderers | shaped GL/software/SDL GPU, Vulkan capture; Latin stays rune |
@@ -61,9 +61,9 @@ Legend:
 |---|---|---|---|---|
 | PLUG-1 | Stable plugin/FFI contract | **done (v1)**: `meui/plugin` registry + APIVersion handshake + lifecycle (StartAll/StopAll in App.Run), threading rules documented, worked example (`pluginhello`) | NOW design | documented lifecycle/threading rules |
 | PLUG-2 | Native platform views | **done (Android)**: WebView host (emulator-verified page load), generic NativeView-by-class host (reflection; MapView-ready when Play Services is linked by the app), camera2 TextureView preview host (emulator virtual-camera verified); desktop/mac/win hosts open | MAC/WIN/Android | WebView/map/camera-preview host |
-| PLUG-3 | Curated first-party plugins | pending | LATER | camera, video, webview, maps, push, purchases |
+| PLUG-3 | Curated first-party plugins | **partial**: plugincamera/pluginmaps/pluginpush stubs shipped (QML registrations + PLUG-1 lifecycle); purchases stub pending | LATER | camera, video, webview, maps, push, purchases |
 | PKG-2 | Signed/notarized desktop installers | pending | MAC/WIN | CI artifacts |
-| ECOSYS-1 | Module/plugin index | pending | LATER | discoverable packages |
+| ECOSYS-1 | Module/plugin index | **shipped**: generated catalog `examples/module-index.{json,md}` via cmd/tools/moduleindex (latest tag per released module) | LATER | discoverable packages |
 | DOC-1 | Performance and parity claims backed by data | **partial**: README + RESULTS.txt carry the measured numbers; legacy Skia baseline unavailable on Flutter 3.50 (Impeller-only; --enable-impeller removed) — needs an older Flutter toolchain | PERF-2 | no unmeasured FPS claims |
 
 ## Notes
