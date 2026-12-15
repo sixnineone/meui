@@ -64,7 +64,7 @@ Legend:
 | PLUG-3 | Curated first-party plugins | pending | LATER | camera, video, webview, maps, push, purchases |
 | PKG-2 | Signed/notarized desktop installers | pending | MAC/WIN | CI artifacts |
 | ECOSYS-1 | Module/plugin index | pending | LATER | discoverable packages |
-| DOC-1 | Performance and parity claims backed by data | **partial**: README + RESULTS.txt carry the measured numbers; Skia legacy baseline open | PERF-2 | no unmeasured FPS claims |
+| DOC-1 | Performance and parity claims backed by data | **partial**: README + RESULTS.txt carry the measured numbers; legacy Skia baseline unavailable on Flutter 3.50 (Impeller-only; --enable-impeller removed) — needs an older Flutter toolchain | PERF-2 | no unmeasured FPS claims |
 
 ## Notes
 
