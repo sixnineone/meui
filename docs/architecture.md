@@ -94,10 +94,28 @@ one-frame back-pressure. Update (2026-12-15, frame4): the shim now
 applies its Save/Scale/Translate on the wrap canvas, so the density
 scale enters the recorded stream; both record modes render
 fullscreen-correct on desktop and Android (byte-identical frames).
-Remaining before either mode can be default: double-buffered overlap
-and per-context renderer state (the process-global batch/cache state
-is still single-context; MakeCurrent ping-pong per frame is the
-current isolation).
+Update (2026-12-15, bulk Slice 1): double-buffered overlap shipped
+(2 frames in flight; UI records N+1 while the raster goroutine
+replays N, resize drains first). The raster goroutine now binds a
+dedicated *shared* second GL context created on the UI thread
+(ctx2, released there so the raster thread can bind it without
+stealing ctx1) — no more MakeCurrent ping-pong. One hard constraint
+found en route: VAOs are not shareable objects, so the SDF VAO fast
+path is disabled in the shared context (legacy per-flush attrib
+setup runs there; `SetSDFVAOEnabled`).
+
+Per-context state inventory (meui-render-gl globals a full split
+must key or serialize): sdfBatch/triBatch/shapeBatch/textBatch
+(+ their VBOs/caps), binding caches (cachedProgram/VBO/IBO/VAO/
+Attribs), screenWidth/Height, scissorState, clipPlaneState+clipGen,
+clipDepth, rect/shape/text/blur renderer singletons, generated*
+shader states + UBOs, quadIBO, pathCache, atlasCache/fontCache,
+gradientAtlas, pathStencil* cache, stats atomics. Today they are
+safe under the handoff protocol (only the context-holding thread
+executes GL; recording touches none of them) and the render lock
+serializes UI-thread GL helpers. A true concurrent split (UI thread
+issuing GL while raster replays) requires keying the batches and
+caches per context; that remains future work.
 
 ## Source
 
