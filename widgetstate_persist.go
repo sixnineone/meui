@@ -61,6 +61,85 @@ func (w *Window) RestorePersisted(env PersistedWindowState, appID string) (int, 
 	return w.RestoreWindowState(env.Widgets), nil
 }
 
+// ---------------------------------------------------------------------------
+// Multi-window persisted state (STATE-1 completion): several windows
+// in one versioned envelope, keyed by stable app-supplied window IDs.
+// Restore applies each window's slice by ID; windows missing from the
+// file are left untouched and unknown IDs are ignored (a window that
+// was open at save time may be gone by restore time, and vice versa).
+// ---------------------------------------------------------------------------
+
+// PersistedMultiWindowState is the versioned on-disk form for apps
+// with more than one window.
+type PersistedMultiWindowState struct {
+	Version int                             `json:"version"`
+	AppID   string                          `json:"appId,omitempty"`
+	SavedAt time.Time                       `json:"savedAt"`
+	Windows map[string]PersistedWindowState `json:"windows"`
+}
+
+// SnapshotMulti captures several windows (keyed by stable IDs) into
+// one envelope.
+func SnapshotMulti(appID string, windows map[string]*Window) PersistedMultiWindowState {
+	out := PersistedMultiWindowState{
+		Version: StateEnvelopeVersion,
+		AppID:   appID,
+		SavedAt: time.Now().UTC(),
+		Windows: make(map[string]PersistedWindowState, len(windows)),
+	}
+	for id, w := range windows {
+		if w == nil {
+			continue
+		}
+		out.Windows[id] = w.SnapshotPersisted(appID)
+	}
+	return out
+}
+
+// RestoreMulti applies each window's slice by ID. Returns the number
+// of windows restored. Unknown versions/app mismatches are refused
+// like RestorePersisted.
+func (m PersistedMultiWindowState) RestoreMulti(windows map[string]*Window, appID string) (int, error) {
+	if m.Version != StateEnvelopeVersion {
+		return 0, fmt.Errorf("%w: got %d, want %d", ErrStateVersionUnsupported, m.Version, StateEnvelopeVersion)
+	}
+	if appID != "" && m.AppID != "" && m.AppID != appID {
+		return 0, fmt.Errorf("meui: persisted state is for app %q, not %q", m.AppID, appID)
+	}
+	restored := 0
+	for id, w := range windows {
+		env, ok := m.Windows[id]
+		if !ok || w == nil {
+			continue
+		}
+		if _, err := w.RestorePersisted(env, appID); err == nil {
+			restored++
+		}
+	}
+	return restored, nil
+}
+
+// MarshalPersistedMulti encodes a multi-window envelope as JSON.
+func MarshalPersistedMulti(m PersistedMultiWindowState) ([]byte, error) {
+	return json.Marshal(m)
+}
+
+// UnmarshalPersistedMulti decodes and version-checks a multi-window
+// envelope.
+func UnmarshalPersistedMulti(data []byte) (PersistedMultiWindowState, error) {
+	var m PersistedMultiWindowState
+	if err := json.Unmarshal(data, &m); err != nil {
+		return PersistedMultiWindowState{}, err
+	}
+	if m.Version != StateEnvelopeVersion {
+		return PersistedMultiWindowState{}, fmt.Errorf("%w: got %d, want %d", ErrStateVersionUnsupported, m.Version, StateEnvelopeVersion)
+	}
+	if m.Windows == nil {
+		m.Windows = map[string]PersistedWindowState{}
+	}
+	return m, nil
+}
+
 // MarshalPersistedState encodes an envelope as JSON.
 func MarshalPersistedState(env PersistedWindowState) ([]byte, error) {
 	return json.Marshal(env)
